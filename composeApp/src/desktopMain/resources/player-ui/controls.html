@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="controls.css">
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <!-- One family: 24px grid, 1.8px stroke, round caps and joins. Play and pause are the only filled glyphs. -->
+    <symbol id="icon-play" viewBox="0 0 24 24">
+      <path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/>
+    </symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24">
+      <rect x="6" y="4.5" width="4" height="15" rx="1.3"/>
+      <rect x="14" y="4.5" width="4" height="15" rx="1.3"/>
+    </symbol>
+    <symbol id="icon-replay10" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/>
+        <path d="M6.7 3v3.7h3.7"/>
+      </g>
+    </symbol>
+    <symbol id="icon-forward10" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/>
+        <path d="M17.3 3v3.7h-3.7"/>
+      </g>
+    </symbol>
+    <symbol id="icon-skip-next" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.5 6.1v11.8a.8.8 0 0 0 1.24.67l8.7-5.9a.8.8 0 0 0 0-1.33l-8.7-5.9a.8.8 0 0 0-1.24.66z"/>
+        <path d="M18.5 5.5v13"/>
+      </g>
+    </symbol>
+    <symbol id="icon-build" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+        <circle cx="15" cy="7" r="2"/>
+        <circle cx="9" cy="17" r="2"/>
+      </g>
+    </symbol>
+    <symbol id="icon-diagnostics" viewBox="0 0 24 24">
+      <path d="M3 12.5h3.6l2.2-5.5 4.4 11 2.4-5.5H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-flag" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.5 20.5V4.5"/>
+        <path d="M5.5 4.5h11.2a.6.6 0 0 1 .5.9L15 9l2.2 3.6a.6.6 0 0 1-.5.9H5.5"/>
+      </g>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24">
+      <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+      <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-pip" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <rect x="12" y="11.5" width="6" height="4.5" rx="1"/>
+    </symbol>
+    <symbol id="icon-fullscreen" viewBox="0 0 24 24">
+      <path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-fullscreen-exit" viewBox="0 0 24 24">
+      <path d="M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-aspect" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="6" width="18" height="12" rx="2.5"/>
+        <path d="M7.5 12h9M9.7 9.8L7.5 12l2.2 2.2M14.3 9.8l2.2 2.2-2.2 2.2"/>
+      </g>
+    </symbol>
+    <symbol id="icon-speed" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.07 17A8 8 0 1 1 18.93 17"/>
+        <path d="M12 13l3.6-3.9"/>
+      </g>
+      <circle cx="12" cy="13" r="1.3"/>
+    </symbol>
+    <symbol id="icon-subs" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="3"/>
+        <path d="M7 12.5h3.5M13 12.5h4M7 15.5h6M15.5 15.5h1.5"/>
+      </g>
+    </symbol>
+    <symbol id="icon-subs-off" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7.5 5H18a3 3 0 0 1 3 3v8.5M18 19H6a3 3 0 0 1-3-3V8a3 3 0 0 1 1.5-2.6"/>
+        <path d="M7 15.5h6M3.5 3.5l17 17"/>
+      </g>
+    </symbol>
+    <symbol id="icon-audio" viewBox="0 0 24 24">
+      <path d="M4 10v4M8 7v10M12 4.5v15M16 8v8M20 10.5v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-surround" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="2.2"/>
+        <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>
+      </g>
+    </symbol>
+    <!-- Discord mark from Simple Icons (CC0); no background, inherits player theme. -->
+    <symbol id="icon-discord" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>
+    </symbol>
+    <symbol id="icon-volume" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.2h3.1l4.4-3.7a.5.5 0 0 1 .8.4v12.2a.5.5 0 0 1-.8.4l-4.4-3.7H4a.8.8 0 0 1-.8-.8V10a.8.8 0 0 1 .8-.8z"/>
+        <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/>
+      </g>
+    </symbol>
+    <symbol id="icon-volume-muted" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.2h3.1l4.4-3.7a.5.5 0 0 1 .8.4v12.2a.5.5 0 0 1-.8.4l-4.4-3.7H4a.8.8 0 0 1-.8-.8V10a.8.8 0 0 1 .8-.8z"/>
+        <path d="M16 9.5l5 5M21 9.5l-5 5"/>
+      </g>
+    </symbol>
+    <symbol id="icon-swap" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+        <path d="M12 3v18"/>
+      </g>
+      <path d="M12 5h6.5A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5H12z" opacity=".35"/>
+    </symbol>
+    <symbol id="icon-source" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3.8l8.2 4.3L12 12.4 3.8 8.1z"/>
+        <path d="M3.8 12.1l8.2 4.3 8.2-4.3M3.8 16l8.2 4.3 8.2-4.3"/>
+      </g>
+    </symbol>
+    <symbol id="icon-episodes" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 6.5h12M4 11.5h12M4 16.5h6.5"/>
+        <path d="M15 14.4v5.2a.5.5 0 0 0 .76.43l4.2-2.6a.5.5 0 0 0 0-.86l-4.2-2.6a.5.5 0 0 0-.76.43z"/>
+      </g>
+    </symbol>
+    <symbol id="icon-auto-skip-intro" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 6.6v10.8l6.8-5.4zM12 6.6v10.8l6.8-5.4zM20.5 6v12"/>
+      </g>
+    </symbol>
+    <symbol id="icon-auto-next-episode" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.8 12a7.8 7.8 0 1 1-2.28-5.52"/>
+        <path d="M17.5 2.8v3.7h-3.7"/>
+        <path d="M10.3 9.2v5.6l4.6-2.8z"/>
+      </g>
+    </symbol>
+    <symbol id="icon-options" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8">
+        <rect x="3" y="4.5" width="18" height="6.5" rx="3.25"/>
+        <rect x="3" y="13" width="18" height="6.5" rx="3.25"/>
+        <circle cx="6.8" cy="16.25" r="1.6"/>
+      </g>
+      <circle cx="17.2" cy="7.75" r="1.6"/>
+    </symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24">
+      <circle cx="5.5" cy="12" r="1.7"/>
+      <circle cx="12" cy="12" r="1.7"/>
+      <circle cx="18.5" cy="12" r="1.7"/>
+    </symbol>
+    <symbol id="icon-open" viewBox="0 0 24 24">
+      <path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.5"/>
+        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2"/>
+      </g>
+    </symbol>
+    <symbol id="icon-lock-open" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.5"/>
+        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2M12 14.5v2"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="player" id="playerRoot" tabindex="-1">
+    <div class="top-gradient"></div>
+    <div class="bottom-gradient"></div>
+    <div class="pip-lock-overlay" id="pipLockOverlay" aria-hidden="true"></div>
+    <button class="pip-lock-badge" id="pipLockBadge" type="button" aria-label="Unlock player controls" hidden>
+      <svg><use href="#icon-lock-open"></use></svg>
+    </button>
+    <section class="opening-overlay" id="openingOverlay" aria-label="Opening player" aria-hidden="true">
+      <img class="opening-artwork" id="openingArtwork" alt="">
+      <div class="opening-scrim"></div>
+      <nav class="opening-actions" aria-label="Player actions">
+        <button class="opening-button" id="openingFullscreenButton" data-command="toggleFullscreen" aria-label="Enter fullscreen">
+          <svg><use id="openingFullscreenIcon" href="#icon-fullscreen"></use></svg>
+        </button>
+        <button class="opening-button" id="openingBackButton" data-command="back" aria-label="Close player">
+          <svg><use href="#icon-close"></use></svg>
+        </button>
+      </nav>
+      <div class="opening-content">
+        <div class="opening-logo-slot" id="openingLogoSlot" hidden>
+          <img class="opening-logo opening-logo-base" id="openingLogoBase" alt="">
+          <div class="opening-logo-fill-clip" id="openingLogoFillClip">
+            <img class="opening-logo-fill" id="openingLogoFill" alt="">
+          </div>
+        </div>
+        <h1 class="opening-title" id="openingTitle" hidden></h1>
+        <div class="opening-spinner" id="openingSpinner" aria-hidden="true"></div>
+        <div class="opening-status" id="openingStatus" hidden>
+          <span id="openingMessage"></span>
+        </div>
+        <div class="opening-progress-track" id="openingProgressTrack" hidden>
+          <div class="opening-progress-bar" id="openingProgressBar"></div>
+        </div>
+      </div>
+    </section>
+    <div class="content">
+      <header class="header">
+        <div class="header-lead">
+          <button class="header-button back-button" id="backButton" data-command="back" aria-label="Close player" data-tip="Back" data-key="Esc" data-tip-align="start"><svg><use href="#icon-back"></use></svg></button>
+          <section class="metadata" aria-label="Playback metadata">
+            <div class="title" id="title"></div>
+            <div class="episode-row">
+              <div class="episode" id="episode" hidden></div>
+              <div class="status-chips" id="statusChips" hidden></div>
+            </div>
+            <div class="meta-row">
+              <span class="stream-title" id="streamTitle"></span>
+              <span class="provider" id="providerName"></span>
+            </div>
+          </section>
+        </div>
+        <nav class="header-actions" aria-label="Player actions">
+          <button class="header-button" id="submitIntroButton" data-command="submitIntro" aria-label="Submit intro" data-tip="Submit intro"><svg><use href="#icon-flag"></use></svg></button>
+          <button class="header-button" id="diagnosticsButton" data-command="diagnostics" aria-label="Playback diagnostics" data-tip="Diagnostics"><svg><use href="#icon-diagnostics"></use></svg></button>
+          <button class="header-button pip-lock-button" id="pipLockButton" type="button" aria-pressed="false" aria-label="Lock player controls" data-tip="Lock controls"><svg><use href="#icon-lock"></use></svg></button>
+          <button class="header-button" id="pipButton" data-command="pictureInPicture" aria-label="" data-tip="Picture in picture" data-tip-align="end"><svg><use href="#icon-pip"></use></svg></button>
+        </nav>
+      </header>
+
+      <section class="parental-guide" id="parentalGuide" aria-label="Parental guide" aria-hidden="true">
+        <div class="parental-guide-line" id="parentalGuideLine"></div>
+        <div class="parental-guide-list" id="parentalGuideList"></div>
+      </section>
+
+      <section class="center-status" id="bufferingStatus" aria-label="Buffering" aria-hidden="true">
+        <span class="center-spinner" aria-hidden="true"></span>
+      </section>
+
+      <section class="playback-error" id="playbackError" aria-label="Playback error" aria-hidden="true">
+        <div class="playback-error-content">
+          <h1 class="playback-error-title" id="playbackErrorTitle">Playback error</h1>
+          <p class="playback-error-message" id="playbackErrorMessage"></p>
+          <button class="playback-error-action" id="playbackErrorAction" type="button" data-command="back">
+            <span id="playbackErrorActionLabel">Go back</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="pause-metadata-overlay" id="pauseMetadataOverlay" aria-hidden="true">
+        <div class="pause-metadata-content">
+          <div class="pause-kicker" id="pauseWatchingLabel">You're watching</div>
+          <img class="pause-logo" id="pauseLogo" alt="">
+          <div class="pause-title" id="pauseTitle"></div>
+          <div class="pause-episode-info" id="pauseEpisodeInfo"></div>
+          <div class="pause-episode-title" id="pauseEpisodeTitle"></div>
+          <div class="pause-description" id="pauseDescription"></div>
+        </div>
+      </section>
+
+      <button class="skip-prompt" id="skipPrompt" type="button" aria-label="Skip" aria-hidden="true">
+        <span class="skip-prompt-row">
+          <svg><use href="#icon-auto-skip-intro"></use></svg>
+          <span class="skip-prompt-label" id="skipPromptLabel">Skip</span>
+          <kbd class="skip-prompt-key" aria-hidden="true">Enter</kbd>
+        </span>
+        <span class="skip-progress-track">
+          <span class="skip-progress-fill" id="skipPromptProgress"></span>
+        </span>
+      </button>
+
+      <button class="next-episode-card" id="nextEpisodeCard" type="button" aria-hidden="true">
+        <span class="next-episode-thumb">
+          <img id="nextEpisodeThumb" alt="">
+        </span>
+        <span class="next-episode-copy">
+          <span class="next-episode-header" id="nextEpisodeHeader">Next episode</span>
+          <span class="next-episode-title" id="nextEpisodeTitle"></span>
+          <span class="next-episode-status" id="nextEpisodeStatus"></span>
+        </span>
+        <span class="next-episode-action">
+          <svg><use href="#icon-play"></use></svg>
+          <span id="nextEpisodeAction">Play</span>
+        </span>
+      </button>
+
+      <section class="progress" aria-label="Playback progress">
+        <div class="scrub-row">
+          <span class="time-pill time-current" id="position">00:00</span>
+          <div class="scrub-wrap" id="scrubWrap">
+            <div class="scrub-rail" id="scrubRail" aria-hidden="true"></div>
+            <span class="scrub-thumb" aria-hidden="true"></span>
+            <span class="scrub-hover" id="scrubHover" aria-hidden="true"></span>
+            <input id="seek" class="scrub" type="range" min="0" max="1000" value="0" aria-label="Seek">
+          </div>
+          <button class="time-pill time-label" id="timeLabel" type="button" aria-label="Toggle between total and remaining time">00:00</button>
+          <span id="duration" hidden>00:00</span>
+        </div>
+        <div class="action-row">
+          <div class="action-pill action-group action-group-primary">
+            <button class="action playback-action" id="toggle" data-command="toggle" aria-label="Play" data-tip="Play" data-key="Space" data-tip-align="start">
+              <svg><use id="toggleIcon" href="#icon-play"></use></svg><span id="toggleLabel">Play</span>
+            </button>
+            <button class="action seek-action" id="seekBackButton" data-command="seekBack" type="button" aria-label="Back 10 seconds" data-tip="Back 10 s" data-key="J">
+              <svg><use href="#icon-replay10"></use></svg><b class="seek-amount" id="seekBackAmount" aria-hidden="true">10</b><span>Back</span>
+            </button>
+            <button class="action seek-action" id="seekForwardButton" data-command="seekForward" type="button" aria-label="Forward 10 seconds" data-tip="Forward 10 s" data-key="L">
+              <svg><use href="#icon-forward10"></use></svg><b class="seek-amount" id="seekForwardAmount" aria-hidden="true">10</b><span>Forward</span>
+            </button>
+            <button class="action optional" id="nextEpisodeButton" data-command="playNextEpisode" aria-label="Next episode" data-tip="Next episode" data-key="⇧ N" hidden>
+              <svg><use href="#icon-skip-next"></use></svg><span id="nextEpisodeButtonLabel">Next episode</span>
+            </button>
+            <span class="action-divider" aria-hidden="true"></span>
+            <div class="volume-control" id="volumeControl" aria-label="Volume">
+              <button class="volume-button" id="volumeButton" aria-label="Mute" type="button" data-tip="Mute" data-key="M">
+                <svg><use id="volumeIcon" href="#icon-volume"></use></svg>
+              </button>
+              <input id="volumeSlider" class="volume-slider" type="range" min="0" max="200" value="100" aria-label="Volume">
+              <span class="volume-value" id="volumeValue" aria-hidden="true">100%</span>
+            </div>
+          </div>
+          <div class="action-pill action-group action-group-secondary">
+            <button class="action optional" id="episodesButton" data-command="episodes" data-tip="Episodes" data-key="E"><svg><use href="#icon-episodes"></use></svg><span id="episodesLabel">Episodes</span></button>
+            <button class="action optional" id="sourcesButton" data-command="sources" data-tip="Sources" data-key="Q"><svg><use href="#icon-source"></use></svg><span id="sourcesLabel">Sources</span></button>
+            <span class="action-divider library-divider" id="libraryDivider" aria-hidden="true"></span>
+            <button class="action" id="subtitlesButton" data-command="subtitles" data-tip="Audio &amp; subtitles" data-key="S"><svg><use id="subtitlesIcon" href="#icon-subs"></use></svg><span id="subtitlesLabel">Audio &amp; subtitles</span></button>
+            <button class="action compact-hide" id="resizeButton" data-command="resize" data-tip="Aspect"><svg><use href="#icon-aspect"></use></svg><span id="resizeLabel">Fit</span></button>
+            <span class="action-divider compact-hide" id="optionsDivider" aria-hidden="true"></span>
+            <div class="options-anchor" id="playbackOptionsAnchor">
+              <button class="action options-action compact-hide" id="playbackOptionsButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="playbackOptionsPopover" aria-label="Playback options" data-tip="Playback options" data-tip-align="end">
+                <svg><use href="#icon-options"></use></svg><span>Playback options</span><b class="action-badge" id="playbackOptionsBadge" aria-hidden="true" hidden>0</b><b class="action-badge speed-badge" id="speedBadge" aria-hidden="true" hidden>1x</b>
+              </button>
+              <div class="options-popover" id="playbackOptionsPopover" role="group" aria-label="Playback options" hidden>
+                <div class="popover-heading speed-heading"><span id="speedOptionsHeading">Speed</span><span class="speed-heading-value" id="speedOptionsValue">1x</span></div>
+                <div class="speed-options" id="speedOptionList" role="radiogroup" aria-labelledby="speedOptionsHeading"></div>
+                <div class="popover-divider" id="speedOptionsDivider" aria-hidden="true"></div>
+                <div class="popover-heading" id="playbackTogglesHeading">Playback</div>
+                <button class="option-row toggle-action" id="autoSkipIntroButton" data-command="setAutoSkipIntro" aria-pressed="false" hidden>
+                  <svg class="option-icon"><use href="#icon-auto-skip-intro"></use></svg><span class="option-label" id="autoSkipIntroLabel">Auto Skip Intro</span><i class="option-switch" aria-hidden="true"></i>
+                </button>
+                <button class="option-row toggle-action" id="autoNextEpisodeButton" data-command="setAutoNextEpisode" aria-pressed="false" hidden>
+                  <svg class="option-icon"><use href="#icon-auto-next-episode"></use></svg><span class="option-label" id="autoNextEpisodeLabel">Auto Next Episode</span><i class="option-switch" aria-hidden="true"></i>
+                </button>
+                <button class="option-row toggle-action" id="surroundUpmixButton" data-command="setSurroundUpmixEnabled" type="button" aria-pressed="false" aria-label="Stereo to 5.1" title="Stereo to 5.1: Off" hidden>
+                  <svg class="option-icon"><use href="#icon-surround"></use></svg><b class="option-title">Surround upmix</b><span class="option-label option-status">5.1</span><i class="option-switch" aria-hidden="true"></i>
+                </button>
+                <button class="option-row toggle-action" id="discordShareButton" data-command="setDiscordShareEnabled" type="button" aria-pressed="false" aria-label="Discord audio" title="Discord audio: Off" hidden>
+                  <svg class="option-icon"><use href="#icon-discord"></use></svg><span class="option-label">Discord audio</span><i class="option-switch" aria-hidden="true"></i>
+                </button>
+                <div class="popover-divider" id="playbackOptionsDivider" aria-hidden="true"></div>
+                <button class="option-row rtx-compare-action" id="rtxCompareButton" data-command="rtxCompare" type="button" aria-label="Hold to compare the original video" aria-pressed="false" hidden>
+                  <svg class="option-icon"><use href="#icon-swap"></use></svg><span class="option-label" id="rtxCompareLabel">RTX Super Resolution</span><i class="option-hold" aria-hidden="true">Hold</i>
+                </button>
+                <button class="option-row option-link" id="videoSettingsButton" data-command="videoSettings" aria-label="Video settings">
+                  <svg class="option-icon"><use href="#icon-build"></use></svg><span class="option-label" id="videoSettingsLabel">Video settings</span><svg class="option-chevron"><use href="#icon-chevron-right"></use></svg>
+                </button>
+              </div>
+            </div>
+            <div class="options-anchor more-anchor" id="moreAnchor">
+              <button class="action more-action" id="moreButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" aria-label="More controls" data-tip="More" data-tip-align="end">
+                <svg><use href="#icon-more"></use></svg><span>More</span>
+              </button>
+              <div class="options-popover more-menu" id="moreMenu" role="group" aria-label="More controls" hidden>
+                <button class="option-row" id="moreEpisodes" data-command="episodes"><svg class="option-icon"><use href="#icon-episodes"></use></svg><span class="option-label" id="moreEpisodesLabel">Episodes</span><kbd>E</kbd></button>
+                <button class="option-row" id="moreSources" data-command="sources"><svg class="option-icon"><use href="#icon-source"></use></svg><span class="option-label" id="moreSourcesLabel">Sources</span><kbd>Q</kbd></button>
+                <div class="popover-divider" id="moreLibraryDivider" aria-hidden="true"></div>
+                <button class="option-row" id="moreResize" data-command="resize"><svg class="option-icon"><use href="#icon-aspect"></use></svg><span class="option-label">Aspect</span><small class="option-value" id="moreResizeValue"></small></button>
+                <button class="option-row" id="moreOptions" type="button"><svg class="option-icon"><use href="#icon-options"></use></svg><span class="option-label">Playback options</span><small class="option-value" id="moreOptionsValue"></small><svg class="option-chevron"><use href="#icon-chevron-right"></use></svg></button>
+              </div>
+            </div>
+            <button class="action" id="fullscreenButton" data-command="toggleFullscreen" aria-label="Enter fullscreen" data-tip="Fullscreen" data-key="F" data-tip-align="end"><svg><use id="fullscreenIcon" href="#icon-fullscreen"></use></svg><span>Fullscreen</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="rtx-compare-status" id="rtxCompareStatus" role="status" aria-live="polite" hidden>Original video · RTX filter bypassed</section>
+      <section class="player-toast" id="playerToast" aria-live="polite" aria-atomic="true" aria-hidden="true">
+        <svg class="player-toast-icon" id="playerToastIcon" aria-hidden="true" hidden><use id="playerToastIconUse" href="#icon-speed"></use></svg>
+        <span class="player-toast-text" id="playerToastText"></span>
+      </section>
+      <section class="modal-layer player-side-modal" id="diagnosticsModal" aria-label="Playback diagnostics" hidden>
+        <div class="track-panel player-side-panel diagnostics-panel">
+          <div class="track-header-row">
+            <div class="track-title" id="diagnosticsTitle">Playback diagnostics</div>
+            <button class="panel-button" id="diagnosticsCloseButton" type="button">Close</button>
+          </div>
+          <p class="diagnostics-note">Live, on-device measurements only. Unavailable values are not estimated. Copied reports never contain source URLs, credentials, or local file paths.</p>
+          <dl class="diagnostics-table">
+            <div><dt>State</dt><dd id="diagnosticsPhase">Unavailable</dd></div>
+            <div><dt>Video resolution</dt><dd id="diagnosticsResolution">Unavailable</dd></div>
+            <div><dt>Position / duration</dt><dd id="diagnosticsTime">Unavailable</dd></div>
+            <div><dt>Buffered ahead</dt><dd id="diagnosticsBuffer">Unavailable</dd></div>
+            <div><dt>Playback speed</dt><dd id="diagnosticsSpeed">Unavailable</dd></div>
+            <div><dt>Rebuffers while diagnostics open</dt><dd id="diagnosticsRebuffers">0</dd></div>
+            <div><dt>Video decoder</dt><dd id="diagnosticsDecoder">Unavailable</dd></div>
+            <div><dt>Source throughput</dt><dd id="diagnosticsThroughput">Unavailable</dd></div>
+            <div><dt>Network connection hint</dt><dd id="diagnosticsNetwork">Unavailable</dd></div>
+          </dl>
+          <p class="diagnostics-note" id="diagnosticsAdvice">For stutters, compare another authorized source and share the sanitized report.</p>
+          <div class="modal-actions diagnostics-actions">
+            <button class="panel-button primary" id="diagnosticsCopyButton" type="button">Copy sanitized report</button>
+            <span id="diagnosticsCopyStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+      <section class="modal-layer player-side-modal subs-modal" id="subtitleModal" aria-labelledby="subtitlePanelTitle" hidden>
+        <div class="track-panel player-side-panel subs-panel">
+          <div class="track-header-row">
+            <h2 class="track-title" id="subtitlePanelTitle">Audio &amp; subtitles</h2>
+            <button class="panel-icon-button" id="subtitleCloseButton" type="button" aria-label="Close"><svg aria-hidden="true"><use href="#icon-close"></use></svg></button>
+          </div>
+          <div class="subs-tabs" role="tablist" aria-label="Audio and subtitle settings">
+            <button class="subs-tab" id="subtitleTabTracks" data-subs-tab="tracks" role="tab" type="button">Tracks</button>
+            <button class="subs-tab" id="subtitleTabStyle" data-subs-tab="style" role="tab" type="button">Style</button>
+            <button class="subs-tab" id="subtitleTabTiming" data-subs-tab="timing" role="tab" type="button">Timing</button>
+          </div>
+          <div class="subs-view tracks-view" id="subtitleTracksView" role="tabpanel">
+            <div class="tracks-columns">
+              <section class="tracks-column tracks-audio" aria-labelledby="audioPanelTitle">
+                <div class="tracks-column-head">
+                  <h3 class="tracks-column-title" id="audioPanelTitle">Audio</h3>
+                  <span class="tracks-column-count" id="audioTrackCount"></span>
+                </div>
+                <div class="subs-options tracks-scroll" id="audioTrackList" role="radiogroup" aria-labelledby="audioPanelTitle"></div>
+              </section>
+              <div class="tracks-divider" aria-hidden="true"></div>
+              <section class="tracks-column tracks-subtitles" aria-labelledby="subtitleColumnTitle">
+                <div class="tracks-column-head">
+                  <h3 class="tracks-column-title" id="subtitleColumnTitle">Subtitles</h3>
+                  <span class="tracks-column-count" id="subtitleTrackCount"></span>
+                </div>
+                <div class="tracks-scroll">
+                  <div class="subs-options" id="subtitleOffList" role="radiogroup" aria-labelledby="subtitleColumnTitle"></div>
+                  <div class="subs-section-label" id="subtitleLanguageRailTitle">Languages</div>
+                  <div class="subs-chips" id="subtitleTrackList" role="group" aria-labelledby="subtitleLanguageRailTitle"></div>
+                  <div class="subs-options" id="addonSubtitleList" role="radiogroup" aria-labelledby="subtitleColumnTitle"></div>
+                </div>
+                <div class="tracks-footer">
+                  <span class="tracks-footer-label" id="tracksSyncLabel">Subtitle Delay</span>
+                  <div class="tracks-sync">
+                    <button class="tracks-sync-step" id="tracksSyncMinus" type="button" aria-label="Show subtitles 0.1 seconds earlier">&minus;</button>
+                    <span class="tracks-sync-value" id="tracksSyncValue" aria-live="polite">0.0 s</span>
+                    <button class="tracks-sync-step" id="tracksSyncPlus" type="button" aria-label="Show subtitles 0.1 seconds later">+</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+          <div class="subs-view" id="subtitleStyleView" role="tabpanel" hidden>
+            <div class="subs-preview" id="subtitlePreview" aria-hidden="true">
+              <span class="subs-preview-text" id="subtitlePreviewText">Subtitles will look like this</span>
+            </div>
+            <div class="subs-group">
+              <div class="subs-row">
+                <div class="subs-row-copy">
+                  <span class="subs-row-label" id="customSubtitleStyleLabel">Use custom styling</span>
+                  <span class="subs-row-hint" id="customSubtitleStyleHint"></span>
+                </div>
+                <button class="subs-switch" id="customSubtitleStyleToggle" role="switch" aria-checked="true" aria-labelledby="customSubtitleStyleLabel" type="button"></button>
+              </div>
+            </div>
+            <div class="subs-group">
+              <div class="subs-row">
+                <span class="subs-row-label" id="fontSizeLabel">Font Size</span>
+                <div class="subs-stepper">
+                  <button class="subs-step" id="fontSizeMinus" type="button" aria-label="Smaller">&minus;</button>
+                  <span class="subs-step-value" id="fontSizeValue">18</span>
+                  <button class="subs-step" id="fontSizePlus" type="button" aria-label="Larger">+</button>
+                </div>
+              </div>
+              <div class="subs-row">
+                <span class="subs-row-label" id="bottomOffsetLabel">Vertical position</span>
+                <div class="subs-stepper">
+                  <button class="subs-step" id="bottomOffsetMinus" type="button" aria-label="Lower">&minus;</button>
+                  <span class="subs-step-value" id="bottomOffsetValue">20</span>
+                  <button class="subs-step" id="bottomOffsetPlus" type="button" aria-label="Higher">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="subs-group" id="customSubtitleStyleControls">
+              <div class="subs-row-hint subs-group-hint" id="customSubtitleStyleOffHint" hidden></div>
+              <div class="subs-row">
+                <span class="subs-row-label" id="boldLabel">Bold</span>
+                <button class="subs-switch" id="boldToggle" role="switch" aria-checked="false" aria-labelledby="boldLabel" type="button"></button>
+              </div>
+              <div class="subs-row subs-row-stack">
+                <span class="subs-row-label" id="subtitleColorLabel">Color</span>
+                <div class="subs-swatches" id="subtitleColorSwatches"></div>
+              </div>
+              <div class="subs-row">
+                <span class="subs-row-label" id="textOpacityLabel">Text Opacity</span>
+                <div class="subs-stepper">
+                  <button class="subs-step" id="textOpacityMinus" type="button" aria-label="Less opaque">&minus;</button>
+                  <span class="subs-step-value" id="textOpacityValue">100%</span>
+                  <button class="subs-step" id="textOpacityPlus" type="button" aria-label="More opaque">+</button>
+                </div>
+              </div>
+              <div class="subs-row">
+                <span class="subs-row-label" id="outlineLabel">Outline</span>
+                <button class="subs-switch" id="outlineToggle" role="switch" aria-checked="true" aria-labelledby="outlineLabel" type="button"></button>
+              </div>
+              <div class="subs-row subs-row-stack" id="outlineColorRow">
+                <span class="subs-row-label" id="outlineColorLabel">Outline Color</span>
+                <div class="subs-swatches" id="outlineColorSwatches"></div>
+              </div>
+            </div>
+            <button class="subs-text-button" id="subtitleStyleReset" type="button">Reset Defaults</button>
+          </div>
+          <div class="subs-view" id="subtitleTimingView" role="tabpanel" hidden>
+            <div class="subs-group">
+              <span class="subs-row-label" id="subtitleDelayLabel">Subtitle Delay</span>
+              <div class="subs-delay">
+                <button class="subs-step subs-step-coarse" id="subtitleDelayMinusCoarse" type="button">&minus;1s</button>
+                <button class="subs-step" id="subtitleDelayMinus" type="button">&minus;0.1s</button>
+                <span class="subs-delay-value" id="subtitleDelayValue">0.0 s</span>
+                <button class="subs-step" id="subtitleDelayPlus" type="button">+0.1s</button>
+                <button class="subs-step subs-step-coarse" id="subtitleDelayPlusCoarse" type="button">+1s</button>
+              </div>
+              <span class="subs-row-hint" id="subtitleDelayHint"></span>
+              <button class="subs-text-button" id="subtitleDelayReset" type="button">Reset</button>
+            </div>
+            <div class="subs-group">
+              <span class="subs-row-label" id="autoSyncLabel">Auto Sync</span>
+              <span class="subs-row-hint" id="autoSyncHint"></span>
+              <div class="subs-actions">
+                <button class="panel-button primary" id="autoSyncCapture" type="button">Capture</button>
+                <button class="panel-button" id="autoSyncReload" type="button">Reload</button>
+              </div>
+              <div class="subs-status" id="autoSyncStatus"></div>
+              <div class="subs-cues" id="autoSyncCueList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="modal-layer player-side-modal" id="sourceModal" aria-label="Sources" hidden>
+        <div class="track-panel player-side-panel">
+          <div class="track-header-row">
+            <div class="track-title" id="sourcePanelTitle">Sources</div>
+            <div class="panel-actions">
+              <button class="panel-button" id="sourceReloadButton" type="button">Reload</button>
+              <button class="panel-button" id="sourceCloseButton" type="button">Close</button>
+            </div>
+          </div>
+          <div class="panel-context" id="sourceContextLabel"></div>
+          <div class="filter-row" id="sourceFilterList"></div>
+          <div class="track-list" id="sourceList"></div>
+        </div>
+      </section>
+      <section class="modal-layer player-side-modal" id="episodesModal" aria-label="Episodes" hidden>
+        <div class="track-panel player-side-panel">
+          <div id="episodeListView">
+            <div class="track-header-row">
+              <div class="track-title" id="episodesPanelTitle">Episodes</div>
+              <div class="panel-actions">
+                <button class="panel-button" id="episodesCloseButton" type="button">Close</button>
+              </div>
+            </div>
+            <div class="filter-row" id="seasonFilterList"></div>
+            <div class="track-list" id="episodeList"></div>
+          </div>
+          <div id="episodeStreamsView" hidden>
+            <div class="track-header-row">
+              <div class="track-title" id="streamsPanelTitle">Streams</div>
+              <div class="panel-actions">
+                <button class="panel-button" id="episodeStreamsCloseButton" type="button">Close</button>
+              </div>
+            </div>
+            <div class="episode-stream-toolbar">
+              <button class="panel-button" id="episodeBackButton" type="button">Back</button>
+              <button class="panel-button" id="episodeReloadButton" type="button">Reload</button>
+              <div class="panel-context" id="episodeStreamContextLabel"></div>
+            </div>
+            <div class="filter-row" id="episodeStreamFilterList"></div>
+            <div class="track-list" id="episodeStreamList"></div>
+          </div>
+        </div>
+      </section>
+      <section class="modal-layer" id="submitIntroModal" aria-label="Submit timestamps" hidden>
+        <div class="track-panel submit">
+          <div class="track-header-row">
+            <div class="track-title" id="submitIntroPanelTitle">Submit Timestamps</div>
+            <div class="panel-actions">
+              <button class="panel-button" id="submitIntroCloseButton" type="button">Close</button>
+            </div>
+          </div>
+          <div class="intro-form">
+            <div class="time-field-wrap">
+              <div class="form-label" id="segmentTypeLabel">SEGMENT TYPE</div>
+              <div class="segment-row">
+                <button class="segment-button selected" id="segmentIntroButton" type="button" data-segment="intro">Intro</button>
+                <button class="segment-button" id="segmentRecapButton" type="button" data-segment="recap">Recap</button>
+                <button class="segment-button" id="segmentOutroButton" type="button" data-segment="outro">Outro</button>
+              </div>
+            </div>
+            <div class="time-field-row">
+              <label class="time-field-wrap">
+                <span class="form-label" id="startTimeLabel">START TIME (MM:SS)</span>
+                <input class="time-input" id="submitIntroStartInput" value="00:00" inputmode="decimal">
+              </label>
+              <button class="capture-button" id="captureStartButton" type="button">Capture</button>
+            </div>
+            <div class="time-field-row">
+              <label class="time-field-wrap">
+                <span class="form-label" id="endTimeLabel">END TIME (MM:SS)</span>
+                <input class="time-input" id="submitIntroEndInput" value="00:00" inputmode="decimal">
+              </label>
+              <button class="capture-button" id="captureEndButton" type="button">Capture</button>
+            </div>
+            <div class="submit-status" id="submitIntroStatus"></div>
+            <div class="modal-actions">
+              <button class="panel-button" id="submitIntroCancelButton" type="button">Cancel</button>
+              <button class="panel-button primary" id="submitIntroSubmitButton" type="button">Submit</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="modal-layer" id="p2pConsentModal" aria-label="P2P streaming consent" hidden>
+        <div class="track-panel submit">
+          <div class="track-header-row">
+            <div class="track-title" id="p2pConsentTitle">P2P Streaming</div>
+            <div class="panel-actions">
+              <button class="panel-button" id="p2pConsentCloseButton" type="button">Cancel</button>
+            </div>
+          </div>
+          <div class="consent-body" id="p2pConsentBody"></div>
+          <div class="modal-actions">
+            <button class="panel-button" id="p2pConsentCancelButton" type="button">Cancel</button>
+            <button class="panel-button primary" id="p2pConsentEnableButton" type="button">Enable P2P</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="diagnostics.js"></script>
+  <script src="track-labels.js"></script>
+  <script src="controls.js"></script>
+</body>
+</html>
