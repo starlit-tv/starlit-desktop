@@ -8,6 +8,7 @@
 using namespace setup::tvdownload;
 
 int wmain(int argc, wchar_t** argv) {
+    assert(validReleaseVersion(kTvInstallerPreviewVersion));
     assert(validReleaseVersion(L"1.29.1"));
     assert(validReleaseVersion(L"100.0.0"));
     for (const auto* invalid : {L"", L"v1.29.1", L"1.29", L"1.29.1.0",
@@ -20,12 +21,12 @@ int wmain(int argc, wchar_t** argv) {
     assert(unpackedAssetName(L"1.29.1") == L"Starlit-TV-Installer-Unpacked-Windows-1.29.1.zip");
     assert(unpackedAssetName(L"v1.29.1").empty());
     assert(releaseAssetPath(L"1.29.1", unpackedAssetName(L"1.29.1")) ==
-           L"/Beelzebub2/starlit/releases/download/tv-preview-v1.29.1/Starlit-TV-Installer-Unpacked-Windows-1.29.1.zip");
+           L"/starlit-tv/starlit-tv/releases/download/tv-preview-v1.29.1/Starlit-TV-Installer-Unpacked-Windows-1.29.1.zip");
     assert(portableAssetName(L"v1.29.1").empty());
     assert(releaseAssetPath(L"1.29.1", L"SHA256SUMS.txt") ==
-           L"/Beelzebub2/starlit/releases/download/tv-preview-v1.29.1/SHA256SUMS.txt");
+           L"/starlit-tv/starlit-tv/releases/download/tv-preview-v1.29.1/SHA256SUMS.txt");
     assert(releaseAssetPath(L"1.29.1", portableAssetName(L"1.29.1")) ==
-           L"/Beelzebub2/starlit/releases/download/tv-preview-v1.29.1/Starlit-TV-Installer-Windows-1.29.1.exe");
+           L"/starlit-tv/starlit-tv/releases/download/tv-preview-v1.29.1/Starlit-TV-Installer-Windows-1.29.1.exe");
     assert(releaseAssetPath(L"1.29.1", L"../escape.exe").empty());
     assert(releaseAssetPath(L"1.29.1", L"some/file.exe").empty());
     assert(releaseAssetPath(L"1.29.1", L"file with spaces.exe").empty());
@@ -51,7 +52,7 @@ int wmain(int argc, wchar_t** argv) {
         std::wstring error;
         uint64_t last = 0;
         const bool ok = downloadPortableInstaller(
-            L"1.29.0", argv[2],
+            kTvInstallerPreviewVersion, argv[2],
             [&](uint64_t done, uint64_t) { assert(done >= last); last = done; }, error);
         if (!ok) std::wcerr << error << L"\n";
         assert(ok && last > 50ull * 1024 * 1024);

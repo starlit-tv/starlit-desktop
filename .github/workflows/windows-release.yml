@@ -1,0 +1,240 @@
+name: Release Starlit Desktop
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'composeApp/**'
+      - 'desktopSentry/**'
+      - 'gradle/**'
+      - 'gradlew*'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/windows-release.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing vMAJOR.MINOR.PATCH tag to build and publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+  # Public OAuth app identity; never place a Trakt client secret in shipped binaries.
+  TRAKT_CLIENT_ID: ${{ vars.TRAKT_CLIENT_ID }}
+  SIMKL_CLIENT_ID: ${{ vars.SIMKL_CLIENT_ID }}
+  MDBLIST_CLIENT_ID: ${{ vars.MDBLIST_CLIENT_ID }}
+  # Set only after an HTTPS Universal Link / verified App Link is deployed.
+  TRAKT_REDIRECT_URI: ${{ vars.TRAKT_REDIRECT_URI }}
+
+concurrency:
+  group: windows-release-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    # Read-only: this job runs a third-party action; only the publish job may write the release.
+    env:
+      WEBVIEW2_VERSION: 1.0.4078.44
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || format('refs/tags/{0}', env.RELEASE_TAG) }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Validate source and release version
+        shell: pwsh
+        run: |
+          node .github/security-check.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Public source and Git history security check failed.' }
+          $version = (Get-Content composeApp/Configuration/DesktopVersion.properties | Where-Object { $_ -match '^VERSION_NAME=' }) -replace '^VERSION_NAME=', ''
+          if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
+            git merge-base --is-ancestor HEAD origin/Dev
+            if ($LASTEXITCODE -ne 0) { throw 'Release must come from the reviewed Dev branch.' }
+            node .github/tracking-provider-config.mjs --require-release
+            if ($LASTEXITCODE -ne 0) { throw 'Required tracking provider configuration is missing or invalid.' }
+            if ($env:RELEASE_TAG -ne "v$version") { throw 'Tag does not match DesktopVersion.properties.' }
+          } else {
+            $env:RELEASE_TAG = "v$version"
+            "RELEASE_TAG=$env:RELEASE_TAG" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          }
+          node --test .github/release-policy.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Release version policy tests failed.' }
+          node .github/release-policy.mjs verify $env:RELEASE_TAG
+          if ($LASTEXITCODE -ne 0) { throw 'Release tag/version/build code policy failed.' }
+          "RELEASE_VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Fetch pinned native Windows runtimes
+        shell: pwsh
+        run: |
+          # Fetch the exact LFS objects recorded by this release tag from this
+          # repository, not from an upstream account with independent LFS quotas.
+          # Both binaries are independently checked against their pinned SHA-256.
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            git lfs fetch origin HEAD --include='composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll,composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe' --exclude=''
+          } else {
+            git lfs fetch origin "refs/tags/$env:RELEASE_TAG" --include='composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll,composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe' --exclude=''
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned native runtimes are unavailable from the release repository.' }
+          git lfs checkout
+          if ($LASTEXITCODE -ne 0) { throw 'Native runtime checkout failed.' }
+          $mpv = Get-Item composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll
+          if ($mpv.Length -ne 159640576 -or (Get-FileHash $mpv.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne '59d68b9670699b30d2c3d47bd29b1856dbde92ade136fa57711413a5c3e07b10') { throw 'Pinned libmpv checksum or size mismatch.' }
+          $torrent = 'composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe'
+          if ((Get-Item $torrent).Length -ne 58025472 -or (Get-FileHash $torrent -Algorithm SHA256).Hash.ToLowerInvariant() -ne '13031185a54abe0f729f9f3bdb7271a349a89ac8c559327d773c66007ed604f4') { throw 'Pinned torrent engine checksum or size mismatch.' }
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Validate and extract current release notes
+        shell: pwsh
+        run: |
+          node --test .github/release-notes.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Release notes tests failed.' }
+          node .github/release-notes.mjs extract docs/RELEASE-NOTES.md $env:RELEASE_TAG "$env:RUNNER_TEMP/current-release-notes.md"
+          if ($LASTEXITCODE -ne 0) { throw 'Current release notes are missing, duplicated, or empty.' }
+      - name: Checkout pinned provider gateway compatibility tests
+        uses: actions/checkout@v6
+        with:
+          repository: Beelzebub2/starlit
+          ref: 2a031634d8ff351bb85d0c9a7c3282a0e8518ec3
+          sparse-checkout: gateway
+          path: gateway-compatibility
+          persist-credentials: false
+      - name: Install provider gateway test dependencies
+        working-directory: gateway-compatibility/gateway
+        run: npm ci
+      - name: Test provider gateway
+        working-directory: gateway-compatibility/gateway
+        run: npm test
+      - name: Install WebView2 SDK
+        shell: pwsh
+        run: |
+          nuget install Microsoft.Web.WebView2 -Version $env:WEBVIEW2_VERSION -OutputDirectory "$env:RUNNER_TEMP/nuget" -DirectDownload -NonInteractive -NoCache
+          if ($LASTEXITCODE -ne 0) { throw 'WebView2 SDK installation failed.' }
+          "WEBVIEW2_ROOT=$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.$env:WEBVIEW2_VERSION" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Test and build the installer
+        shell: pwsh
+        env:
+          STARLIT_OFFICIAL_SUPABASE_URL: ${{ github.event_name != 'pull_request' && secrets.STARLIT_OFFICIAL_SUPABASE_URL || '' }}
+          STARLIT_OFFICIAL_SUPABASE_ANON_KEY: ${{ github.event_name != 'pull_request' && secrets.STARLIT_OFFICIAL_SUPABASE_ANON_KEY || '' }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -ne 'pull_request' -and ([string]::IsNullOrWhiteSpace($env:STARLIT_OFFICIAL_SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:STARLIT_OFFICIAL_SUPABASE_ANON_KEY))) {
+            throw 'Missing STARLIT_OFFICIAL_SUPABASE_URL or STARLIT_OFFICIAL_SUPABASE_ANON_KEY release secret.'
+          }
+          & .\gradlew.bat :composeApp:desktopTest :composeApp:packageReleaseInstaller "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT" '-Pcompose.desktop.packaging.checkJdkVendor=false' '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' '-Pkotlin.daemon.jvmargs=-Xmx3072m' --no-configuration-cache --no-daemon --console=plain
+          if ($LASTEXITCODE -ne 0) { throw 'Tests or packaging failed.' }
+      - name: Verify package and write checksums
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem composeApp/build/compose/binaries/main-release/installer/*.exe)
+          if ($packages.Count -ne 1) { throw 'Expected one executable installer.' }
+          if ($packages[0].Length -lt 100000000) { throw 'Installer is too small to contain the native player and runtime.' }
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          $name = "Starlit-Windows-x64-$env:RELEASE_VERSION.exe"
+          Copy-Item -LiteralPath $packages[0].FullName -Destination "release/$name"
+          $sha = (Get-FileHash "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  $name" | Set-Content release/SHA256SUMS.txt -Encoding ascii
+      - name: Smoke-test silent install and uninstall
+        shell: pwsh
+        run: |
+          $installer = (Get-Item "release/Starlit-Windows-x64-$env:RELEASE_VERSION.exe").FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'Starlit'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NuvioNative'
+          $log = Join-Path $env:TEMP 'Starlit Setup.log'
+          $run = Start-Process -FilePath $installer -ArgumentList '--silent', '--dir', "`"$dir`"" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { Get-Content $log -ErrorAction SilentlyContinue; throw "Silent install failed with exit code $($run.ExitCode)." }
+          foreach ($file in 'Starlit.exe', 'Uninstall Starlit.exe', 'app\Starlit.cfg') {
+            if (-not (Test-Path -LiteralPath (Join-Path $dir $file))) { throw "The installed app is missing $file." }
+          }
+          if ((Get-ItemProperty $key).DisplayVersion -ne $env:RELEASE_VERSION) { throw 'The Apps & Features entry has the wrong version.' }
+          $run = Start-Process -FilePath (Join-Path $dir 'Uninstall Starlit.exe') -ArgumentList '--uninstall', '--silent' -Wait -PassThru
+          if ($run.ExitCode -ne 0) { Get-Content $log -ErrorAction SilentlyContinue; throw "Silent uninstall failed with exit code $($run.ExitCode)." }
+          Start-Sleep -Seconds 8
+          if (Test-Path -LiteralPath $dir) { throw 'Uninstall left the install folder behind.' }
+          if (Test-Path $key) { throw 'Uninstall left the Apps & Features entry behind.' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: starlit-windows-release
+          path: release/*
+          if-no-files-found: error
+
+  linux:
+    # The reusable workflow builds and verifies DEB, RPM, AppImage and Flatpak.
+    # A failure in any format blocks the entire tagged release.
+    uses: ./.github/workflows/linux-packages.yml
+    with:
+      release_tag: ${{ inputs.release_tag || github.ref_name }}
+    secrets:
+      STARLIT_OFFICIAL_SUPABASE_URL: ${{ secrets.STARLIT_OFFICIAL_SUPABASE_URL }}
+      STARLIT_OFFICIAL_SUPABASE_ANON_KEY: ${{ secrets.STARLIT_OFFICIAL_SUPABASE_ANON_KEY }}
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: starlit-*-release
+          path: release
+          merge-multiple: true
+      - name: Attest exact release packages
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: |
+            release/*.exe
+            release/*.deb
+            release/*.rpm
+            release/*.AppImage
+            release/*.AppImage.zsync
+            release/*.flatpak
+      - name: Verify all desktop assets and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::This release already exists; do not overwrite published installers."; exit 1
+          fi
+          node .github/release-notes.mjs extract docs/RELEASE-NOTES.md "$RELEASE_TAG" "$RUNNER_TEMP/current-release-notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp > "$RUNNER_TEMP/published-releases.json"
+          previous=$(node .github/release-notes.mjs previous "$RUNNER_TEMP/published-releases.json" "$RELEASE_TAG")
+          cd release
+          { tr -d '\r' < SHA256SUMS.txt; cat SHA256SUMS-linux-*.txt; } > SHA256SUMS-all.txt
+          mv SHA256SUMS-all.txt SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          assets=(
+            "Starlit-Windows-x64-$version.exe"
+            "Starlit-Linux-x86_64-$version.deb"
+            "Starlit-Linux-x86_64-$version.rpm"
+            "Starlit-Linux-x86_64-$version.AppImage"
+            "Starlit-Linux-x86_64-$version.AppImage.zsync"
+            "Starlit-Linux-x86_64-$version.flatpak"
+          )
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          # Every published binary must be covered by the verified manifest.
+          for asset in "${assets[@]}"; do grep -Fq "  $asset" SHA256SUMS.txt; done
+          args=(release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Starlit Desktop $version" --notes-file "$RUNNER_TEMP/current-release-notes.md")
+          if [ -n "$previous" ]; then args+=(--generate-notes --notes-start-tag "$previous"); fi
+          gh "${args[@]}" "${assets[@]}" SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

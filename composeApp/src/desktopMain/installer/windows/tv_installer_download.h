@@ -8,6 +8,9 @@ namespace setup::tvdownload {
 
 // A strict cap protects both disk space and the setup process when fetching an
 // opt-in, unsigned developer-preview executable.
+// The TV preview version is independent of the desktop release version.
+inline constexpr wchar_t kTvInstallerPreviewVersion[] = L"2.0.0";
+
 constexpr uint64_t kMaxPortableBytes = 256ull * 1024 * 1024;
 constexpr uint64_t kMaxUnpackedArchiveBytes = 256ull * 1024 * 1024;
 

@@ -73,3 +73,32 @@ This uses real libmpv with null video/audio outputs and no app profile or networ
 It checks decoded resolution, advancing position, software decoder, a measured
 speed change, opt-out clearing, and pause/seek acceptance. It does not validate
 WebView rendering, hardware acceleration, or audible/visible presentation.
+
+## Windows local-file seeking
+
+The Windows player uses exact relative seeks for file-backed playback, including
+downloads, rather than rounding each seek to a video keyframe. Streaming sources
+keep the existing fast relative-seek and network-cache behavior. Local files use
+mpv's automatic seek-cache policy. Unavailable timestamps retain the last valid
+position, while an actual seek to zero remains valid; seeking is reported as
+loading rather than completed playback.
+
+A malformed container or discontinuous source timestamps can still cause
+decoder-level timeline jumps. To distinguish these from application-controlled
+seeks, compare the same authorized local file in another player and retain it
+for a source-specific reproduction. Do not automatically rewrite downloads.
+
+Regression fixture: tests/fixtures/sparse-keyframes.mkv (synthetic black video,
+1 frame/s, keyframes at 0, 240 and 480 seconds). Regenerate with:
+
+```bash
+ffmpeg -f lavfi -i color=c=black:s=64x64:r=1 -t 720 -c:v libx264 \
+  -preset ultrafast -x264-params keyint=240:min-keyint=240:scenecut=0 \
+  -bf 0 -pix_fmt yuv420p tests/fixtures/sparse-keyframes.mkv
+```
+
+The pinned Windows libmpv probe
+(tests/native-local-playback-seek-probe.windows.py) verifies that a ten-second
+rewind from 240 seconds lands at 230, a ten-second forward seek from 360 lands
+at 370, and an explicit seek to zero still works. The C++ timeline-policy test
+also verifies file/stream separation and unavailable position handling.

@@ -2,7 +2,7 @@
 
 Starlit is made by [Beelzebub2](https://github.com/Beelzebub2) and based on Nuvio by Tapframe and friends. It was called Nuvio Native up to version 1.0.14.
 
-Source: https://github.com/Beelzebub2/starlit (public client source; account-server implementation is maintained separately)
+Source: https://github.com/starlit-tv/starlit-desktop (public client source; account-server implementation is maintained separately)
 
 Upstream baseline: NuvioMedia/NuvioDesktop Dev, commit 25390defed025a871f6a3239427b4507f2fafb35. GPLv3 and upstream copyright notices are retained.
 
@@ -16,15 +16,19 @@ The in-app updater reads the public GitHub release feed without an account token
 
 The public-release updater does not request or send GitHub credentials. Installer redirects are limited to the approved release and asset-download hosts. Every downloaded installer must have GitHub's SHA-256 digest and pass verification before installation.
 
-Starlit builds configured with an account server connect to that server automatically. On the official server, choose **Create account**, verify your email address, then sign in on each device to sync with Android; Google sign-in can also create accounts when enabled. Guest mode and saved custom-server choices remain available. The account server is selected at build time, as described in the [account-server guide](ANDROID.md#servers-and-account-sync).
+Starlit builds configured with an account server connect to that server automatically. On the official server, choose **Create account**, verify your email address, then sign in on each device to sync with Android; Google sign-in can also create accounts when enabled. Guest mode and saved custom-server choices remain available. The account server is selected at build time, as described in the [Android client guide](https://github.com/starlit-tv/starlit-android).
 
-### Repository rename compatibility rollout
+### Independent desktop release migration
 
-The updater compatibility release was published as **v1.11.1** while the repository was still named `Beelzebub2/nuvio-native`. Desktop and Full Android continue checking the existing repository first. If GitHub returns a redirect or 404 for the old releases API after the rename, they retry the explicitly configured `Beelzebub2/starlit` API path. Both paths keep the same channel selection. They do not follow arbitrary API redirect destinations or mask authorization, rate-limit, or server errors.
+Desktop version 2.0.0 discovers releases only from
+[starlit-tv/starlit-desktop](https://github.com/starlit-tv/starlit-desktop/releases).
+The updater accepts only HTTPS asset URLs for this repository and the existing
+approved GitHub asset redirect hosts, and verifies the release's SHA-256 digest.
 
-Desktop accepts release installer URLs from **both** `Beelzebub2/nuvio-native` and `Beelzebub2/starlit`, but still requires HTTPS, the exact GitHub hostname, a permitted release path, and a verified SHA-256 digest before installing. Android Play Store builds continue to use store updates. Do not change installer identities, application/package IDs, persisted data paths, or login callback schemes as part of the repository rename.
-
-The source preparation in [PR #29](https://github.com/Beelzebub2/starlit/pull/29) is merged, and the **existing GitHub repository was renamed to `Beelzebub2/starlit` on November 13, 2026** without changing its repository ID or default branch. Older desktop binaries that did not install the compatibility release may reject the new asset URLs, even if GitHub redirects the old link; those users will need to run a new Starlit installer once (their existing app data is retained). Leave the old slug unused so GitHub's repository redirects keep working. The [cutover checklist](REPOSITORY-RENAME-CUTOVER.md) tracks follow-up release, device and live-website verification separately from the completed GitHub rename.
+Existing 1.x installations still use their old update feed. Once the first
+independent release is published, install its matching package over the existing
+application to change feeds. Do not uninstall or clear the data directory.
+See [the desktop release guide](RELEASING.md).
 
 ## Built-in Airing Now
 
@@ -44,9 +48,9 @@ Airing Now appears on Home without installing a schedule addon. It has Today, Ne
 
 The app reclassifies schedules every minute while visible and focused, and refreshes provider data every five minutes or when you click Refresh. It retains a local snapshot across source failures and restarts. Broadcast schedules use AniList, which primarily guarantees future data; saved observations supplement recent history. Air times are schedules, not proof that a playable release exists.
 
-Provider calls first use `https://starlit-api.rrmtools.uk/gateway`, the fixed read-only VPS gateway in `gateway/`. It caches successful provider responses, rejects arbitrary URLs/GraphQL, and requires no account credential in the app. Existing installed releases using `https://nuvio-native-gateway.cloudflaredomainrrm.workers.dev` reach the same VPS through a compatibility forwarding Worker. If a provider blocks gateway egress, the client falls back to a direct request. Both paths may fail for a provider with an exhausted quota. Those fallbacks are deliberate. Existing Airing Now addon profiles are separate from these native settings. The old addon's Home rows are suppressed in this desktop build to avoid duplicate schedules; its saved configuration remains available in Addons.
+Provider calls first use `https://starlit-api.rrmtools.uk/gateway`, the separately maintained read-only provider gateway. It caches successful provider responses, rejects arbitrary URLs/GraphQL, and requires no account credential in the app. Existing installed releases using `https://nuvio-native-gateway.cloudflaredomainrrm.workers.dev` reach the same VPS through a compatibility forwarding Worker. If a provider blocks gateway egress, the client falls back to a direct request. Both paths may fail for a provider with an exhausted quota. Those fallbacks are deliberate. Existing Airing Now addon profiles are separate from these native settings. The old addon's Home rows are suppressed in this desktop build to avoid duplicate schedules; its saved configuration remains available in Addons.
 
-`NUVIO_AIRING_GATEWAY` can override the HTTPS gateway URL; an empty value selects direct requests. Redeploy with `cd gateway`, `npm ci`, `npm test`, `npm run deploy:dry`, then `npm run deploy` using your Wrangler login. The gateway is deployed separately from desktop tag releases. It uses the Workers Cache API without KV, R2, or other provisioned storage.
+`NUVIO_AIRING_GATEWAY` can override the HTTPS gateway URL; an empty value selects direct requests. The gateway is deployed separately from desktop tag releases; its historical source remains in the original public repository. It uses the Workers Cache API without KV, R2, or other provisioned storage.
 
 ## Local data
 
@@ -54,7 +58,7 @@ On the first Windows launch, local addons, profiles, watch history, and display/
 
 ## Release a new version
 
-Change `composeApp/Configuration/DesktopVersion.properties` (VERSION_NAME and increasing VERSION_CODE), commit and push, then push the matching `vMAJOR.MINOR.PATCH` tag. `.github/workflows/windows-release.yml` validates the version, fetches the pinned native binaries from the original public LFS store, runs desktop tests, builds the installer .exe, checks a silent install and uninstall of it, generates SHA256SUMS.txt, and publishes a GitHub release. To configure account sign-in in release builds, maintainers provide the official URL and public client key through the `STARLIT_OFFICIAL_SUPABASE_URL` and `STARLIT_OFFICIAL_SUPABASE_ANON_KEY` repository secrets; local builds can instead use ignored `local.properties` as described in the [account-server guide](ANDROID.md#build-time-account-configuration). These are public client values embedded in the apps, not private server credentials. GitHub-hosted runner availability and Actions allowances apply.
+Change `composeApp/Configuration/DesktopVersion.properties` (VERSION_NAME and increasing VERSION_CODE), commit and push, then push the matching `vMAJOR.MINOR.PATCH` tag. `.github/workflows/windows-release.yml` validates the version, fetches the pinned native binaries from the original public LFS store, runs desktop tests, builds the installer .exe, checks a silent install and uninstall of it, generates SHA256SUMS.txt, and publishes a GitHub release. To configure account sign-in in release builds, maintainers provide the official URL and public client key through the `STARLIT_OFFICIAL_SUPABASE_URL` and `STARLIT_OFFICIAL_SUPABASE_ANON_KEY` repository secrets; local builds can instead use ignored `local.properties` as described in the [account-server guide](https://github.com/Beelzebub2/starlit/blob/2a031634d8ff351bb85d0c9a7c3282a0e8518ec3/docs/ANDROID.md#build-time-account-configuration). These are public client values embedded in the apps, not private server credentials. GitHub-hosted runner availability and Actions allowances apply.
 
 Keep the complete history in `docs/RELEASE-NOTES.md`, which is also bundled for the offline in-app changelog. Add one nonempty `## Starlit MAJOR.MINOR.PATCH` section for the new version. The workflow extracts only that section for GitHub (legacy `Starlit` / `Nuvio Native` version paragraphs are supported), then generates PR notes starting at the highest lower published stable release. Drafts, prereleases, and failed or unpublished tags are excluded. With no published predecessor, only the authored notes are published. Label housekeeping PRs whose changes already shipped `already-released` to exclude them from generated notes. Check extraction locally with `node --test .github/release-notes.test.mjs`; PR validation also checks the configured version's section. Publishing still requires the explicit version tag; merging a PR does not publish an installer.
 

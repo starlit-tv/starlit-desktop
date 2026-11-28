@@ -24,11 +24,7 @@ FMT = re.compile(r"%(?:\d+\$)?[-+#0,.(]*\d*(?:\.\d+)?[diuoxXfFeEgGaAcCsSbBhH%]")
 CATALOGS = {
     "compose": {
         "path": "composeApp/src/commonMain/composeResources",
-        "baseline": "a684b128c",
-    },
-    "tv": {
-        "path": "tizen/res",
-        "baseline": "c0c6c45fb",
+        "baseline": "66569b8d308713b7c488a9375158bba3469fe79e",
     },
 }
 
@@ -264,7 +260,7 @@ def validate(base_ref: str | None = None, *, strict: bool = False,
             print("ERROR:", err)
         print(f"FAILED: {len(errors)} translation parity errors")
         return 1
-    print("PASS: all Compose and TV string keys covered; historical plural debt reported separately")
+    print("PASS: all desktop Compose string keys covered; historical plural debt reported separately")
     return 0
 
 

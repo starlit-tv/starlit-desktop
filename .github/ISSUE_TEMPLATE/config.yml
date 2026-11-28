@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Downloads / Releases
-    url: https://github.com/NuvioMedia/NuvioDesktop/releases
-    about: Grab the latest desktop release here.
+    url: https://github.com/starlit-tv/starlit-desktop/releases
+    about: Find the verified desktop packages.
   - name: Documentation
-    url: https://github.com/NuvioMedia/NuvioDesktop/blob/main/README.md
-    about: Read the desktop README for setup and usage details.
+    url: https://github.com/starlit-tv/starlit-desktop/blob/Dev/README.md
+    about: Read desktop build and installation instructions.

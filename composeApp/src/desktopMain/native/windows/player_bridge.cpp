@@ -17,6 +17,7 @@
 #include "discord_share_safety.h"
 #include "surround_upmix_policy.h"
 #include "rtx_video_filter_policy.h"
+#include "local_playback_timeline.h"
 
 #include <algorithm>
 #include <atomic>
@@ -31,6 +32,7 @@
 #include <cwctype>
 #include <deque>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -1464,7 +1466,7 @@ public:
         std::lock_guard<std::mutex> lock(mpvMutex);
         if (!mpv) return;
         std::string seconds = std::to_string((double)offsetMs / 1000.0);
-        const char *command[] = {"seek", seconds.c_str(), "relative+keyframes", nullptr};
+        const char *command[] = {"seek", seconds.c_str(), starlit::windowsRelativeSeekMode(localFilePlayback), nullptr};
         mpvApi().command(mpv, command);
     }
 
@@ -1525,7 +1527,7 @@ public:
     }
 
     long long positionMs() {
-        return (long long)std::llround(doubleProperty("time-pos", 0.0) * 1000.0);
+        return (long long)std::llround(rawPositionSeconds() * 1000.0);
     }
 
     long long bufferedPositionMs() {
@@ -1541,6 +1543,7 @@ public:
     }
 
     bool isLoading() {
+        if (flagProperty("seeking", false)) return true;
         bool paused = isPaused();
         bool eofReached = isEnded();
         bool idle = flagProperty("core-idle", true);
@@ -1550,7 +1553,7 @@ public:
     }
 
     bool isEnded() {
-        return flagProperty("eof-reached", false);
+        return !flagProperty("seeking", false) && flagProperty("eof-reached", false);
     }
 
     std::string audioTracksJson() {
@@ -1960,6 +1963,8 @@ private:
     std::mutex controlsMutex;
     std::string pendingControlsJson;
     double initialStartSeconds = 0.0;
+    bool localFilePlayback = false;
+    double lastValidPositionSeconds = 0.0;
 
     friend LRESULT CALLBACK messageWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
     friend LRESULT CALLBACK containerWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -2411,6 +2416,7 @@ private:
                 throw std::runtime_error("mpv_create failed.");
             }
             initialStartSeconds = initialPositionMs > 0 ? (double)initialPositionMs / 1000.0 : 0.0;
+            localFilePlayback = starlit::isWindowsFilePlaybackSource(sourceUrl);
 
             setMpvOptionStringLocked("config", "no");
             setMpvOptionStringLocked("osc", "no");
@@ -2464,7 +2470,7 @@ private:
             // separate torrent engine cache. Keep a backward seek cushion.
             setMpvOptionStringLocked("demuxer-max-bytes", isLoopbackReader ? "256MiB" : "150MiB");
             setMpvOptionStringLocked("demuxer-max-back-bytes", isLoopbackReader ? "64MiB" : "50MiB");
-            setMpvOptionStringLocked("demuxer-seekable-cache", "yes");
+            setMpvOptionStringLocked("demuxer-seekable-cache", starlit::windowsSeekableCacheMode(localFilePlayback));
             // Preserve Starlit's prior prefetch time horizon for every source.
             // The reduced byte caps above already bound memory for regular HTTP;
             // changing both limits at once could regress playback on shaky links.
@@ -2479,7 +2485,7 @@ private:
                 setMpvOptionStringLocked("cache-pause-initial", "yes");
                 setMpvOptionStringLocked("cache-pause-wait", "8");
             }
-            // Resume and intro skips must land at the requested point, not a prior keyframe.
+            // Absolute seeks must land precisely; file-backed relative seeks use exact mode too.
             setMpvOptionStringLocked("hr-seek", "absolute");
 
             int64_t wid = (int64_t)(intptr_t)containerHwnd;
@@ -2608,7 +2614,7 @@ private:
     void syncControls() {
         if (!webView || !controlsWebReady.load()) return;
         double duration = doubleProperty("duration", 0.0);
-        double position = doubleProperty("time-pos", 0.0);
+        double position = rawPositionSeconds();
         double volumeLevel = volume();
         PlaybackDiagnosticsMetrics diagnostics;
         {
@@ -2923,8 +2929,15 @@ private:
     }
 
     double rawPositionSeconds() {
-        double position = doubleProperty("time-pos", 0.0);
-        return std::isfinite(position) ? std::max(position, 0.0) : 0.0;
+        std::lock_guard<std::mutex> lock(mpvMutex);
+        const double unavailable = std::numeric_limits<double>::quiet_NaN();
+        double observed = unavailable;
+        if (mpv && mpvApi().getProperty(mpv, "time-pos", MPV_FORMAT_DOUBLE, &observed) < 0) {
+            observed = unavailable;
+        }
+        // A temporarily unavailable timestamp is not a seek to the beginning.
+        lastValidPositionSeconds = starlit::retainValidPlaybackPosition(lastValidPositionSeconds, observed);
+        return lastValidPositionSeconds;
     }
 
     double effectiveCachePositionSeconds() {

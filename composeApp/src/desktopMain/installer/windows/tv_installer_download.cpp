@@ -188,7 +188,7 @@ std::wstring releaseAssetPath(const std::wstring& version, const std::wstring& f
     if (!validReleaseVersion(version) || file.empty() ||
         file.find_first_not_of(L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-_") != std::wstring::npos ||
         file.find(L"..") != std::wstring::npos) return {};
-    return L"/Beelzebub2/starlit/releases/download/tv-preview-v" + version + L"/" + file;
+    return L"/starlit-tv/starlit-tv/releases/download/tv-preview-v" + version + L"/" + file;
 }
 
 std::string checksumForAsset(const std::string& checksums, const std::string& asset) {

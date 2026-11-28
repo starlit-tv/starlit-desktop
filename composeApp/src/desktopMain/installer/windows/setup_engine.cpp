@@ -673,7 +673,7 @@ bool Engine::hasTvInstaller() const {
 }
 
 bool Engine::canDownloadTvInstaller() const {
-    return source_.present && tvdownload::validReleaseVersion(identity_.product.version);
+    return source_.present && tvdownload::validReleaseVersion(tvdownload::kTvInstallerPreviewVersion);
 }
 
 bool Engine::install(const InstallRequest& request) {
@@ -717,7 +717,7 @@ bool Engine::install(const InstallRequest& request) {
         std::wstring downloadError;
         const std::wstring archive = staging + L"\\starlit-tv-runtime.zip";
         const bool downloaded = tvdownload::downloadUnpackedInstaller(
-            identity_.product.version, archive,
+            tvdownload::kTvInstallerPreviewVersion, archive,
             [&](uint64_t done, uint64_t total) {
                 progress = kExtractStart + (kTvDownloadEnd - kExtractStart) * static_cast<double>(done) /
                     static_cast<double>(total ? total : tvdownload::kMaxUnpackedArchiveBytes);
