@@ -33,7 +33,7 @@ permissions:
 # A newer PR commit supersedes the earlier package checks, but tagged
 # releases are never cancelled by a subsequent push.
 concurrency:
-  group: starlit-linux-packages-${{ github.event.pull_request.number || inputs.release_tag || github.ref }}
+  group: starlit-linux-packages-${{ inputs.release_tag || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

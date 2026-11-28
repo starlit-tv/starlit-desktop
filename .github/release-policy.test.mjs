@@ -58,3 +58,7 @@ test('desktop publication is independent of phone and TV builds', () => {
   assert.match(workflow, /sha256sum --check SHA256SUMS.txt/);
   assert.match(workflow, /actions\/attest-build-provenance/);
 });
+test('the reusable Linux release cannot cancel the direct PR packaging workflow', () => {
+  const linux = readFileSync(new URL('./workflows/linux-packages.yml', import.meta.url), 'utf8');
+  assert.ok(linux.includes('group: starlit-linux-packages-${{ inputs.release_tag || github.event.pull_request.number || github.ref }}'));
+});
