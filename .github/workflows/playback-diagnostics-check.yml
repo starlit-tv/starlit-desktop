@@ -130,6 +130,7 @@ jobs:
           --tests '*OriginalAssSubtitleStyleTest*'
           --tests '*OpeningOverlayFullscreenTest*'
           --tests '*PrivatePlaybackUiTest*' --tests '*PrivatePlaybackIndicatorUiTest*'
+          --tests '*features.player.skip.*'
           '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8'
           '-Pkotlin.daemon.jvmargs=-Xmx3072m'
           --max-workers=2 --no-configuration-cache --no-daemon --console=plain

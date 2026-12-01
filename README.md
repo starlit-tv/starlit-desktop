@@ -154,7 +154,7 @@ Each project's license terms are in its repository, and Settings → Licenses & 
 - [IMDb Non-Commercial Datasets](https://developer.imdb.com/non-commercial-datasets/): ratings and vote counts. Information courtesy of IMDb (https://www.imdb.com), used with permission for personal and non-commercial use.
 - [AniList](https://anilist.co/), [Tsuzuki](https://tsuzuki.top/), ani.zip and [Fribb's anime-lists](https://github.com/Fribb/anime-lists): airing schedules, episode details and anime ID mappings.
 - [MyAnimeList](https://myanimelist.net/), [Trakt](https://trakt.tv/), [Simkl](https://simkl.com/) and [MDBList](https://mdblist.com/): tracking, lists and ratings.
-- [IntroDB](https://introdb.app/): community intro, recap and credits timestamps.
+- [IntroDB](https://introdb.app/): community intro, recap and credits timestamps. See [episode skip detection](docs/SKIP-DETECTION.md).
 - [Premiumize](https://www.premiumize.me/) and [TorBox](https://torbox.app/): cloud playback.
 
 ## Legal
