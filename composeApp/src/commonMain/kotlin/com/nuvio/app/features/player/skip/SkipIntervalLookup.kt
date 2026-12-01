@@ -17,22 +17,22 @@ internal fun resolveSkipIntervalLookup(
 
     return when {
         normalizedId.startsWith("mal:", ignoreCase = true) -> {
-            val malId = parts.getOrNull(1)?.takeIf(String::isNotBlank) ?: return null
-            val embeddedEpisode = parts.takeIf { it.size >= 3 }?.lastOrNull()?.toIntOrNull()
-            val resolvedEpisode = episode ?: embeddedEpisode ?: return null
+            val malId = parts.getOrNull(1)?.takeIf { it.matches(Regex("[1-9][0-9]*")) } ?: return null
+            val embeddedEpisode = parts.takeIf { it.size in 3..4 }?.lastOrNull()?.toIntOrNull()
+            val resolvedEpisode = (embeddedEpisode ?: episode)?.takeIf { it > 0 } ?: return null
             SkipIntervalLookup.Mal(malId = malId, episode = resolvedEpisode)
         }
 
         normalizedId.startsWith("kitsu:", ignoreCase = true) -> {
-            val kitsuId = parts.getOrNull(1)?.takeIf(String::isNotBlank) ?: return null
-            val embeddedEpisode = parts.takeIf { it.size >= 3 }?.lastOrNull()?.toIntOrNull()
-            val resolvedEpisode = episode ?: embeddedEpisode ?: return null
+            val kitsuId = parts.getOrNull(1)?.takeIf { it.matches(Regex("[1-9][0-9]*")) } ?: return null
+            val embeddedEpisode = parts.takeIf { it.size in 3..4 }?.lastOrNull()?.toIntOrNull()
+            val resolvedEpisode = (embeddedEpisode ?: episode)?.takeIf { it > 0 } ?: return null
             SkipIntervalLookup.Kitsu(kitsuId = kitsuId, episode = resolvedEpisode)
         }
 
         parts.firstOrNull()?.matches(Regex("tt[0-9]+", RegexOption.IGNORE_CASE)) == true -> {
-            val resolvedSeason = season ?: parts.getOrNull(1)?.toIntOrNull() ?: return null
-            val resolvedEpisode = episode ?: parts.getOrNull(2)?.toIntOrNull() ?: return null
+            val resolvedSeason = (parts.getOrNull(1)?.toIntOrNull() ?: season)?.takeIf { it >= 0 } ?: return null
+            val resolvedEpisode = (parts.getOrNull(2)?.toIntOrNull() ?: episode)?.takeIf { it > 0 } ?: return null
             SkipIntervalLookup.Imdb(
                 imdbId = parts.first(),
                 season = resolvedSeason,

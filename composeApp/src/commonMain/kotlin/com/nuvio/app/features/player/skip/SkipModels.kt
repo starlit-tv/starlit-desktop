@@ -40,6 +40,9 @@ data class IntroDbSegmentsResponse(
     @SerialName("recap") val recap: IntroDbSegment? = null,
     @SerialName("outro") val outro: IntroDbSegment? = null,
     @SerialName("post_credits") val postCredits: IntroDbSegment? = null,
+    @SerialName("no_intro") val noIntro: Boolean = false,
+    @SerialName("no_recap") val noRecap: Boolean = false,
+    @SerialName("no_outro") val noOutro: Boolean = false,
 )
 
 internal fun IntroDbSegmentsResponse.movieSkipIntervals(): List<SkipInterval> {
@@ -65,13 +68,14 @@ private fun IntroDbSegment?.movieIntervalOrNull(type: String): SkipInterval? {
 }
 
 // TheIntroDB's public API also indexes film openings and generic TV episodes.
-// Never turn an open-ended credit marker into a seek to the end of the video:
-// it may contain an unmarked post-credits scene or refer to another cut.
+// A matching release duration alone cannot rule out an unmarked post-credit scene.
 @Serializable
 internal data class TheIntroDbMediaResponse(
     val intro: List<TheIntroDbSegment>? = null,
     val recap: List<TheIntroDbSegment>? = null,
     val credits: List<TheIntroDbSegment>? = null,
+    val preview: List<TheIntroDbSegment>? = null,
+    @SerialName("group_duration_ms") val groupDurationMs: Long? = null,
 )
 
 @Serializable
@@ -80,12 +84,23 @@ internal data class TheIntroDbSegment(
     @SerialName("end_ms") val endMs: Long? = null,
 )
 
-internal fun TheIntroDbMediaResponse.skipIntervals(isMovie: Boolean): List<SkipInterval> =
+internal fun TheIntroDbMediaResponse.skipIntervals(isMovie: Boolean, durationMs: Long = 0): List<SkipInterval> =
     buildList {
+        val matchedDuration = groupDurationMs?.takeIf {
+            durationMs > 0 && it > 0 && kotlin.math.abs(it - durationMs) <= 2_000L
+        }?.let { minOf(it, durationMs) }
         fun addSegments(segments: List<TheIntroDbSegment>?, type: String, allowStartAtZero: Boolean) {
             segments.orEmpty().forEach { segment ->
                 val start = segment.startMs ?: if (allowStartAtZero) 0L else return@forEach
-                val end = segment.endMs ?: return@forEach
+                val isCredits = type == "outro" || type == "movie-credits"
+                // Open-ended credits need an explicit end boundary even on a matching cut.
+                val end = segment.endMs ?: if (isCredits && matchedDuration != null &&
+                    start >= durationMs / 2 && durationMs - start <= (if (isMovie) 900_000L else 240_000L)
+                ) {
+                    preview.orEmpty().mapNotNull { it.startMs }
+                        .filter { it > start && it < matchedDuration }
+                        .minOrNull() ?: return@forEach
+                } else return@forEach
                 if (start < 0 || end <= start) return@forEach
                 add(SkipInterval(start / 1000.0, end / 1000.0, type, "theintrodb"))
             }
@@ -93,7 +108,14 @@ internal fun TheIntroDbMediaResponse.skipIntervals(isMovie: Boolean): List<SkipI
         addSegments(intro, "intro", allowStartAtZero = true)
         addSegments(recap, "recap", allowStartAtZero = true)
         addSegments(credits, if (isMovie) "movie-credits" else "outro", allowStartAtZero = false)
-    }
+        preview.orEmpty().forEach { segment ->
+            val start = segment.startMs ?: return@forEach
+            val end = segment.endMs ?: matchedDuration ?: return@forEach
+            if (start >= 0 && end > start) {
+                add(SkipInterval(start / 1000.0, end / 1000.0, "post-credits", "theintrodb"))
+            }
+        }
+    }.protectPostCredits()
 
 @Serializable
 data class IntroDbSegment(
@@ -131,6 +153,7 @@ data class AniSkipResult(
     @SerialName("interval") val interval: AniSkipInterval,
     @SerialName("skipType") val skipType: String,
     @SerialName("skipId") val skipId: String? = null,
+    @SerialName("episodeLength") val episodeLength: Double? = null,
 )
 
 @Serializable
@@ -144,6 +167,7 @@ data class AniSkipInterval(
 @Serializable
 data class AnimeSkipGraphqlResponse(
     @SerialName("data") val data: AnimeSkipData? = null,
+    val errors: List<kotlinx.serialization.json.JsonObject>? = null,
 )
 
 @Serializable
@@ -162,6 +186,7 @@ data class AnimeSkipEpisode(
     @SerialName("season") val season: String? = null,
     @SerialName("number") val number: String? = null,
     @SerialName("timestamps") val timestamps: List<AnimeSkipTimestamp>? = null,
+    val baseDuration: Double? = null,
 )
 
 internal fun AnimeSkipEpisode.skipIntervals(): List<SkipInterval> {

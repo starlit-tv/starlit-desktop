@@ -123,10 +123,10 @@ class DownloadUiTest {
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("3 downloading", substring = true))
             compose.onNodeWithText("1 waiting", substring = true).assertExists()
             compose.onNodeWithText("/s  ·  1 waiting", substring = true).assertExists()
-            compose.onNodeWithContentDescription("3 at once").assertIsSelected()
+            compose.onNodeWithContentDescription("At once: 3").assertIsSelected()
             capture("parallel-downloads")
             // Lowering the limit lets the running transfers finish; the fourth waits for a free slot.
-            compose.onNodeWithContentDescription("2 at once").performClick().assertIsSelected()
+            compose.onNodeWithContentDescription("At once: 2").performClick().assertIsSelected()
             assertEquals(2, DownloadDesktopFeatures.parallelDownloads())
             assertEquals(3, DownloadsRepository.uiState.value.items.count { it.phase == "Downloading" })
             release.countDown()
@@ -218,7 +218,7 @@ class DownloadUiTest {
         } } } }
         compose.onNodeWithText("Downloads").assertIsDisplayed()
         compose.onNodeWithText("Change folder").assertIsDisplayed()
-        compose.onNodeWithText("Open folder").assertIsDisplayed()
+        compose.onNodeWithText("Open downloads folder").assertIsDisplayed()
         compose.onNodeWithText("Pause all").assertIsDisplayed()
         compose.onNodeWithText("Resume all").assertIsDisplayed()
     }

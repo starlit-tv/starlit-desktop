@@ -1,7 +1,5 @@
 package com.nuvio.app.features.player.skip
 
-import com.nuvio.app.features.addons.httpGetText
-import com.nuvio.app.features.addons.httpPostJsonWithHeaders
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CancellationException
 
@@ -17,27 +15,18 @@ internal object SkipIntroApi {
         imdbId: String,
         season: Int? = null,
         episode: Int? = null,
-    ): TheIntroDbMediaResponse? = try {
-        val text = httpGetText(theIntroDbMediaUrl(THEINTRODB_BASE, imdbId, season, episode))
-        json.decodeFromString<TheIntroDbMediaResponse>(text)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
-    }
+        durationMs: Long = 0,
+    ): SkipApiResult<TheIntroDbMediaResponse> = SkipProviderTransport.read(
+        theIntroDbMediaUrl(THEINTRODB_BASE, imdbId, season, episode, durationMs),
+    ) { json.decodeFromString<TheIntroDbMediaResponse>(it) }
 
     // --- IntroDb ---
 
-    suspend fun getIntroDbMovieSegments(imdbId: String): IntroDbSegmentsResponse? {
+    suspend fun getIntroDbMovieSegments(imdbId: String): SkipApiResult<IntroDbSegmentsResponse> {
         val baseUrl = IntroDbConfig.URL.trimEnd('/')
-        if (baseUrl.isBlank()) return null
-        return try {
-            val text = httpGetText(introDbMovieSegmentsUrl(baseUrl, imdbId))
-            json.decodeFromString<IntroDbSegmentsResponse>(text)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
+        if (baseUrl.isBlank()) return SkipApiResult.Missing
+        return SkipProviderTransport.read(introDbMovieSegmentsUrl(baseUrl, imdbId)) {
+            json.decodeFromString<IntroDbSegmentsResponse>(it)
         }
     }
 
@@ -45,16 +34,11 @@ internal object SkipIntroApi {
         imdbId: String,
         season: Int,
         episode: Int,
-    ): IntroDbSegmentsResponse? {
+    ): SkipApiResult<IntroDbSegmentsResponse> {
         val baseUrl = IntroDbConfig.URL.trimEnd('/')
-        if (baseUrl.isBlank()) return null
+        if (baseUrl.isBlank()) return SkipApiResult.Missing
         val url = "$baseUrl/segments?imdb_id=$imdbId&season=$season&episode=$episode"
-        return try {
-            val text = httpGetText(url)
-            json.decodeFromString<IntroDbSegmentsResponse>(text)
-        } catch (_: Exception) {
-            null
-        }
+        return SkipProviderTransport.read(url) { json.decodeFromString<IntroDbSegmentsResponse>(it) }
     }
 
     suspend fun submitIntro(
@@ -77,6 +61,8 @@ internal object SkipIntroApi {
                 body = body
             )
             response.status == 200 || response.status == 201
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             false
         }
@@ -108,6 +94,8 @@ internal object SkipIntroApi {
             if (response.status == 401 || response.status == 403) return false
             
             false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             false
         }
@@ -118,20 +106,14 @@ internal object SkipIntroApi {
     suspend fun getAniSkipTimes(
         malId: String,
         episode: Int,
-    ): AniSkipResponse? {
-        val types = "types=op&types=ed&types=recap&types=mixed-op&types=mixed-ed"
-        val url = "${ANISKIP_BASE}skip-times/$malId/$episode?$types&episodeLength=0"
-        return try {
-            val text = httpGetText(url)
-            json.decodeFromString<AniSkipResponse>(text)
-        } catch (_: Exception) {
-            null
-        }
-    }
+        durationMs: Long = 0,
+    ): SkipApiResult<AniSkipResponse> = SkipProviderTransport.read(
+        aniSkipTimesUrl(ANISKIP_BASE, malId, episode, durationMs),
+    ) { json.decodeFromString<AniSkipResponse>(it) }
 
     // --- Anime-Skip GraphQL ---
 
-    suspend fun queryAnimeSkip(clientId: String, graphqlQuery: String): AnimeSkipGraphqlResponse? {
+    suspend fun queryAnimeSkip(clientId: String, graphqlQuery: String): SkipApiResult<AnimeSkipGraphqlResponse> {
         val body = json.encodeToString(
             kotlinx.serialization.json.JsonObject.serializer(),
             kotlinx.serialization.json.buildJsonObject {
@@ -142,11 +124,10 @@ internal object SkipIntroApi {
             "X-Client-ID" to clientId,
             "Content-Type" to "application/json",
         )
-        return try {
-            val text = httpPostJsonWithHeaders(ANIMESKIP_BASE + "graphql", body, headers)
-            json.decodeFromString<AnimeSkipGraphqlResponse>(text)
-        } catch (_: Exception) {
-            null
+        return SkipProviderTransport.read(ANIMESKIP_BASE + "graphql", headers, body) {
+            json.decodeFromString<AnimeSkipGraphqlResponse>(it).also { response ->
+                require(response.data != null && response.errors.isNullOrEmpty())
+            }
         }
     }
 }
@@ -154,7 +135,12 @@ internal object SkipIntroApi {
 internal fun introDbMovieSegmentsUrl(baseUrl: String, imdbId: String): String =
     "${baseUrl.trimEnd('/')}/segments?imdb_id=$imdbId&is_movie=true"
 
-internal fun theIntroDbMediaUrl(baseUrl: String, imdbId: String, season: Int?, episode: Int?): String =
+internal fun aniSkipTimesUrl(baseUrl: String, malId: String, episode: Int, durationMs: Long): String =
+    "${baseUrl.trimEnd('/')}/skip-times/$malId/$episode?types=op&types=ed&types=recap&types=mixed-op&types=mixed-ed&episodeLength=${durationMs.coerceAtLeast(0) / 1000.0}"
+
+internal fun theIntroDbMediaUrl(
+    baseUrl: String, imdbId: String, season: Int?, episode: Int?, durationMs: Long = 0,
+): String =
     buildString {
         append("${baseUrl.trimEnd('/')}/media?imdb_id=")
         append(imdbId)
@@ -163,5 +149,10 @@ internal fun theIntroDbMediaUrl(baseUrl: String, imdbId: String, season: Int?, e
             append(season)
             append("&episode=")
             append(episode)
+        }
+        if (durationMs > 0) {
+            append("&duration_ms=")
+            append(durationMs)
+            append("&details=true&merge_unknown=false")
         }
     }
