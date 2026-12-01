@@ -68,7 +68,7 @@ private fun IntroDbSegment?.movieIntervalOrNull(type: String): SkipInterval? {
 }
 
 // TheIntroDB's public API also indexes film openings and generic TV episodes.
-// Only resolve an open-ended credit marker against a matching release duration.
+// A matching release duration alone cannot rule out an unmarked post-credit scene.
 @Serializable
 internal data class TheIntroDbMediaResponse(
     val intro: List<TheIntroDbSegment>? = null,
@@ -93,10 +93,14 @@ internal fun TheIntroDbMediaResponse.skipIntervals(isMovie: Boolean, durationMs:
             segments.orEmpty().forEach { segment ->
                 val start = segment.startMs ?: if (allowStartAtZero) 0L else return@forEach
                 val isCredits = type == "outro" || type == "movie-credits"
-                // A duration match identifies the cut; a preview boundary further limits the seek.
+                // Open-ended credits need an explicit end boundary even on a matching cut.
                 val end = segment.endMs ?: if (isCredits && matchedDuration != null &&
                     start >= durationMs / 2 && durationMs - start <= (if (isMovie) 900_000L else 240_000L)
-                ) matchedDuration else return@forEach
+                ) {
+                    preview.orEmpty().mapNotNull { it.startMs }
+                        .filter { it > start && it < matchedDuration }
+                        .minOrNull() ?: return@forEach
+                } else return@forEach
                 if (start < 0 || end <= start) return@forEach
                 add(SkipInterval(start / 1000.0, end / 1000.0, type, "theintrodb"))
             }
