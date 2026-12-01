@@ -12,13 +12,15 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Local files or an isolated, bounded loopback relay; never passes provider URLs or headers to FFmpeg. */
-internal class FfmpegChromaprint(private val executable: File) {
+internal class FfmpegChromaprint(private val executable: File, private val probe: File) {
+    internal fun available(): Boolean =
+        executable.isFile && executable.canExecute() && probe.isFile && probe.canExecute()
+
     suspend fun duration(file: File): Double? = durationInput(file.absolutePath, false)
 
     suspend fun duration(relay: FingerprintRangeRelay): Double? = durationInput(relay.url, true)
 
     private suspend fun durationInput(input: String, relay: Boolean): Double? = withContext(Dispatchers.IO) {
-        val probe = File(executable.parentFile, if (executable.name.endsWith(".exe", true)) "ffprobe.exe" else "ffprobe")
         if (!probe.isFile || !probe.canExecute()) return@withContext null
         val arguments = mutableListOf(
             probe.absolutePath, "-v", "error", "-protocol_whitelist", protocols(relay),
@@ -63,8 +65,19 @@ internal class FfmpegChromaprint(private val executable: File) {
         bytes?.let(::decode)
     }
 
-    private suspend fun capture(arguments: List<String>, limit: Int): ByteArray? = coroutineScope {
-        val process = ProcessBuilder(arguments).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    internal suspend fun supportsChromaprint(): Boolean = try {
+        val muxers = capture(listOf(executable.absolutePath, "-hide_banner", "-muxers"), 64 * 1024, 3)
+            ?.decodeToString().orEmpty()
+        val hasMuxer = Regex("(?m)^\\s*E\\s+chromaprint\\s+.*$").containsMatchIn(muxers)
+        hasMuxer && capture(listOf(probe.absolutePath, "-version"), 64 * 1024, 3)
+            ?.decodeToString()?.startsWith("ffprobe version") == true
+    } catch (_: java.io.IOException) {
+        false
+    }
+
+    private suspend fun capture(arguments: List<String>, limit: Int, timeoutSeconds: Long = 20): ByteArray? = coroutineScope {
+        val process = ProcessBuilder(arguments).directory(executable.parentFile)
+            .redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val reader = async(Dispatchers.IO) {
             try {
                 process.inputStream.readNBytes(limit + 1)
@@ -73,7 +86,7 @@ internal class FfmpegChromaprint(private val executable: File) {
             }
         }
         try {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)
             while (!process.waitFor(100, TimeUnit.MILLISECONDS)) {
                 currentCoroutineContext().ensureActive()
                 if (System.nanoTime() >= deadline) {
@@ -103,16 +116,7 @@ internal class FfmpegChromaprint(private val executable: File) {
         const val ENDING_SECONDS = 180
         private const val FORMATS = "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,avi,mpegts,mpeg,flv,ogg,wav"
 
-        fun installed(): FfmpegChromaprint? {
-            val name = if (System.getProperty("os.name").startsWith("Windows", true)) "ffmpeg.exe" else "ffmpeg"
-            val executable = System.getenv("PATH").orEmpty().split(File.pathSeparator)
-                .asSequence().filter { it.isNotBlank() }
-                .map { File(it.trim('"')) }
-                .filter { it.isAbsolute }
-                .map { File(it, name) }
-                .firstOrNull { it.isFile && it.canExecute() } ?: return null
-            return FfmpegChromaprint(executable)
-        }
+        suspend fun installed(): FfmpegChromaprint? = FingerprintRuntimeResolver.installed()
 
         internal fun decode(bytes: ByteArray): IntArray? {
             if (bytes.isEmpty() || bytes.size % Int.SIZE_BYTES != 0 ||
