@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transfer referensi lewati</string>
+    <string name="fingerprint_transfer_description">Gunakan berkas terenkripsi untuk memindahkan referensi antar komputer dengan server, akun, dan profil yang sama. Kecocokan impor hanya untuk melewati secara manual dan dihapus saat berganti profil atau menutup aplikasi.</string>
+    <string name="fingerprint_transfer_export">Ekspor berkas terenkripsi</string>
+    <string name="fingerprint_transfer_saved">Simpan kunci terpisah dari berkas. Impor pada komputer lain dalam 24 jam.</string>
+    <string name="fingerprint_transfer_key">Kunci transfer</string>
+    <string name="fingerprint_transfer_empty">Tidak ada referensi terbaru untuk diekspor.</string>
+    <string name="fingerprint_transfer_failed">Transfer gagal. Periksa berkas, kunci, profil, dan masa berlaku.</string>
+    <string name="fingerprint_transfer_imported">Referensi diimpor. Saran lewati manual memerlukan kecocokan audio lokal.</string>
+    <string name="fingerprint_transfer_duplicate">Tidak ada referensi baru yang diimpor.</string>
+</resources>

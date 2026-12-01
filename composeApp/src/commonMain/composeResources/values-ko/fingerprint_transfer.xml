@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">건너뛰기 참조 데이터 전송</string>
+    <string name="fingerprint_transfer_description">암호화된 파일을 사용해 같은 서버, 계정 및 프로필의 데스크톱 간에 참조 데이터를 전송합니다. 가져온 일치 결과는 수동 건너뛰기에만 사용되며 프로필 변경 또는 앱 종료 시 삭제됩니다.</string>
+    <string name="fingerprint_transfer_export">암호화된 파일 내보내기</string>
+    <string name="fingerprint_transfer_saved">키를 파일과 별도로 보관하세요. 24시간 이내에 다른 데스크톱에서 가져오세요.</string>
+    <string name="fingerprint_transfer_key">전송 키</string>
+    <string name="fingerprint_transfer_empty">내보낼 최근 참조 데이터가 없습니다.</string>
+    <string name="fingerprint_transfer_failed">전송 실패. 파일, 키, 프로필 및 만료 시간을 확인하세요.</string>
+    <string name="fingerprint_transfer_imported">참조 데이터를 가져왔습니다. 수동 건너뛰기 제안에는 로컬 오디오 일치가 필요합니다.</string>
+    <string name="fingerprint_transfer_duplicate">새로 가져온 참조 데이터가 없습니다.</string>
+</resources>

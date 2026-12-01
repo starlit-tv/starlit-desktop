@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Ilipat ang mga sanggunian sa paglaktaw</string>
+    <string name="fingerprint_transfer_description">Gumamit ng naka-encrypt na file upang maglipat ng mga sanggunian sa mga desktop na may parehong server, account at profile. Manwal lamang ang paglaktaw mula sa mga na-import na tugma at nabubura ang mga ito kapag nagpalit ng profile o isinara ang app.</string>
+    <string name="fingerprint_transfer_export">I-export ang naka-encrypt na file</string>
+    <string name="fingerprint_transfer_saved">Itago ang susi nang hiwalay sa file. I-import ito sa isa pang desktop sa loob ng 24 na oras.</string>
+    <string name="fingerprint_transfer_key">Susi sa paglilipat</string>
+    <string name="fingerprint_transfer_empty">Walang kamakailang sanggunian na mae-export.</string>
+    <string name="fingerprint_transfer_failed">Nabigo ang paglilipat. Suriin ang file, susi, profile at bisa nito.</string>
+    <string name="fingerprint_transfer_imported">Na-import ang mga sanggunian. Kailangang tumugma ang lokal na audio para sa mungkahing manwal na paglaktaw.</string>
+    <string name="fingerprint_transfer_duplicate">Walang bagong sanggunian na na-import.</string>
+</resources>

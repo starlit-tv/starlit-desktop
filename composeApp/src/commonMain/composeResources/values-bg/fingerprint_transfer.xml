@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Прехвърляне на референции за пропускане</string>
+    <string name="fingerprint_transfer_description">Използвайте шифрован файл за прехвърляне на референции между компютри със същия сървър, акаунт и профил. Импортираните съвпадения позволяват само ръчно пропускане и се изчистват при смяна на профила или изход от приложението.</string>
+    <string name="fingerprint_transfer_export">Експортиране на шифрован файл</string>
+    <string name="fingerprint_transfer_saved">Пазете ключа отделно от файла. Импортирайте го на другия компютър до 24 часа.</string>
+    <string name="fingerprint_transfer_key">Ключ за прехвърляне</string>
+    <string name="fingerprint_transfer_empty">Няма скорошни референции за експортиране.</string>
+    <string name="fingerprint_transfer_failed">Прехвърлянето не бе успешно. Проверете файла, ключа, профила и срока на валидност.</string>
+    <string name="fingerprint_transfer_imported">Референциите са импортирани. Ръчните предложения за пропускане изискват съвпадение с локалния звук.</string>
+    <string name="fingerprint_transfer_duplicate">Няма импортирани нови референции.</string>
+</resources>

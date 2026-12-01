@@ -22,3 +22,4 @@ internal data class DownloadedSkipRequest(
 
 internal expect suspend fun detectDownloadedSkipIntervals(request: DownloadedSkipRequest): List<SkipInterval>
 internal expect fun clearLocalFingerprintProfile(profileId: Int)
+internal expect fun invalidateLocalFingerprintSession()

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Hamisha marejeleo ya kuruka sehemu</string>
+    <string name="fingerprint_transfer_description">Tumia faili iliyosimbwa kuhamisha marejeleo kati ya kompyuta zenye seva, akaunti na wasifu sawa. Ulinganifu ulioingizwa unaruhusu kuruka sehemu mwenyewe tu na hufutwa unapobadilisha wasifu au kufunga programu.</string>
+    <string name="fingerprint_transfer_export">Hamisha faili iliyosimbwa</string>
+    <string name="fingerprint_transfer_saved">Weka ufunguo kando na faili. Leta faili kwenye kompyuta nyingine ndani ya saa 24.</string>
+    <string name="fingerprint_transfer_key">Ufunguo wa uhamisho</string>
+    <string name="fingerprint_transfer_empty">Hakuna marejeleo ya hivi karibuni ya kuhamisha.</string>
+    <string name="fingerprint_transfer_failed">Uhamisho umeshindwa. Angalia faili, ufunguo, wasifu na muda wa uhalali.</string>
+    <string name="fingerprint_transfer_imported">Marejeleo yameingizwa. Mapendekezo ya kuruka sehemu mwenyewe yanahitaji sauti ya ndani inayolingana.</string>
+    <string name="fingerprint_transfer_duplicate">Hakuna marejeleo mapya yaliyoingizwa.</string>
+</resources>

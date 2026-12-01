@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Prenos referencií na preskočenie</string>
+    <string name="fingerprint_transfer_description">Pomocou šifrovaného súboru preneste referencie medzi počítačmi s rovnakým serverom, účtom a profilom. Importované zhody umožňujú len ručné preskočenie a vymažú sa pri zmene profilu alebo ukončení aplikácie.</string>
+    <string name="fingerprint_transfer_export">Exportovať šifrovaný súbor</string>
+    <string name="fingerprint_transfer_saved">Kľúč uchovávajte oddelene od súboru. Importujte ho do druhého počítača do 24 hodín.</string>
+    <string name="fingerprint_transfer_key">Prenosový kľúč</string>
+    <string name="fingerprint_transfer_empty">Žiadne nedávne referencie na export.</string>
+    <string name="fingerprint_transfer_failed">Prenos zlyhal. Skontrolujte súbor, kľúč, profil a platnosť.</string>
+    <string name="fingerprint_transfer_imported">Referencie boli importované. Návrhy na ručné preskočenie vyžadujú zhodu s miestnym zvukom.</string>
+    <string name="fingerprint_transfer_duplicate">Neboli importované žiadne nové referencie.</string>
+</resources>

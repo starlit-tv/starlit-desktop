@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Siirrä ohitusviitteitä</string>
+    <string name="fingerprint_transfer_description">Siirrä viitteitä salatulla tiedostolla tietokoneiden välillä, kun palvelin, tili ja profiili ovat samat. Tuodut osumat sallivat vain manuaalisen ohituksen ja poistuvat profiilia vaihdettaessa tai sovelluksesta poistuttaessa.</string>
+    <string name="fingerprint_transfer_export">Vie salattu tiedosto</string>
+    <string name="fingerprint_transfer_saved">Pidä avain erillään tiedostosta. Tuo tiedosto toisella tietokoneella 24 tunnin kuluessa.</string>
+    <string name="fingerprint_transfer_key">Siirtoavain</string>
+    <string name="fingerprint_transfer_empty">Ei viimeaikaisia viitteitä vietäväksi.</string>
+    <string name="fingerprint_transfer_failed">Siirto epäonnistui. Tarkista tiedosto, avain, profiili ja voimassaolo.</string>
+    <string name="fingerprint_transfer_imported">Viitteet tuotu. Manuaaliset ohitusehdotukset edellyttävät paikallisen äänen vastaavuutta.</string>
+    <string name="fingerprint_transfer_duplicate">Uusia viitteitä ei tuotu.</string>
+</resources>

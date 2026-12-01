@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transferir referências de pulo</string>
+    <string name="fingerprint_transfer_description">Use um arquivo criptografado para transferir referências entre computadores com o mesmo servidor, conta e perfil. As correspondências importadas permitem apenas pular manualmente e são apagadas ao trocar de perfil ou fechar o aplicativo.</string>
+    <string name="fingerprint_transfer_export">Exportar arquivo criptografado</string>
+    <string name="fingerprint_transfer_saved">Guarde a chave separadamente do arquivo. Importe-o no outro computador em até 24 horas.</string>
+    <string name="fingerprint_transfer_key">Chave de transferência</string>
+    <string name="fingerprint_transfer_empty">Não há referências recentes para exportar.</string>
+    <string name="fingerprint_transfer_failed">Falha na transferência. Verifique o arquivo, a chave, o perfil e a validade.</string>
+    <string name="fingerprint_transfer_imported">Referências importadas. As sugestões de pulo manual exigem correspondência com o áudio local.</string>
+    <string name="fingerprint_transfer_duplicate">Nenhuma referência nova foi importada.</string>
+</resources>

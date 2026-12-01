@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Atlama referanslarını aktar</string>
+    <string name="fingerprint_transfer_description">Aynı sunucu, hesap ve profili kullanan masaüstü bilgisayarlar arasında referans aktarmak için şifreli dosya kullanın. İçe aktarılan eşleşmeler yalnızca elle atlamaya izin verir ve profil değiştirilince veya uygulamadan çıkılınca silinir.</string>
+    <string name="fingerprint_transfer_export">Şifreli dosyayı dışa aktar</string>
+    <string name="fingerprint_transfer_saved">Anahtarı dosyadan ayrı saklayın. 24 saat içinde diğer bilgisayarda içe aktarın.</string>
+    <string name="fingerprint_transfer_key">Aktarım anahtarı</string>
+    <string name="fingerprint_transfer_empty">Dışa aktarılacak yakın tarihli referans yok.</string>
+    <string name="fingerprint_transfer_failed">Aktarım başarısız. Dosyayı, anahtarı, profili ve geçerlilik süresini kontrol edin.</string>
+    <string name="fingerprint_transfer_imported">Referanslar içe aktarıldı. Elle atlama önerileri yerel ses eşleşmesi gerektirir.</string>
+    <string name="fingerprint_transfer_duplicate">Yeni referans içe aktarılmadı.</string>
+</resources>

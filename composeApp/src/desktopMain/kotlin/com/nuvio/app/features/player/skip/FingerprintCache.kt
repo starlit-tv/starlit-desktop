@@ -60,6 +60,10 @@ internal class FingerprintCache(
             .distinctBy { it.key.episode }.distinctBy { it.key.source }.take(4)
 
     @Synchronized
+    fun exportable(scope: String): List<FingerprintWindow> =
+        read().filter { it.key.scope == scope }.take(PortableFingerprintTransfer.MAX_WINDOWS)
+
+    @Synchronized
     fun put(window: FingerprintWindow, stillCurrent: () -> Boolean) {
         if (!window.valid() || !stillCurrent()) return
         val entries = (listOf(window) + read().filterNot { it.key == window.key }).take(MAX_ENTRIES)

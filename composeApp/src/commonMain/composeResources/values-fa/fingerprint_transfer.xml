@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">انتقال مراجع رد کردن بخش‌ها</string>
+    <string name="fingerprint_transfer_description">برای انتقال مراجع بین رایانه‌هایی با سرور، حساب و نمایه یکسان از فایل رمزگذاری‌شده استفاده کنید. تطابق‌های واردشده فقط برای رد کردن دستی هستند و هنگام تغییر نمایه یا خروج از برنامه پاک می‌شوند.</string>
+    <string name="fingerprint_transfer_export">صدور فایل رمزگذاری‌شده</string>
+    <string name="fingerprint_transfer_saved">کلید را جدا از فایل نگه دارید. ظرف ۲۴ ساعت فایل را در رایانه دیگر وارد کنید.</string>
+    <string name="fingerprint_transfer_key">کلید انتقال</string>
+    <string name="fingerprint_transfer_empty">مرجع تازه‌ای برای صدور وجود ندارد.</string>
+    <string name="fingerprint_transfer_failed">انتقال ناموفق بود. فایل، کلید، نمایه و زمان انقضا را بررسی کنید.</string>
+    <string name="fingerprint_transfer_imported">مراجع وارد شدند. پیشنهادهای رد کردن دستی به تطابق با صدای محلی نیاز دارند.</string>
+    <string name="fingerprint_transfer_duplicate">مرجع جدیدی وارد نشد.</string>
+</resources>

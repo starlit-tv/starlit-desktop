@@ -1274,6 +1274,7 @@ private fun PlaybackSettingsSection(
                     isTablet = isTablet,
                     onClick = { showAutoSkipSegmentDialog = true },
                 )
+                FingerprintTransferSettingsRow(isTablet)
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_anime_skip),

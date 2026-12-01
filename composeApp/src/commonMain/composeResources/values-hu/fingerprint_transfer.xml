@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Átugrási referenciák átvitele</string>
+    <string name="fingerprint_transfer_description">Titkosított fájllal vihetők át referenciák az azonos szervert, fiókot és profilt használó számítógépek között. Az importált egyezések csak kézi átugrást tesznek lehetővé, és profilváltáskor vagy az alkalmazás bezárásakor törlődnek.</string>
+    <string name="fingerprint_transfer_export">Titkosított fájl exportálása</string>
+    <string name="fingerprint_transfer_saved">A kulcsot a fájltól elkülönítve tárold. 24 órán belül importáld a másik számítógépen.</string>
+    <string name="fingerprint_transfer_key">Átviteli kulcs</string>
+    <string name="fingerprint_transfer_empty">Nincs friss exportálható referencia.</string>
+    <string name="fingerprint_transfer_failed">Az átvitel sikertelen. Ellenőrizd a fájlt, a kulcsot, a profilt és a lejáratot.</string>
+    <string name="fingerprint_transfer_imported">A referenciák importálva. A kézi átugrási javaslatokhoz helyi hangegyezés szükséges.</string>
+    <string name="fingerprint_transfer_duplicate">Nem érkezett új referencia.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Перенесення даних для пропуску</string>
+    <string name="fingerprint_transfer_description">Використовуйте зашифрований файл для перенесення даних між комп’ютерами з однаковими сервером, обліковим записом і профілем. Імпортовані збіги доступні лише для ручного пропуску й видаляються під час зміни профілю або виходу з програми.</string>
+    <string name="fingerprint_transfer_export">Експортувати зашифрований файл</string>
+    <string name="fingerprint_transfer_saved">Зберігайте ключ окремо від файлу. Імпортуйте файл на іншому комп’ютері протягом 24 годин.</string>
+    <string name="fingerprint_transfer_key">Ключ перенесення</string>
+    <string name="fingerprint_transfer_empty">Немає недавніх даних для експорту.</string>
+    <string name="fingerprint_transfer_failed">Перенесення не вдалося. Перевірте файл, ключ, профіль і термін дії.</string>
+    <string name="fingerprint_transfer_imported">Дані імпортовано. Для пропозицій ручного пропуску потрібен збіг із локальним аудіо.</string>
+    <string name="fingerprint_transfer_duplicate">Нові дані не імпортовано.</string>
+</resources>

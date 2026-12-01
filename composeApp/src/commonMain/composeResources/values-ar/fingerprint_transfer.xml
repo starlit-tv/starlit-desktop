@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">نقل مراجع التخطي</string>
+    <string name="fingerprint_transfer_description">استخدم ملفًا مشفرًا لنقل المراجع بين أجهزة الكمبيوتر التي تستخدم الخادم والحساب والملف الشخصي نفسه. تتيح المطابقات المستوردة التخطي اليدوي فقط وتُمسح عند تبديل الملف الشخصي أو إغلاق التطبيق.</string>
+    <string name="fingerprint_transfer_export">تصدير ملف مشفر</string>
+    <string name="fingerprint_transfer_saved">احتفظ بالمفتاح منفصلًا عن الملف. استورد الملف على الكمبيوتر الآخر خلال 24 ساعة.</string>
+    <string name="fingerprint_transfer_key">مفتاح النقل</string>
+    <string name="fingerprint_transfer_empty">لا توجد مراجع حديثة للتصدير.</string>
+    <string name="fingerprint_transfer_failed">فشل النقل. تحقق من الملف والمفتاح والملف الشخصي والصلاحية.</string>
+    <string name="fingerprint_transfer_imported">تم استيراد المراجع. تتطلب اقتراحات التخطي اليدوي مطابقة الصوت المحلي.</string>
+    <string name="fingerprint_transfer_duplicate">لم يتم استيراد أي مراجع جديدة.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transferă referințe de omitere</string>
+    <string name="fingerprint_transfer_description">Folosește un fișier criptat pentru a transfera referințe între calculatoare cu același server, cont și profil. Potrivirile importate permit doar omiterea manuală și se șterg la schimbarea profilului sau la închiderea aplicației.</string>
+    <string name="fingerprint_transfer_export">Exportă fișierul criptat</string>
+    <string name="fingerprint_transfer_saved">Păstrează cheia separat de fișier. Importă-l pe celălalt calculator în 24 de ore.</string>
+    <string name="fingerprint_transfer_key">Cheie de transfer</string>
+    <string name="fingerprint_transfer_empty">Nu există referințe recente de exportat.</string>
+    <string name="fingerprint_transfer_failed">Transfer eșuat. Verifică fișierul, cheia, profilul și expirarea.</string>
+    <string name="fingerprint_transfer_imported">Referințele au fost importate. Sugestiile de omitere manuală necesită potrivirea cu sunetul local.</string>
+    <string name="fingerprint_transfer_duplicate">Nu au fost importate referințe noi.</string>
+</resources>

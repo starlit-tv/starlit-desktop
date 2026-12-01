@@ -29,6 +29,8 @@ internal actual fun clearLocalFingerprintProfile(profileId: Int) {
     DesktopFingerprintScope.deleteProfile(profileId)
 }
 
+internal actual fun invalidateLocalFingerprintSession() = DesktopFingerprintScope.invalidate()
+
 private suspend fun detect(request: DownloadedSkipRequest): List<SkipInterval> {
     if (request.durationMs < 600_000 || request.audioOrdinal !in 0..31) return emptyList()
     val session = DesktopFingerprintScope.open(request.profileId) ?: return emptyList()
@@ -62,7 +64,8 @@ private suspend fun detect(request: DownloadedSkipRequest): List<SkipInterval> {
             if (type !in request.wanted) return@withTimeoutOrNull
             val references = DesktopFingerprintScope.neighbors(session, key).toMutableList()
             addDownloadedReferences(ffmpeg, session, key, eligible, source, references)
-            FingerprintConsensus.resolve(window, references)?.let(result::add)
+            resolveWithImportedReferences(window, references, DesktopFingerprintScope.importedNeighbors(session, key))
+                ?.let(result::add)
         }
     }
     return result.takeIf { session.current() && source.identity() == sourceKey }.orEmpty()
@@ -174,7 +177,7 @@ private suspend fun scanRelay(
             if (type !in request.wanted) return@withTimeoutOrNull
             val references = DesktopFingerprintScope.neighbors(session, key).toMutableList()
             addDownloadedReferences(ffmpeg, session, key, eligible, null, references)
-            FingerprintConsensus.resolve(window, references)
+            resolveWithImportedReferences(window, references, DesktopFingerprintScope.importedNeighbors(session, key))
                 ?.copy(provider = LOCAL_FINGERPRINT_PROVIDER)?.let(results::add)
         }
     }

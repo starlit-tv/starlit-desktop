@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transférer les références de saut</string>
+    <string name="fingerprint_transfer_description">Utilisez un fichier chiffré pour transférer des références entre ordinateurs utilisant le même serveur, compte et profil. Les correspondances importées permettent uniquement un saut manuel et sont effacées au changement de profil ou à la fermeture de l’application.</string>
+    <string name="fingerprint_transfer_export">Exporter un fichier chiffré</string>
+    <string name="fingerprint_transfer_saved">Conservez la clé séparément du fichier. Importez-le sur votre autre ordinateur dans les 24 heures.</string>
+    <string name="fingerprint_transfer_key">Clé de transfert</string>
+    <string name="fingerprint_transfer_empty">Aucune référence récente à exporter.</string>
+    <string name="fingerprint_transfer_failed">Échec du transfert. Vérifiez le fichier, la clé, le profil et la date d’expiration.</string>
+    <string name="fingerprint_transfer_imported">Références importées. Les suggestions de saut manuel nécessitent une correspondance avec l’audio local.</string>
+    <string name="fingerprint_transfer_duplicate">Aucune nouvelle référence importée.</string>
+</resources>

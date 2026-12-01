@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Sprungreferenzen übertragen</string>
+    <string name="fingerprint_transfer_description">Übertrage Referenzen per verschlüsselter Datei zwischen Desktopgeräten mit demselben Server, Konto und Profil. Importierte Treffer erlauben nur manuelles Überspringen und werden beim Profilwechsel oder Beenden der App gelöscht.</string>
+    <string name="fingerprint_transfer_export">Verschlüsselte Datei exportieren</string>
+    <string name="fingerprint_transfer_saved">Bewahre den Schlüssel getrennt von der Datei auf. Importiere sie innerhalb von 24 Stunden auf dem anderen Computer.</string>
+    <string name="fingerprint_transfer_key">Übertragungsschlüssel</string>
+    <string name="fingerprint_transfer_empty">Keine aktuellen Referenzen zum Exportieren.</string>
+    <string name="fingerprint_transfer_failed">Übertragung fehlgeschlagen. Prüfe Datei, Schlüssel, Profil und Gültigkeit.</string>
+    <string name="fingerprint_transfer_imported">Referenzen importiert. Manuelle Sprungvorschläge erfordern einen Abgleich mit lokalem Audio.</string>
+    <string name="fingerprint_transfer_duplicate">Keine neuen Referenzen importiert.</string>
+</resources>

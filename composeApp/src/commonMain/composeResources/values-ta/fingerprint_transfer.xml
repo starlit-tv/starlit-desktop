@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">தவிர்த்தல் குறிப்புகளைப் பரிமாற்று</string>
+    <string name="fingerprint_transfer_description">ஒரே சேவையகம், கணக்கு மற்றும் சுயவிவரத்தைக் கொண்ட கணினிகளுக்கு இடையே குறிப்புகளை மாற்ற மறையாக்கப்பட்ட கோப்பைப் பயன்படுத்தவும். இறக்குமதி செய்யப்பட்ட பொருத்தங்கள் கைமுறையாகத் தவிர்க்க மட்டுமே பயன்படும்; சுயவிவரத்தை மாற்றும்போது அல்லது செயலியை மூடும்போது அழிக்கப்படும்.</string>
+    <string name="fingerprint_transfer_export">மறையாக்கப்பட்ட கோப்பை ஏற்றுமதி செய்</string>
+    <string name="fingerprint_transfer_saved">விசையைக் கோப்பிலிருந்து தனியாகப் பாதுகாக்கவும். 24 மணிநேரத்திற்குள் மற்ற கணினியில் இறக்குமதி செய்யவும்.</string>
+    <string name="fingerprint_transfer_key">பரிமாற்ற விசை</string>
+    <string name="fingerprint_transfer_empty">ஏற்றுமதி செய்ய அண்மைய குறிப்புகள் இல்லை.</string>
+    <string name="fingerprint_transfer_failed">பரிமாற்றம் தோல்வியடைந்தது. கோப்பு, விசை, சுயவிவரம் மற்றும் காலாவதியைச் சரிபார்க்கவும்.</string>
+    <string name="fingerprint_transfer_imported">குறிப்புகள் இறக்குமதி செய்யப்பட்டன. கைமுறை தவிர்த்தல் பரிந்துரைகளுக்கு உள்ளூர் ஒலி பொருத்தம் தேவை.</string>
+    <string name="fingerprint_transfer_duplicate">புதிய குறிப்புகள் இறக்குமதி செய்யப்படவில்லை.</string>
+</resources>
