@@ -36,7 +36,7 @@ stores each account's access and refresh tokens per local profile. Existing
 AUTH V1 sessions may need to reconnect to authorize the new V2 application.
 This allocation does not waive Simkl's separate commercial licensing terms.
 
-The Windows, Android, Android TV and Linux release jobs fail early when an ID
+The Windows and Linux release jobs fail early when an ID
 is missing or malformed. A passing preflight checks only basic configuration:
 it does **not** verify provider approval, authorization, or sync functionality.
 `TRAKT_REDIRECT_URI` must stay empty until its HTTPS callback is hosted and

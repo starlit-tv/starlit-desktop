@@ -1,0 +1,158 @@
+name: Check playback diagnostics
+
+on:
+  pull_request:
+    paths:
+      - 'composeApp/src/**/features/player/**'
+      - 'composeApp/src/desktopMain/native/**'
+      - 'composeApp/src/desktopMain/resources/player-ui/**'
+      - 'composeApp/src/desktopTest/js/discord-share-toggle.test.mjs'
+      - 'tests/native-discord-share-safety.test.cpp'
+      - 'tests/native-play*.test.*'
+      - 'tests/native-local-playback-seek-probe.windows.py'
+      - 'tests/fixtures/sparse-keyframes.mkv'
+      - 'tests/native-ass-original-styling.test.cjs'
+      - 'tests/libass-local-subtitles-probe.windows.py'
+      - 'tests/surround-upmix-libmpv-probe.windows.py'
+      - '.github/workflows/playback-diagnostics-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playback-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Test playback diagnostics and native ASS/SSA styling policy
+        run: node --test tests/native-player-diagnostics.test.cjs tests/native-ass-original-styling.test.cjs
+      - name: Test Discord player toggle states
+        run: node composeApp/src/desktopTest/js/discord-share-toggle.test.mjs
+      - name: Test Discord centre-audio and endpoint safety policy
+        run: |
+          c++ -std=c++17 tests/native-discord-share-safety.test.cpp -o "$RUNNER_TEMP/discord-share-safety-test"
+          "$RUNNER_TEMP/discord-share-safety-test"
+      - name: Test native missing values and disabled sampling
+        run: |
+          c++ -std=c++17 tests/native-playback-metrics.test.cpp -o "$RUNNER_TEMP/playback-metrics-test"
+          "$RUNNER_TEMP/playback-metrics-test"
+      - name: Test Windows RTX filter state policy
+        run: |
+          c++ -std=c++17 tests/native-playback-rtx-video-filter.test.cpp -o "$RUNNER_TEMP/rtx-video-filter-test"
+          "$RUNNER_TEMP/rtx-video-filter-test"
+      - name: Test Windows local playback timeline policy
+        run: |
+          c++ -std=c++17 tests/native-playback-local-timeline.test.cpp -o "$RUNNER_TEMP/local-timeline-test"
+          "$RUNNER_TEMP/local-timeline-test"
+      - name: Install Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev libx11-dev libxcomposite-dev libxext-dev
+      - name: Compile and link Linux native player
+        if: runner.os == 'Linux'
+        run: |
+          c++ -std=c++17 -shared -fPIC -O2 -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+            $(pkg-config --cflags mpv webkit2gtk-4.1 gtk+-3.0 x11 xcomposite xext) \
+            composeApp/src/desktopMain/native/linux/player_bridge.cpp -o "$RUNNER_TEMP/libplayer_bridge.so" \
+            $(pkg-config --libs mpv webkit2gtk-4.1 gtk+-3.0 x11 xcomposite xext) -lpthread
+      - name: Compile macOS native player
+        if: runner.os == 'macOS'
+        run: |
+          xcrun clang++ -std=c++17 -fobjc-arc -ObjC++ -c \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" \
+            -IcomposeApp/src/desktopMain/native/macos/include \
+            composeApp/src/desktopMain/native/macos/player_bridge.mm -o "$RUNNER_TEMP/player_bridge.o"
+
+  desktop-diagnostics:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - name: Materialize pinned native Windows audio runtime
+        shell: pwsh
+        run: |
+          # Use the same repository-owned LFS object and pinned checksum as the
+          # Windows release workflow; an upstream account's quota is unrelated.
+          git lfs fetch origin HEAD --include='composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll' --exclude=''
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned libmpv LFS fetch failed.' }
+          git lfs checkout
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned libmpv LFS checkout failed.' }
+          $mpv = Get-Item 'composeApp/src/desktopMain/native/windows/runtime/libmpv-2.dll'
+          if ($mpv.Length -ne 159640576 -or (Get-FileHash $mpv.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne '59d68b9670699b30d2c3d47bd29b1856dbde92ade136fa57711413a5c3e07b10') {
+            throw 'Pinned libmpv checksum or size mismatch.'
+          }
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install WebView2 build SDK
+        shell: pwsh
+        run: |
+          nuget install Microsoft.Web.WebView2 -Version 1.0.4078.44 -OutputDirectory "$env:RUNNER_TEMP/nuget" -DirectDownload -NonInteractive -NoCache
+          if ($LASTEXITCODE -ne 0) { throw 'WebView2 SDK installation failed.' }
+          "WEBVIEW2_ROOT=$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.4078.44" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Validate Windows ASS/SSA native styling policy
+        run: node --test tests/native-ass-original-styling.test.cjs
+      - name: Qualify the bundled Windows RTX filter options
+        run: python tests/native-playback-rtx-filter-probe.windows.py
+      - name: Build Windows native bridge and test diagnostics and player lifecycle
+        shell: pwsh
+        run: >-
+          ./gradlew.bat :composeApp:desktopTest
+          "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT"
+          --tests '*PlaybackDiagnosticsTest*'
+          --tests '*NativePlayerStartupTest*' --tests '*NativePlayerControllerTeardownTest*'
+          --tests '*NativePlayerEndFileErrorTest*'
+          --tests '*PreferredAudioTrackTest*'
+          --tests '*OriginalAssSubtitleStyleTest*'
+          --tests '*OpeningOverlayFullscreenTest*'
+          --tests '*PrivatePlaybackUiTest*' --tests '*PrivatePlaybackIndicatorUiTest*'
+          --tests '*features.player.skip.*'
+          '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8'
+          '-Pkotlin.daemon.jvmargs=-Xmx3072m'
+          --max-workers=2 --no-configuration-cache --no-daemon --console=plain
+      - name: Verify real 5.1 PCM output from bundled audio engine
+        shell: pwsh
+        run: python tests/surround-upmix-libmpv-probe.windows.py
+      - name: Verify exact local file seeks with bundled libmpv
+        run: python tests/native-local-playback-seek-probe.windows.py
+      - name: Verify local animated ASS/SSA rendering with bundled libmpv
+        shell: pwsh
+        run: python tests/libass-local-subtitles-probe.windows.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playback-diagnostics-test-results
+          path: composeApp/build/reports/tests/desktopTest/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: private-playback-ui-proof
+          path: |
+            composeApp/build/reports/private-playback-ui/
+            build/reports/private-playback-ui/
+          if-no-files-found: warn

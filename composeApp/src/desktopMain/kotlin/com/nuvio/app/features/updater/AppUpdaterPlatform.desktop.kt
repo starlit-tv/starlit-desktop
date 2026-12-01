@@ -59,10 +59,9 @@ actual object AppUpdaterPlatform {
         get() = currentOs != DesktopUpdaterOs.LINUX || linuxInstallsUpdatesInApp(linuxInstallMethod)
 
     actual val releaseSource: AppUpdateReleaseSource = AppUpdateReleaseSource(
-        owner = "Beelzebub2",
-        repo = "starlit",
-        // Old installed clients and historic release URLs must remain supported.
-        fallbackRepositories = listOf("starlit", "nuvio-native"),
+        owner = "starlit-tv",
+        repo = "starlit-desktop",
+        fallbackRepositories = emptyList(),
         channelBranch = null,
         includePrereleases = true,
         userAgent = "NuvioNative",

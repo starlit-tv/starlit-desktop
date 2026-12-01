@@ -63,12 +63,13 @@ internal fun resolvePlaybackSkipIntervals(
         SkipInterval(chapter.startTime, end, type, "chapters")
     }
     val aligned = providerIntervals.alignOpeningsToChapters(ordered.map { it.startTime })
-    fun category(interval: SkipInterval) =
-        AutoSkipSegmentType.fromSkipIntervalType(interval.type)?.storedValue ?: interval.type
-
-    val sourceCategories = fromChapters.map(::category).toSet()
-    return (fromChapters + aligned.filter { interval ->
-        category(interval) !in sourceCategories &&
+    val sourceCategories = fromChapters.mapNotNull(::skipCategory).toSet()
+    // Validate every alternative before choosing a preferred provider. In particular,
+    // an ending from a longer cut must not mask a valid ending from another source.
+    val valid = aligned.filter { interval ->
+        skipCategory(interval) !in sourceCategories &&
             interval.hasValidSeekTimes() && interval.startTime < duration && interval.endTime <= duration
-    }).protectPostCredits().sortedBy { it.startTime }
+    }
+    val protected = (fromChapters + valid).protectPostCredits()
+    return selectValidatedSkipIntervals(protected).sortedBy { it.startTime }
 }

@@ -1,0 +1,82 @@
+﻿name: Translation parity
+
+on:
+  pull_request:
+    paths:
+      - 'composeApp/**'
+      - 'scripts/check_localizations.py'
+      - 'scripts/check_translation_parity.py'
+      - 'scripts/complete_existing_locales.py'
+      - 'scripts/test_complete_existing_locales.py'
+      - 'scripts/test_translation_review_report.py'
+      - 'scripts/translate_popular_languages.mjs'
+      - 'scripts/check_hardcoded_ui_text.py'
+      - 'scripts/test_hardcoded_ui_text.py'
+      - '.github/workflows/translation-parity.yml'
+  push:
+    branches: [Dev]
+    paths:
+      - 'composeApp/**'
+      - 'scripts/check_localizations.py'
+      - 'scripts/check_translation_parity.py'
+      - 'scripts/complete_existing_locales.py'
+      - 'scripts/test_complete_existing_locales.py'
+      - 'scripts/test_translation_review_report.py'
+      - 'scripts/translate_popular_languages.mjs'
+      - 'scripts/check_hardcoded_ui_text.py'
+      - 'scripts/test_hardcoded_ui_text.py'
+      - '.github/workflows/translation-parity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translation-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Verify new locale catalogs
+        run: |
+          python3 -m unittest scripts.test_complete_existing_locales
+          python3 -m unittest scripts.test_translation_review_report
+          python3 scripts/check_localizations.py
+      - name: Verify translated feature text and formatting
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: |
+          base="$BASE_REF"
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$(git rev-list --max-parents=0 HEAD | head -1)"
+          fi
+          python3 scripts/check_translation_parity.py --strict --base-ref "$base" --report-json build/i18n-coverage.json --review-csv build/i18n-review.csv
+      - name: Attach locale coverage and linguistic review queue
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: localization-review
+          path: |
+            build/i18n-coverage.json
+            build/i18n-review.csv
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Prevent new hard-coded UI labels
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: |
+          python3 -m unittest scripts.test_hardcoded_ui_text
+          base="$BASE_REF"
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$(git rev-list --max-parents=0 HEAD | head -1)"
+          fi
+          python3 scripts/check_hardcoded_ui_text.py --base-ref "$base"

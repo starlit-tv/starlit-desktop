@@ -1,3 +1,11 @@
+## Starlit 2.0.0
+
+### Desktop
+
+- Independent Windows and Linux release repository and update channel, preserving existing installation and application data identities.
+- Keep native playback, offline downloads, tracking and all existing desktop features.
+- Correct local Windows playback timeline seeking and keep the TV installer on its independent developer-preview release channel.
+
 ## Starlit 1.34.0
 
 ### Windows playback and sharing

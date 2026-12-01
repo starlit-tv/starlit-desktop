@@ -38,7 +38,7 @@ locale-specific plural translation is supplied.
   include an `other` case.
 - Validate builds with the Compose resource generator and test switching
   between device language, Portuguese, Chinese variants and Persian on the
-  supported platforms.
+  supported desktop platforms.
 - `py -3 scripts/translate_popular_languages.py` is provided only to generate
   initial drafts in a clean worktree. It uses a best-effort public translation
   service (network required), refuses to overwrite an existing locale directory,
