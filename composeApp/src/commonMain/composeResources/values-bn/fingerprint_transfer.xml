@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">স্কিপ রেফারেন্স স্থানান্তর</string>
+    <string name="fingerprint_transfer_description">একই সার্ভার, অ্যাকাউন্ট ও প্রোফাইল ব্যবহারকারী ডেস্কটপে রেফারেন্স পাঠাতে এনক্রিপ্ট করা ফাইল ব্যবহার করুন। আমদানি করা মিল কেবল ম্যানুয়াল স্কিপের জন্য এবং প্রোফাইল বদলালে বা অ্যাপ বন্ধ করলে মুছে যায়।</string>
+    <string name="fingerprint_transfer_export">এনক্রিপ্ট করা ফাইল রপ্তানি</string>
+    <string name="fingerprint_transfer_saved">কীটি ফাইল থেকে আলাদা রাখুন। ২৪ ঘণ্টার মধ্যে অন্য ডেস্কটপে আমদানি করুন।</string>
+    <string name="fingerprint_transfer_key">স্থানান্তর কী</string>
+    <string name="fingerprint_transfer_empty">রপ্তানির জন্য সাম্প্রতিক রেফারেন্স নেই।</string>
+    <string name="fingerprint_transfer_failed">স্থানান্তর ব্যর্থ। ফাইল, কী, প্রোফাইল ও মেয়াদ যাচাই করুন।</string>
+    <string name="fingerprint_transfer_imported">রেফারেন্স আমদানি হয়েছে। ম্যানুয়াল স্কিপের পরামর্শে স্থানীয় অডিওর মিল প্রয়োজন।</string>
+    <string name="fingerprint_transfer_duplicate">নতুন কোনো রেফারেন্স আমদানি হয়নি।</string>
+</resources>

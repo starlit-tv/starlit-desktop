@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">โอนข้อมูลอ้างอิงการข้าม</string>
+    <string name="fingerprint_transfer_description">ใช้ไฟล์ที่เข้ารหัสเพื่อโอนข้อมูลอ้างอิงระหว่างคอมพิวเตอร์ที่ใช้เซิร์ฟเวอร์ บัญชี และโปรไฟล์เดียวกัน ผลที่นำเข้าใช้ข้ามด้วยตนเองเท่านั้นและจะถูกล้างเมื่อเปลี่ยนโปรไฟล์หรือปิดแอป</string>
+    <string name="fingerprint_transfer_export">ส่งออกไฟล์ที่เข้ารหัส</string>
+    <string name="fingerprint_transfer_saved">เก็บคีย์แยกจากไฟล์ นำเข้าบนคอมพิวเตอร์อีกเครื่องภายใน 24 ชั่วโมง</string>
+    <string name="fingerprint_transfer_key">คีย์การโอน</string>
+    <string name="fingerprint_transfer_empty">ไม่มีข้อมูลอ้างอิงล่าสุดให้ส่งออก</string>
+    <string name="fingerprint_transfer_failed">การโอนไม่สำเร็จ ตรวจสอบไฟล์ คีย์ โปรไฟล์ และวันหมดอายุ</string>
+    <string name="fingerprint_transfer_imported">นำเข้าข้อมูลอ้างอิงแล้ว คำแนะนำให้ข้ามด้วยตนเองต้องมีเสียงในเครื่องที่ตรงกัน</string>
+    <string name="fingerprint_transfer_duplicate">ไม่ได้นำเข้าข้อมูลอ้างอิงใหม่</string>
+</resources>

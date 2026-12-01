@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Pindahkan rujukan langkau</string>
+    <string name="fingerprint_transfer_description">Gunakan fail disulitkan untuk memindahkan rujukan antara komputer dengan pelayan, akaun dan profil yang sama. Padanan yang diimport hanya membenarkan langkau manual dan dipadam apabila profil ditukar atau aplikasi ditutup.</string>
+    <string name="fingerprint_transfer_export">Eksport fail disulitkan</string>
+    <string name="fingerprint_transfer_saved">Simpan kunci berasingan daripada fail. Import pada komputer lain dalam masa 24 jam.</string>
+    <string name="fingerprint_transfer_key">Kunci pemindahan</string>
+    <string name="fingerprint_transfer_empty">Tiada rujukan terkini untuk dieksport.</string>
+    <string name="fingerprint_transfer_failed">Pemindahan gagal. Semak fail, kunci, profil dan tempoh sah.</string>
+    <string name="fingerprint_transfer_imported">Rujukan diimport. Cadangan langkau manual memerlukan padanan audio tempatan.</string>
+    <string name="fingerprint_transfer_duplicate">Tiada rujukan baharu diimport.</string>
+</resources>

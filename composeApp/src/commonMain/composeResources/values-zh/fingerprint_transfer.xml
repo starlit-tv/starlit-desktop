@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">传输跳过参考数据</string>
+    <string name="fingerprint_transfer_description">使用加密文件在同一服务器、账号和个人资料的桌面设备之间传输参考数据。导入的匹配结果仅用于手动跳过，在切换个人资料或退出应用时清除。</string>
+    <string name="fingerprint_transfer_export">导出加密文件</string>
+    <string name="fingerprint_transfer_saved">请将密钥与文件分开保管，并在 24 小时内在另一台电脑上导入。</string>
+    <string name="fingerprint_transfer_key">传输密钥</string>
+    <string name="fingerprint_transfer_empty">没有可导出的近期参考数据。</string>
+    <string name="fingerprint_transfer_failed">传输失败。请检查文件、密钥、个人资料和有效期。</string>
+    <string name="fingerprint_transfer_imported">已导入参考数据。手动跳过建议需要与本地音频匹配。</string>
+    <string name="fingerprint_transfer_duplicate">未导入新的参考数据。</string>
+</resources>

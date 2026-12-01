@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Перенос данных для пропуска</string>
+    <string name="fingerprint_transfer_description">Используйте зашифрованный файл для переноса данных между компьютерами с одинаковыми сервером, аккаунтом и профилем. Импортированные совпадения доступны только для ручного пропуска и удаляются при смене профиля или закрытии приложения.</string>
+    <string name="fingerprint_transfer_export">Экспорт зашифрованного файла</string>
+    <string name="fingerprint_transfer_saved">Храните ключ отдельно от файла. Импортируйте файл на другом компьютере в течение 24 часов.</string>
+    <string name="fingerprint_transfer_key">Ключ переноса</string>
+    <string name="fingerprint_transfer_empty">Нет недавних данных для экспорта.</string>
+    <string name="fingerprint_transfer_failed">Перенос не удался. Проверьте файл, ключ, профиль и срок действия.</string>
+    <string name="fingerprint_transfer_imported">Данные импортированы. Для предложений ручного пропуска требуется совпадение с локальным аудио.</string>
+    <string name="fingerprint_transfer_duplicate">Новые данные не импортированы.</string>
+</resources>

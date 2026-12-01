@@ -20,4 +20,16 @@ These rules complement local media detection. They do not guarantee coverage for
 - Torrent analysis reads only existing complete disk-cache pieces for the active TorrServer file. It never requests additional pieces from peers. Incomplete or evicted pieces may prevent detection.
 - Fingerprints are stored locally under opaque account, profile, season, episode, source and audio-track keys. The cache holds at most 64 windows for up to 90 days; profile deletion and account cleanup invalidate pending work. Private playback is excluded. No audio, source URLs, headers or fingerprints are uploaded.
 - Matching regions must agree across available independent references. Uncertain results and stream/torrent results are manual-only. Automatic skipping is allowed only for a completed download with two separate trusted timestamp references, strong audio agreement, conservative boundary margins and the user's corresponding auto-skip setting enabled. Detected credits do not trigger automatic next-episode playback or post-credits jumps.
-- There is no guarantee of a marker on the first episode or when themes change. Analysis stops when its source becomes stale, the playback buffer becomes too small or its time or byte budget is exhausted. This feature does not yet synchronize fingerprints between devices.
+- There is no guarantee of a marker on the first episode or when themes change. Analysis stops when its source becomes stale, the playback buffer becomes too small or its time or byte budget is exhausted.
+
+## Transfer learned references between desktops
+
+Use the same signed-in account, account server and profile on both devices. Guest and unverified profiles cannot transfer references.
+
+1. On the first desktop, open **Settings → Playback → Skip Segments → Transfer skip references**. Select **Export encrypted file**, then choose the folder for the file.
+2. Keep the displayed transfer key separate from the encrypted JSON file. Copy the file to the other desktop using a transfer method you trust.
+3. On the other desktop, open the same setting, enter the transfer key, choose **Import**, and select the file within 24 hours of export.
+
+The export contains up to 12 recent audio fingerprint windows, hashed series and profile scope, and timing and track metadata. It uses AES-256-GCM with a new random key for every export. It does not contain raw audio, file paths, URLs, source identities or trusted timestamps. Imported references are held in memory only, expire at the original 90-day age limit, and are cleared when changing profiles or exiting the app. Imported data cannot be exported again or reused as an exact edition match. It must match local audio before it can suggest a manual skip, and can never trigger automatic seeking or change a trusted local result.
+
+If import fails, check that the file, key, account server and profile are correct, or make a fresh export. Files are limited to 256 KiB. No transfer occurs automatically or through account settings sync. The format is versioned for Chromaprint algorithm 1 (raw 32-bit points, 1365 samples per hop at 11025 Hz). Mobile and TV are not supported by this transfer format.

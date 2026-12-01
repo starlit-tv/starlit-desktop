@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Overslagreferenties overdragen</string>
+    <string name="fingerprint_transfer_description">Gebruik een versleuteld bestand om referenties over te dragen tussen computers met dezelfde server, account en profiel. Geïmporteerde overeenkomsten zijn alleen voor handmatig overslaan en worden gewist bij profielwisseling of het afsluiten van de app.</string>
+    <string name="fingerprint_transfer_export">Versleuteld bestand exporteren</string>
+    <string name="fingerprint_transfer_saved">Bewaar de sleutel apart van het bestand. Importeer het binnen 24 uur op de andere computer.</string>
+    <string name="fingerprint_transfer_key">Overdrachtssleutel</string>
+    <string name="fingerprint_transfer_empty">Geen recente referenties om te exporteren.</string>
+    <string name="fingerprint_transfer_failed">Overdracht mislukt. Controleer het bestand, de sleutel, het profiel en de geldigheid.</string>
+    <string name="fingerprint_transfer_imported">Referenties geïmporteerd. Suggesties voor handmatig overslaan vereisen overeenkomst met lokale audio.</string>
+    <string name="fingerprint_transfer_duplicate">Geen nieuwe referenties geïmporteerd.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">దాటవేత సూచనలను బదిలీ చేయండి</string>
+    <string name="fingerprint_transfer_description">ఒకే సర్వర్, ఖాతా, ప్రొఫైల్ ఉన్న కంప్యూటర్ల మధ్య సూచనలను బదిలీ చేయడానికి గుప్తీకరించిన ఫైల్‌ను ఉపయోగించండి. దిగుమతి చేసిన సరిపోలికలు మాన్యువల్ దాటవేతకు మాత్రమే; ప్రొఫైల్ మార్చినప్పుడు లేదా యాప్ మూసినప్పుడు అవి తొలగించబడతాయి.</string>
+    <string name="fingerprint_transfer_export">గుప్తీకరించిన ఫైల్‌ను ఎగుమతి చేయండి</string>
+    <string name="fingerprint_transfer_saved">కీని ఫైల్‌కు వేరుగా ఉంచండి. 24 గంటల్లో మరో కంప్యూటర్‌లో దిగుమతి చేయండి.</string>
+    <string name="fingerprint_transfer_key">బదిలీ కీ</string>
+    <string name="fingerprint_transfer_empty">ఎగుమతికి ఇటీవలి సూచనలు లేవు.</string>
+    <string name="fingerprint_transfer_failed">బదిలీ విఫలమైంది. ఫైల్, కీ, ప్రొఫైల్ మరియు గడువును తనిఖీ చేయండి.</string>
+    <string name="fingerprint_transfer_imported">సూచనలు దిగుమతి అయ్యాయి. మాన్యువల్ దాటవేత సూచనలకు స్థానిక ఆడియో సరిపోలిక అవసరం.</string>
+    <string name="fingerprint_transfer_duplicate">కొత్త సూచనలు దిగుమతి కాలేదు.</string>
+</resources>

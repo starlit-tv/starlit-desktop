@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transferir referencias de salto</string>
+    <string name="fingerprint_transfer_description">Usa un archivo cifrado para transferir referencias entre ordenadores con el mismo servidor, cuenta y perfil. Las coincidencias importadas solo permiten saltos manuales y se borran al cambiar de perfil o cerrar la aplicación.</string>
+    <string name="fingerprint_transfer_export">Exportar archivo cifrado</string>
+    <string name="fingerprint_transfer_saved">Guarda la clave por separado del archivo. Impórtalo en el otro ordenador en un plazo de 24 horas.</string>
+    <string name="fingerprint_transfer_key">Clave de transferencia</string>
+    <string name="fingerprint_transfer_empty">No hay referencias recientes para exportar.</string>
+    <string name="fingerprint_transfer_failed">Error de transferencia. Comprueba el archivo, la clave, el perfil y la caducidad.</string>
+    <string name="fingerprint_transfer_imported">Referencias importadas. Las sugerencias de salto manual requieren una coincidencia con el audio local.</string>
+    <string name="fingerprint_transfer_duplicate">No se han importado referencias nuevas.</string>
+</resources>

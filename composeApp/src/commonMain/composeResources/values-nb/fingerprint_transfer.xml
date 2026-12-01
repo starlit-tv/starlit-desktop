@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Overfør hoppereferanser</string>
+    <string name="fingerprint_transfer_description">Bruk en kryptert fil til å overføre referanser mellom datamaskiner med samme server, konto og profil. Importerte treff tillater bare manuell hopping og slettes ved profilbytte eller når appen avsluttes.</string>
+    <string name="fingerprint_transfer_export">Eksporter kryptert fil</string>
+    <string name="fingerprint_transfer_saved">Oppbevar nøkkelen separat fra filen. Importer den på den andre datamaskinen innen 24 timer.</string>
+    <string name="fingerprint_transfer_key">Overføringsnøkkel</string>
+    <string name="fingerprint_transfer_empty">Ingen nylige referanser å eksportere.</string>
+    <string name="fingerprint_transfer_failed">Overføringen mislyktes. Kontroller filen, nøkkelen, profilen og utløpstiden.</string>
+    <string name="fingerprint_transfer_imported">Referanser importert. Manuelle hoppforslag krever samsvar med lokal lyd.</string>
+    <string name="fingerprint_transfer_duplicate">Ingen nye referanser ble importert.</string>
+</resources>

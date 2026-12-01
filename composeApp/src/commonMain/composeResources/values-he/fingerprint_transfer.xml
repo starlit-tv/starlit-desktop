@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">העברת הפניות לדילוג</string>
+    <string name="fingerprint_transfer_description">השתמשו בקובץ מוצפן להעברת הפניות בין מחשבים עם אותו שרת, חשבון ופרופיל. התאמות שיובאו מאפשרות דילוג ידני בלבד ונמחקות בהחלפת פרופיל או בסגירת היישום.</string>
+    <string name="fingerprint_transfer_export">ייצוא קובץ מוצפן</string>
+    <string name="fingerprint_transfer_saved">שמרו את המפתח בנפרד מהקובץ. ייבאו את הקובץ במחשב השני בתוך 24 שעות.</string>
+    <string name="fingerprint_transfer_key">מפתח העברה</string>
+    <string name="fingerprint_transfer_empty">אין הפניות עדכניות לייצוא.</string>
+    <string name="fingerprint_transfer_failed">ההעברה נכשלה. בדקו את הקובץ, המפתח, הפרופיל ותוקף הקובץ.</string>
+    <string name="fingerprint_transfer_imported">ההפניות יובאו. הצעות לדילוג ידני דורשות התאמה לשמע המקומי.</string>
+    <string name="fingerprint_transfer_duplicate">לא יובאו הפניות חדשות.</string>
+</resources>

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.network.ServerConfigurationRepository
 import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.player.skip.AutoSkipSegmentType
 import com.nuvio.app.features.player.skip.DownloadedSkipRequest
@@ -27,6 +28,8 @@ internal data class FingerprintPlaybackBinding(
     val audioOrdinal: Int,
     val durationMs: Long,
     val userId: String,
+    val anonymous: Boolean,
+    val serverUrl: String,
     val profileIdentity: String,
     val torrentHash: String?,
 )
@@ -43,7 +46,8 @@ internal fun PlayerScreenRuntime.currentFingerprintBinding(): FingerprintPlaybac
         playbackSnapshotKey == activePlaybackKey && playerControllerSourceUrl == it &&
         playbackSnapshot.durationMs >= 600_000
     }?.let { FingerprintPlaybackBinding(activePlaybackKey, profileId, it, selectedAudioIndex,
-        playbackSnapshot.durationMs, account.userId, "${profile.id}:${profile.createdAt}", activeTorrentInfoHash) }
+        playbackSnapshot.durationMs, account.userId, account.isAnonymous, ServerConfigurationRepository.active.value.backendUrl,
+        "${profile.id}:${profile.createdAt}", activeTorrentInfoHash) }
 }
 
 internal fun PlayerScreenRuntime.validFingerprintIntervals(): List<SkipInterval> {
@@ -54,9 +58,10 @@ internal fun PlayerScreenRuntime.validFingerprintIntervals(): List<SkipInterval>
 @Composable
 internal fun PlayerScreenRuntime.BindLocalFingerprintEffects() {
     val auth by AuthRepository.state.collectAsState()
+    val server by ServerConfigurationRepository.active.collectAsState()
     val profile by ProfileRepository.state.collectAsState()
     LaunchedEffect(activePlaybackKey, activeSourceUrl, p2pResolvedSourceUrl, activeSourceAudioUrl,
-        activeSourceHeaders, auth, profile.activeProfile?.id, profileId, privatePlayback,
+        activeSourceHeaders, auth, server.backendUrl, profile.activeProfile?.id, profileId, privatePlayback,
         selectedAudioIndex, skipLookupComplete, playerSettingsUiState.skipIntroEnabled) {
         localFingerprintBinding = null
         localFingerprintIntervals = emptyList()

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Trasferisci riferimenti di salto</string>
+    <string name="fingerprint_transfer_description">Usa un file cifrato per trasferire riferimenti tra computer con lo stesso server, account e profilo. Le corrispondenze importate consentono solo il salto manuale e vengono cancellate al cambio di profilo o alla chiusura dell’app.</string>
+    <string name="fingerprint_transfer_export">Esporta file cifrato</string>
+    <string name="fingerprint_transfer_saved">Conserva la chiave separatamente dal file. Importalo sull’altro computer entro 24 ore.</string>
+    <string name="fingerprint_transfer_key">Chiave di trasferimento</string>
+    <string name="fingerprint_transfer_empty">Nessun riferimento recente da esportare.</string>
+    <string name="fingerprint_transfer_failed">Trasferimento non riuscito. Controlla file, chiave, profilo e scadenza.</string>
+    <string name="fingerprint_transfer_imported">Riferimenti importati. I suggerimenti di salto manuale richiedono una corrispondenza con l’audio locale.</string>
+    <string name="fingerprint_transfer_duplicate">Nessun nuovo riferimento importato.</string>
+</resources>

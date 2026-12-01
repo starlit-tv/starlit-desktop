@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Transfer skip references</string>
+    <string name="fingerprint_transfer_description">Use an encrypted file to transfer references between desktop devices on the same server, account and profile. Imported matches are manual only and clear on profile switch or app exit.</string>
+    <string name="fingerprint_transfer_export">Export encrypted file</string>
+    <string name="fingerprint_transfer_saved">Keep the key separate from the file. Import on your other desktop within 24 hours.</string>
+    <string name="fingerprint_transfer_key">Transfer key</string>
+    <string name="fingerprint_transfer_empty">No recent references to export.</string>
+    <string name="fingerprint_transfer_failed">Transfer failed. Check the file, key, profile and expiry.</string>
+    <string name="fingerprint_transfer_imported">References imported. Manual skip suggestions require local audio matching.</string>
+    <string name="fingerprint_transfer_duplicate">No new references were imported.</string>
+</resources>

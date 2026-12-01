@@ -127,6 +127,7 @@ object ProfileRepository {
     }
 
     fun clearInMemory() {
+        com.nuvio.app.features.player.skip.invalidateLocalFingerprintSession()
         loadedCacheForUserId = null
         activeProfileIndex = 1
         _state.value = ProfileState()
@@ -167,7 +168,10 @@ object ProfileRepository {
             }
             // Server profile selection can change without selectProfile(), which normally
             // stops the old queue before loading a different profile's device-local records.
-            if (previousProfileId != activeProfileIndex) DownloadsRepository.clearLocalState()
+            if (previousProfileId != activeProfileIndex) {
+                com.nuvio.app.features.player.skip.invalidateLocalFingerprintSession()
+                DownloadsRepository.clearLocalState()
+            }
             persist()
             com.nuvio.app.core.auth.LocalSettingsImport.restoreAccountDownloadsIfMissing()
             if (previousProfileId != activeProfileIndex) DownloadsRepository.onProfileChanged()
@@ -189,6 +193,7 @@ object ProfileRepository {
     }
 
     private fun selectProfile(profileIndex: Int) {
+        com.nuvio.app.features.player.skip.invalidateLocalFingerprintSession()
         com.nuvio.app.core.auth.LocalSettingsImport.savePendingBeforeSignOut()
         DownloadsRepository.clearLocalState()
         activeProfileIndex = profileIndex

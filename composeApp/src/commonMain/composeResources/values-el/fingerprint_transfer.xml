@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Μεταφορά αναφορών παράλειψης</string>
+    <string name="fingerprint_transfer_description">Χρησιμοποιήστε ένα κρυπτογραφημένο αρχείο για μεταφορά αναφορών μεταξύ υπολογιστών με τον ίδιο διακομιστή, λογαριασμό και προφίλ. Οι εισαγόμενες αντιστοιχίες επιτρέπουν μόνο χειροκίνητη παράλειψη και διαγράφονται κατά την αλλαγή προφίλ ή την έξοδο από την εφαρμογή.</string>
+    <string name="fingerprint_transfer_export">Εξαγωγή κρυπτογραφημένου αρχείου</string>
+    <string name="fingerprint_transfer_saved">Φυλάξτε το κλειδί χωριστά από το αρχείο. Εισαγάγετέ το στον άλλο υπολογιστή εντός 24 ωρών.</string>
+    <string name="fingerprint_transfer_key">Κλειδί μεταφοράς</string>
+    <string name="fingerprint_transfer_empty">Δεν υπάρχουν πρόσφατες αναφορές για εξαγωγή.</string>
+    <string name="fingerprint_transfer_failed">Η μεταφορά απέτυχε. Ελέγξτε το αρχείο, το κλειδί, το προφίλ και τη λήξη.</string>
+    <string name="fingerprint_transfer_imported">Οι αναφορές εισήχθησαν. Οι προτάσεις χειροκίνητης παράλειψης απαιτούν αντιστοίχιση του τοπικού ήχου.</string>
+    <string name="fingerprint_transfer_duplicate">Δεν εισήχθησαν νέες αναφορές.</string>
+</resources>

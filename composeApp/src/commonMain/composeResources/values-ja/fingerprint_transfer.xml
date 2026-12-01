@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">スキップ参照データの転送</string>
+    <string name="fingerprint_transfer_description">暗号化ファイルを使い、同じサーバー、アカウント、プロフィールのデスクトップ間で参照データを転送します。取り込んだ一致結果は手動スキップ専用で、プロフィール変更時やアプリ終了時に消去されます。</string>
+    <string name="fingerprint_transfer_export">暗号化ファイルをエクスポート</string>
+    <string name="fingerprint_transfer_saved">キーはファイルと別に保管してください。24時間以内に別のデスクトップでインポートしてください。</string>
+    <string name="fingerprint_transfer_key">転送キー</string>
+    <string name="fingerprint_transfer_empty">エクスポートできる最近の参照データがありません。</string>
+    <string name="fingerprint_transfer_failed">転送に失敗しました。ファイル、キー、プロフィール、有効期限を確認してください。</string>
+    <string name="fingerprint_transfer_imported">参照データをインポートしました。手動スキップの提案にはローカル音声との照合が必要です。</string>
+    <string name="fingerprint_transfer_duplicate">新しい参照データはインポートされませんでした。</string>
+</resources>

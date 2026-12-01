@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Överför referenser för överhoppning</string>
+    <string name="fingerprint_transfer_description">Använd en krypterad fil för att överföra referenser mellan datorer med samma server, konto och profil. Importerade träffar tillåter endast manuell överhoppning och raderas vid profilbyte eller när appen stängs.</string>
+    <string name="fingerprint_transfer_export">Exportera krypterad fil</string>
+    <string name="fingerprint_transfer_saved">Förvara nyckeln separat från filen. Importera den på den andra datorn inom 24 timmar.</string>
+    <string name="fingerprint_transfer_key">Överföringsnyckel</string>
+    <string name="fingerprint_transfer_empty">Inga aktuella referenser att exportera.</string>
+    <string name="fingerprint_transfer_failed">Överföringen misslyckades. Kontrollera filen, nyckeln, profilen och giltighetstiden.</string>
+    <string name="fingerprint_transfer_imported">Referenser importerade. Manuella överhoppningsförslag kräver matchning med lokalt ljud.</string>
+    <string name="fingerprint_transfer_duplicate">Inga nya referenser importerades.</string>
+</resources>

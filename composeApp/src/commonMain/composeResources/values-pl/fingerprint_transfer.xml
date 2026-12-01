@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Przenieś dane referencyjne pomijania</string>
+    <string name="fingerprint_transfer_description">Użyj zaszyfrowanego pliku, aby przenieść dane między komputerami z tym samym serwerem, kontem i profilem. Zaimportowane dopasowania pozwalają tylko na ręczne pomijanie i są usuwane przy zmianie profilu lub zamknięciu aplikacji.</string>
+    <string name="fingerprint_transfer_export">Eksportuj zaszyfrowany plik</string>
+    <string name="fingerprint_transfer_saved">Przechowuj klucz oddzielnie od pliku. Zaimportuj go na drugim komputerze w ciągu 24 godzin.</string>
+    <string name="fingerprint_transfer_key">Klucz transferu</string>
+    <string name="fingerprint_transfer_empty">Brak aktualnych danych referencyjnych do eksportu.</string>
+    <string name="fingerprint_transfer_failed">Transfer nie powiódł się. Sprawdź plik, klucz, profil i termin ważności.</string>
+    <string name="fingerprint_transfer_imported">Dane zaimportowane. Sugestie ręcznego pomijania wymagają dopasowania dźwięku lokalnego.</string>
+    <string name="fingerprint_transfer_duplicate">Nie zaimportowano nowych danych referencyjnych.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">傳輸略過參考資料</string>
+    <string name="fingerprint_transfer_description">使用加密檔案在同一伺服器、帳號和個人檔案的桌面裝置之間傳輸參考資料。匯入的比對結果僅供手動略過，切換個人檔案或結束應用程式時會清除。</string>
+    <string name="fingerprint_transfer_export">匯出加密檔案</string>
+    <string name="fingerprint_transfer_saved">請將金鑰與檔案分開保存，並在 24 小時內於另一台電腦匯入。</string>
+    <string name="fingerprint_transfer_key">傳輸金鑰</string>
+    <string name="fingerprint_transfer_empty">沒有可匯出的近期參考資料。</string>
+    <string name="fingerprint_transfer_failed">傳輸失敗。請檢查檔案、金鑰、個人檔案及有效期限。</string>
+    <string name="fingerprint_transfer_imported">已匯入參考資料。手動略過建議須與本機音訊比對。</string>
+    <string name="fingerprint_transfer_duplicate">未匯入新的參考資料。</string>
+</resources>

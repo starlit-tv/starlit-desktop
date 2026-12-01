@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">Chuyển dữ liệu tham chiếu bỏ qua</string>
+    <string name="fingerprint_transfer_description">Dùng tệp mã hóa để chuyển dữ liệu tham chiếu giữa các máy tính có cùng máy chủ, tài khoản và hồ sơ. Kết quả nhập chỉ cho phép bỏ qua thủ công và bị xóa khi đổi hồ sơ hoặc thoát ứng dụng.</string>
+    <string name="fingerprint_transfer_export">Xuất tệp mã hóa</string>
+    <string name="fingerprint_transfer_saved">Giữ khóa riêng khỏi tệp. Nhập tệp trên máy tính khác trong vòng 24 giờ.</string>
+    <string name="fingerprint_transfer_key">Khóa chuyển dữ liệu</string>
+    <string name="fingerprint_transfer_empty">Không có dữ liệu tham chiếu gần đây để xuất.</string>
+    <string name="fingerprint_transfer_failed">Chuyển dữ liệu thất bại. Kiểm tra tệp, khóa, hồ sơ và hạn dùng.</string>
+    <string name="fingerprint_transfer_imported">Đã nhập dữ liệu tham chiếu. Gợi ý bỏ qua thủ công cần khớp với âm thanh cục bộ.</string>
+    <string name="fingerprint_transfer_duplicate">Không có dữ liệu tham chiếu mới được nhập.</string>
+</resources>

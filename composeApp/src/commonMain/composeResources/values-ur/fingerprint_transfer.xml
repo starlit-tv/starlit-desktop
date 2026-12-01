@@ -1,0 +1,11 @@
+<resources>
+    <string name="fingerprint_transfer_title">اسکپ حوالہ جات منتقل کریں</string>
+    <string name="fingerprint_transfer_description">ایک ہی سرور، اکاؤنٹ اور پروفائل والے کمپیوٹروں میں حوالہ جات منتقل کرنے کے لیے خفیہ کردہ فائل استعمال کریں۔ درآمد شدہ مماثلتیں صرف دستی اسکپ کے لیے ہیں اور پروفائل بدلنے یا ایپ بند کرنے پر صاف ہو جاتی ہیں۔</string>
+    <string name="fingerprint_transfer_export">خفیہ کردہ فائل برآمد کریں</string>
+    <string name="fingerprint_transfer_saved">کلید کو فائل سے الگ رکھیں۔ 24 گھنٹے کے اندر دوسرے کمپیوٹر پر درآمد کریں۔</string>
+    <string name="fingerprint_transfer_key">منتقلی کی کلید</string>
+    <string name="fingerprint_transfer_empty">برآمد کرنے کے لیے کوئی حالیہ حوالہ نہیں۔</string>
+    <string name="fingerprint_transfer_failed">منتقلی ناکام ہو گئی۔ فائل، کلید، پروفائل اور میعاد چیک کریں۔</string>
+    <string name="fingerprint_transfer_imported">حوالہ جات درآمد ہو گئے۔ دستی اسکپ کی تجاویز کے لیے مقامی آڈیو سے مماثلت ضروری ہے۔</string>
+    <string name="fingerprint_transfer_duplicate">کوئی نیا حوالہ درآمد نہیں ہوا۔</string>
+</resources>
