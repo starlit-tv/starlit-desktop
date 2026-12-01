@@ -68,6 +68,16 @@ class SkipProviderReliabilityTest {
     }
 
     @Test
+    fun matchingDurationAloneCannotJustifySkippingUnknownTail() {
+        val payload = TheIntroDbMediaResponse(
+            credits = listOf(TheIntroDbSegment(1320_000, null)),
+            groupDurationMs = 1420_000,
+        )
+        assertTrue(payload.skipIntervals(false, 1420_000).isEmpty())
+        assertTrue(payload.skipIntervals(true, 1420_000).isEmpty())
+    }
+
+    @Test
     fun distinguishesNoSubmissionConfirmedAbsenceAndTransportFailure() {
         val json = Json { ignoreUnknownKeys = true }
         val absent = json.decodeFromString<IntroDbSegmentsResponse>(

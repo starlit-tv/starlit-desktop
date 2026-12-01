@@ -7,7 +7,7 @@ The player combines supported title and anime timestamp services with chapters f
 - Cache complete lookups for up to 30 minutes and incomplete results for 30 seconds; failed lookups are not cached. Transient request failures receive one bounded retry.
 - Resolve anime identifiers and episode numbering before requesting timestamps. Ambiguous season mappings are not guessed.
 - Publish provider candidates independently, but wait for the lookup to settle before automatic provider-based skips.
-- Only use an open-ended credit marker with a matching release duration; preserve known previews and post-credit scenes. The external-player lookup does not assume a media duration.
+- Resolve an open-ended credit marker only when the release duration matches and an explicit preview boundary supplies the end. Never skip an unknown tail. The external-player lookup does not assume a media duration.
 
 These rules complement local media detection. They do not guarantee coverage for episodes without reliable provider timestamps or identifiable chapters.
 
