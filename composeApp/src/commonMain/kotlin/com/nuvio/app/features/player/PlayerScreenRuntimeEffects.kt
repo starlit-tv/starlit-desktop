@@ -613,6 +613,8 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         parentMetaType,
         contentType,
         activeSourceUrl,
+        profileId,
+        privatePlayback,
         playerSettingsUiState.skipIntroEnabled,
         playerSettingsUiState.animeSkipEnabled,
         playerSettingsUiState.animeSkipClientId,
@@ -644,6 +646,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             season = activeSeasonNumber,
             episode = activeEpisodeNumber,
         )
+        appendDownloadedSkipIntervals(providerSkipIntervals)
     }
 
     LaunchedEffect(

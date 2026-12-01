@@ -39,6 +39,7 @@ Made by [Beelzebub2](https://github.com/Beelzebub2) · Based on [Nuvio](https://
 ### Offline
 
 - **Download whole seasons ahead of time** and play them from disk instead of waiting for a stream.
+- **Local opening and ending detection** can offer manual skip markers when chapter and online markers are missing, by comparing at least two completed downloads from the same season with [Intro Skipper](https://github.com/intro-skipper/intro-skipper)-derived audio fingerprint matching. It requires FFmpeg with Chromaprint support on PATH (and FFprobe alongside it for ending detection). Episodes must be at least ten minutes long. Detection does not run in private playback, analyze live streams, upload media, or automatically seek based on inferred markers.
 - Each episode finds its own source. Starlit picks the highest quality available by default, saves to a folder you choose, and resumes unfinished downloads after a restart.
 - Library → Downloads shows progress, speed and status, with Pause all and Resume all.
 
