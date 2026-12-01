@@ -612,6 +612,34 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
 
 val isMacHost = System.getProperty("os.name").contains("mac", ignoreCase = true)
 val isWindowsHost = System.getProperty("os.name").contains("win", ignoreCase = true)
+// Opt-in local app-image qualification only. Do not redistribute these binaries until
+// the complete corresponding source of all linked dependencies is available.
+val fingerprintQualificationArchive = providers.gradleProperty("starlit.fingerprintQualificationArchive").orNull
+val fingerprintAppResources = layout.buildDirectory.dir("generated/fingerprint-qualification-app-resources")
+if (fingerprintQualificationArchive != null) {
+    require(isWindowsHost && System.getProperty("os.arch").lowercase() in setOf("amd64", "x86_64")) {
+        "Fingerprint runtime qualification currently requires Windows x64."
+    }
+    require(requestedGradleTasks.isNotEmpty() && requestedGradleTasks.all {
+        it in setOf("preparewindowsfingerprintruntime", "createdistributable", "desktoptest", "createruntimeimage")
+    } && System.getenv("GITHUB_ACTIONS") != "true") {
+        "Fingerprint runtime qualification is restricted to local app images and tests; release packaging is disabled."
+    }
+    val prepareWindowsFingerprintRuntime = tasks.register<Exec>("prepareWindowsFingerprintRuntime") {
+        val script = rootProject.file("scripts/fingerprint-runtime/prepare-windows.ps1")
+        val manifest = layout.projectDirectory.file("src/desktopMain/resources/fingerprint-runtime/windows-x64.properties").asFile
+        val archive = file(fingerprintQualificationArchive)
+        val destination = fingerprintAppResources.get().dir("windows/fingerprint-runtime").asFile
+        inputs.files(script, manifest, archive)
+        outputs.dir(destination)
+        commandLine("powershell.exe", "-NoProfile", "-File", script.absolutePath,
+            "-Archive", archive.absolutePath, "-Manifest", manifest.absolutePath,
+            "-Destination", destination.absolutePath)
+    }
+    tasks.matching { it.name == "prepareAppResources" }.configureEach {
+        dependsOn(prepareWindowsFingerprintRuntime)
+    }
+}
 val prepareMacosTorrServerResources = tasks.register<PrepareMacosTorrServerResourcesTask>("prepareMacosTorrServerResources") {
     enabled = isMacHost
     sourceDir.set(layout.projectDirectory.dir("src/desktopMain/torrserver"))
@@ -1394,6 +1422,8 @@ compose.desktop {
             vendor = desktopVendor
             if (isMacHost) {
                 appResourcesRootDir.set(macosPlayerAppResourcesRoot)
+            } else if (fingerprintQualificationArchive != null) {
+                appResourcesRootDir.set(fingerprintAppResources)
             }
             modules(
                 "java.instrument",

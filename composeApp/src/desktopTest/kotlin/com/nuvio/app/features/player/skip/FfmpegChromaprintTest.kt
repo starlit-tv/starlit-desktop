@@ -32,14 +32,22 @@ class FfmpegChromaprintTest {
     @Test
     fun matchesSyntheticAudioThroughFfmpeg() = runBlocking {
         assumeTrue(System.getenv("STARLIT_TEST_FFMPEG") == "1")
-        val ffmpeg = assertNotNull(FfmpegChromaprint.installed())
+        val packagedResources = System.getenv("STARLIT_TEST_FFMPEG_PACKAGE_DIR")
+        val ffmpeg = assertNotNull(
+            if (packagedResources == null) FfmpegChromaprint.installed()
+            else FingerprintRuntimeResolver.resolve(packagedResources, "", windows = true, architecture = "amd64"),
+        )
         val directory = Files.createTempDirectory("starlit-fingerprint").toFile()
         val left = File(directory, "first.wav")
         val right = File(directory, "second.wav")
+        val durationFixture = File(directory, "duration.wav")
         try {
             val theme = audio(3, 340)
             writeWav(left, audio(1, 80) + theme + audio(4, 120))
             writeWav(right, audio(2, 140) + theme + audio(5, 120))
+            writeWav(durationFixture, ShortArray(601 * SAMPLE_RATE))
+            val duration = assertNotNull(ffmpeg.duration(durationFixture))
+            assertTrue(abs(duration - 601.0) < 0.1)
             val first = assertNotNull(ffmpeg.fingerprint(left, 0.0, 100))
             val second = assertNotNull(ffmpeg.fingerprint(right, 0.0, 100))
             val data = right.readBytes()
@@ -62,6 +70,7 @@ class FfmpegChromaprintTest {
         } finally {
             left.delete()
             right.delete()
+            durationFixture.delete()
             directory.delete()
         }
     }
