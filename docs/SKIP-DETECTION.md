@@ -13,7 +13,8 @@ These rules complement local media detection. They do not guarantee coverage for
 
 ## Audio fingerprint fallback (desktop)
 
-- Install FFmpeg built with Chromaprint support and FFprobe in the same directory on PATH. If either is unavailable, the player retains its ordinary skip providers.
+- The player first checks a verified fingerprint runtime in its packaged application resources, then checks absolute PATH directories for FFmpeg with Chromaprint support and FFprobe together. An incomplete pair or a build without the Chromaprint muxer is skipped. If no suitable runtime is available, the player retains its ordinary skip providers.
+- Linux DEB packages declare the distribution's FFmpeg package as a runtime dependency; distro updates supply the actual version. Windows release installers, Linux RPM/AppImage/Flatpak and macOS still require a compatible external pair in the application's PATH. Windows app-image qualification can stage a pinned runtime for local testing only; see [runtime qualification](FINGERPRINT-RUNTIME.md).
 - With intro skipping enabled, non-private series playback of episodes at least ten minutes long can learn the opening and ending windows for the selected audio track. Completed downloads are compared with nearby episodes of the same season and profile. Previously learned fingerprints survive restarts.
 - Direct HTTP(S) media must provide a strong ETag and byte ranges, retain the same edition, and have sufficient playback buffer. Redirects, adaptive playlists, separate audio streams and unsupported formats are not scanned. An isolated loopback relay limits a scan to 96 MiB and 24 reads; no provider credentials are passed to the decoder.
 - Torrent analysis reads only existing complete disk-cache pieces for the active TorrServer file. It never requests additional pieces from peers. Incomplete or evicted pieces may prevent detection.

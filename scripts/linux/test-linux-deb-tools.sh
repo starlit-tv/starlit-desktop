@@ -44,7 +44,7 @@ dpkg-deb --root-owner-group -b "$package_root" "$fixture" >/dev/null
 "$verify_script" "$fixture"
 
 depends="$(dpkg-deb -f "$fixture" Depends)"
-for dependency in libmpv2 libwebkit2gtk-4.1-0 libxcomposite1 libxext6; do
+for dependency in "${NUVIO_LINUX_DEB_RUNTIME_DEPENDENCIES[@]}"; do
     count="$(deb_relationship_package_count "$depends" "$dependency")"
     if [[ "$count" -ne 1 ]]; then
         echo "Expected one $dependency relationship after two patch passes; found $count." >&2

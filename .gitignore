@@ -37,6 +37,8 @@ AGENTS.md
 
 PERFORMANCE_FINDINGS.md
 scripts/*
+!scripts/fingerprint-runtime/
+!scripts/fingerprint-runtime/prepare-windows.ps1
 !scripts/sign-ios-device-app.py
 !scripts/probe-torrent-stream.mjs
 iosApp/Configuration/DeviceSigning.local.json
