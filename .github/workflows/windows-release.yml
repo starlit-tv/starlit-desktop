@@ -101,13 +101,19 @@ jobs:
           node .github/release-notes.mjs extract docs/RELEASE-NOTES.md $env:RELEASE_TAG "$env:RUNNER_TEMP/current-release-notes.md"
           if ($LASTEXITCODE -ne 0) { throw 'Current release notes are missing, duplicated, or empty.' }
       - name: Checkout pinned provider gateway compatibility tests
-        uses: actions/checkout@v6
-        with:
-          repository: Beelzebub2/starlit
-          ref: 2a031634d8ff351bb85d0c9a7c3282a0e8518ec3
-          sparse-checkout: gateway
-          path: gateway-compatibility
-          persist-credentials: false
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $revision = '2a031634d8ff351bb85d0c9a7c3282a0e8518ec3'
+          # Fetch only the pinned gateway tree; do not initialize legacy submodules.
+          git init gateway-compatibility
+          git -C gateway-compatibility remote add origin https://github.com/Beelzebub2/starlit.git
+          git -C gateway-compatibility sparse-checkout set --no-cone /gateway/
+          git -C gateway-compatibility fetch --depth=1 --filter=blob:none origin $revision
+          git -C gateway-compatibility -c submodule.recurse=false checkout --detach FETCH_HEAD
+          if ((git -C gateway-compatibility rev-parse HEAD) -ne $revision) { throw 'Gateway revision mismatch.' }
+          if (-not (Test-Path gateway-compatibility/gateway/package-lock.json)) { throw 'Pinned gateway lockfile is missing.' }
       - name: Install provider gateway test dependencies
         working-directory: gateway-compatibility/gateway
         run: npm ci
@@ -169,6 +175,8 @@ jobs:
   linux:
     # The reusable workflow builds and verifies DEB, RPM, AppImage and Flatpak.
     # A failure in any format blocks the entire tagged release.
+    # PR packages are checked by the independent Linux desktop packages workflow.
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/linux-packages.yml
     with:
       release_tag: ${{ inputs.release_tag || github.ref_name }}
