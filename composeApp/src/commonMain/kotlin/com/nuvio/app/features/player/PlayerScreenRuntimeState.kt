@@ -236,6 +236,8 @@ internal class PlayerScreenRuntime(
     var playerMetaVideos by mutableStateOf<List<MetaVideo>>(emptyList())
     var playerMeta by mutableStateOf<MetaDetails?>(null)
     var providerSkipIntervals by mutableStateOf<List<SkipInterval>>(emptyList())
+    var localFingerprintIntervals by mutableStateOf<List<SkipInterval>>(emptyList())
+    var localFingerprintBinding by mutableStateOf<FingerprintPlaybackBinding?>(null)
     var skipLookupComplete by mutableStateOf(false)
     var skipIntervals by mutableStateOf<List<SkipInterval>>(emptyList())
     val autoSkippedIntervals = mutableSetOf<SkipInterval>()

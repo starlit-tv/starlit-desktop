@@ -27,8 +27,14 @@ internal object ChromaprintMatcher {
     private const val MAX_SHIFTS = 24
     private const val MIN_DENSITY = 0.85
 
-    internal data class Match(val start: Double, val end: Double)
-    private data class Run(val start: Int, val last: Int, val matches: Int) {
+    internal data class Match(
+        val start: Double,
+        val end: Double,
+        val referenceStart: Double = start,
+        val referenceEnd: Double = end,
+        val density: Double = 1.0,
+    )
+    private data class Run(val start: Int, val last: Int, val matches: Int, val shift: Int) {
         val length: Int get() = last - start + 1
         val seconds: Double get() = length * POINT_SECONDS
     }
@@ -45,7 +51,11 @@ internal object ChromaprintMatcher {
         if (candidates.drop(1).any {
                 it.length >= best.length * 0.9 && abs(it.start - best.start) * POINT_SECONDS > 5.0
             }) return null
-        return Match(best.start * POINT_SECONDS, (best.last + 1) * POINT_SECONDS)
+        return Match(
+            best.start * POINT_SECONDS, (best.last + 1) * POINT_SECONDS,
+            (best.start + best.shift) * POINT_SECONDS, (best.last + 1 + best.shift) * POINT_SECONDS,
+            best.matches.toDouble() / best.length,
+        )
     }
 
     private fun candidateShifts(left: IntArray, right: IntArray): List<Int> {
@@ -90,10 +100,10 @@ internal object ChromaprintMatcher {
             if ((left[i] xor right[i + shift]).countOneBits() > MAX_POINT_DIFFERENCES) continue
             val previous = current
             if (previous != null && i - previous.last <= MAX_GAP_POINTS) {
-                current = Run(previous.start, i, previous.matches + 1)
+                current = Run(previous.start, i, previous.matches + 1, shift)
             } else {
                 consider(previous)
-                current = Run(i, i, 1)
+                current = Run(i, i, 1, shift)
             }
         }
         consider(current)

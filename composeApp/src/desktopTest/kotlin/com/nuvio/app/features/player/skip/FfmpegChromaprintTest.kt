@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player.skip
 
 import java.io.File
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
@@ -41,6 +42,20 @@ class FfmpegChromaprintTest {
             writeWav(right, audio(2, 140) + theme + audio(5, 120))
             val first = assertNotNull(ffmpeg.fingerprint(left, 0.0, 100))
             val second = assertNotNull(ffmpeg.fingerprint(right, 0.0, 100))
+            val data = right.readBytes()
+            val rangeSource = object : FingerprintRangeSource {
+                override val size = data.size.toLong()
+                override val identity = "synthetic-audio"
+                override val permitsAutomatic = false
+                override fun availableEnd(start: Long, end: Long) = end
+                override fun copy(start: Long, end: Long, output: OutputStream) =
+                    output.write(data, start.toInt(), (end - start + 1).toInt())
+                override fun close() = Unit
+            }
+            FingerprintRangeRelay(rangeSource).use { relay ->
+                val streamed = assertNotNull(ffmpeg.fingerprint(relay, 0.0, 100, 0))
+                assertContentEquals(second, streamed)
+            }
             val matched = assertNotNull(ChromaprintMatcher.match(first, second, 120.0))
             assertTrue(abs(matched.start - 80 * ChromaprintMatcher.POINT_SECONDS) < 4.0, matched.toString())
             assertTrue(abs(matched.end - 420 * ChromaprintMatcher.POINT_SECONDS) < 4.0, matched.toString())

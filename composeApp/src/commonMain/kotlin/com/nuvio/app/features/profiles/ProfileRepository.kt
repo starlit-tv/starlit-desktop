@@ -362,6 +362,7 @@ object ProfileRepository {
 
     suspend fun deleteProfile(profileIndex: Int) {
         if (AuthRepository.state.value.isAnonymous) {
+            com.nuvio.app.features.player.skip.clearLocalFingerprintProfile(profileIndex)
             val remaining = _state.value.profiles.filter { it.profileIndex != profileIndex }
             ProfilePinCacheStorage.removePayload(profileIndex)
             _state.value = _state.value.copy(
@@ -380,6 +381,7 @@ object ProfileRepository {
                 putSyncOriginClientId()
             }
             SupabaseProvider.client.postgrest.rpc("sync_delete_profile_data", params)
+            com.nuvio.app.features.player.skip.clearLocalFingerprintProfile(profileIndex)
             pullProfiles()
         } catch (e: Throwable) {
             if (AuthRepository.signOutIfSessionInvalid(e, "Profile delete")) return

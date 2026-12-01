@@ -31,6 +31,7 @@ import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.features.player.skip.SkipIntroRepository
 import com.nuvio.app.features.player.skip.SkipPlaybackLookup
+import com.nuvio.app.features.player.skip.isLocalFingerprint
 import com.nuvio.app.features.player.skip.resolvePlaybackSkipIntervals
 import com.nuvio.app.features.player.skip.autoSkipKey
 import com.nuvio.app.features.player.skip.autoSkipKeysCompletedBy
@@ -457,6 +458,7 @@ internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
 
     BindPlayerUiVisibilityEffects()
     BindPlayerMetadataAndSkipEffects()
+    BindLocalFingerprintEffects()
 
     DisposableEffect(playbackSession.videoId, activeSourceUrl, activeSourceAudioUrl) {
         val effectVideoId = playbackSession.videoId
@@ -617,6 +619,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         parentMetaType,
         contentType,
         activeSourceUrl,
+        p2pResolvedSourceUrl,
         profileId,
         privatePlayback,
         playerSettingsUiState.skipIntroEnabled,
@@ -644,7 +647,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             ?.takeIf { it.id == parentMetaId }
             ?.imdbId
         val lookupPlaybackKey = activePlaybackKey
-        val lookupSource = activeSourceUrl
+        val lookupSource = currentSkipSourceUrl()
         providerSkipIntervals = SkipIntroRepository.getSkipIntervalsForContent(
             mediaType = contentType ?: parentMetaType,
             contentId = parentMetaId,
@@ -663,7 +666,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                     }.first { it > 0 }
                 },
                 publish = { intervals ->
-                    if (activePlaybackKey == lookupPlaybackKey && activeSourceUrl == lookupSource) {
+                    if (activePlaybackKey == lookupPlaybackKey && currentSkipSourceUrl() == lookupSource) {
                         providerSkipIntervals = intervals
                     }
                 },
@@ -674,15 +677,22 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
 
     LaunchedEffect(
         providerSkipIntervals,
+        localFingerprintIntervals,
+        localFingerprintBinding,
+        selectedAudioIndex,
+        activePlaybackKey,
+        profileId,
+        privatePlayback,
         playerController,
         playerControllerSourceUrl,
         activeSourceUrl,
+        p2pResolvedSourceUrl,
         playbackSnapshot.durationMs,
         playbackSnapshot.isLoading,
         playerSettingsUiState.skipIntroEnabled,
     ) {
         if (!playerSettingsUiState.skipIntroEnabled ||
-            playerControllerSourceUrl != activeSourceUrl || playbackSnapshot.durationMs <= 0
+            playerControllerSourceUrl != currentSkipSourceUrl() || playbackSnapshot.durationMs <= 0
         ) {
             skipIntervals = emptyList()
             return@LaunchedEffect
@@ -693,7 +703,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         repeat(3) { attempt ->
             val chapters = playerController?.getPlaybackChapters().orEmpty()
             skipIntervals = resolvePlaybackSkipIntervals(
-                providerIntervals = providerSkipIntervals,
+                providerIntervals = providerSkipIntervals + validFingerprintIntervals(),
                 chapters = chapters,
                 durationMs = playbackSnapshot.durationMs,
                 isMovie = (contentType ?: parentMetaType).equals("movie", ignoreCase = true),
@@ -721,6 +731,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         lastManualSkipSeekPositions,
         playerControllerSourceUrl,
         activeSourceUrl,
+        p2pResolvedSourceUrl,
     ) {
         if (skipIntervals.isEmpty()) {
             activeSkipInterval = null
@@ -741,6 +752,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             autoSkippedIntervals += skipIntervals.intervalsAtSeekPositions(fromMs, toMs)
         }
         val current = skipIntervals.firstOrNull { interval ->
+            (!interval.isLocalFingerprint() || interval in validFingerprintIntervals()) &&
             positionSec >= interval.startTime && positionSec < interval.endTime &&
                 interval.internalSkipAction(skipIntervals, playbackSnapshot.durationMs) != null
         }
@@ -753,7 +765,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             val intervalKey = current.autoSkipKey()
             val controller = playerController
             if (
-                playerControllerSourceUrl == activeSourceUrl &&
+                playerControllerSourceUrl == currentSkipSourceUrl() &&
                 playerSettingsUiState.skipIntroEnabled &&
                 playbackSnapshot.isPlaying &&
                 !isScrubbingTimeline && initialSeekApplied &&

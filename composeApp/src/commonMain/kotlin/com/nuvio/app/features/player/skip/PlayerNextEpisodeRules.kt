@@ -133,7 +133,7 @@ object PlayerNextEpisodeRules {
 
     private fun validOutros(intervals: List<SkipInterval>, durationMs: Long): List<SkipInterval> =
         intervals.filter {
-            it.provider != LOCAL_FINGERPRINT_PROVIDER &&
+            !it.isLocalFingerprint() &&
                 it.type.trim().lowercase() in OUTRO_SEGMENT_TYPES &&
                 it.startTime.isFinite() && it.endTime.isFinite() &&
                 it.startTime >= 0.0 && it.endTime > it.startTime &&

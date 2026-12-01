@@ -11,16 +11,22 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Local files only; never opens stream URLs, playlists, or provider credentials. */
+/** Local files or an isolated, bounded loopback relay; never passes provider URLs or headers to FFmpeg. */
 internal class FfmpegChromaprint(private val executable: File) {
-    suspend fun duration(file: File): Double? = withContext(Dispatchers.IO) {
+    suspend fun duration(file: File): Double? = durationInput(file.absolutePath, false)
+
+    suspend fun duration(relay: FingerprintRangeRelay): Double? = durationInput(relay.url, true)
+
+    private suspend fun durationInput(input: String, relay: Boolean): Double? = withContext(Dispatchers.IO) {
         val probe = File(executable.parentFile, if (executable.name.endsWith(".exe", true)) "ffprobe.exe" else "ffprobe")
         if (!probe.isFile || !probe.canExecute()) return@withContext null
-        val arguments = listOf(
-            probe.absolutePath, "-v", "error", "-protocol_whitelist", "file,pipe",
+        val arguments = mutableListOf(
+            probe.absolutePath, "-v", "error", "-protocol_whitelist", protocols(relay),
             "-format_whitelist", FORMATS, "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1", file.absolutePath,
+            "-of", "default=noprint_wrappers=1:nokey=1",
         )
+        if (relay) arguments += RELAY_OPTIONS
+        arguments += input
         try {
             capture(arguments, 256)?.decodeToString()?.trim()?.toDoubleOrNull()
                 ?.takeIf { it.isFinite() && it >= 600.0 }
@@ -29,16 +35,23 @@ internal class FfmpegChromaprint(private val executable: File) {
         }
     }
 
-    suspend fun fingerprint(file: File, start: Double, seconds: Int): IntArray? = withContext(Dispatchers.IO) {
-        if (!start.isFinite() || start < 0 || seconds !in 1..OPENING_SECONDS) return@withContext null
+    suspend fun fingerprint(file: File, start: Double, seconds: Int, audioOrdinal: Int = 0): IntArray? =
+        fingerprintInput(file.absolutePath, false, start, seconds, audioOrdinal)
+
+    suspend fun fingerprint(relay: FingerprintRangeRelay, start: Double, seconds: Int, audioOrdinal: Int): IntArray? =
+        fingerprintInput(relay.url, true, start, seconds, audioOrdinal)
+
+    private suspend fun fingerprintInput(input: String, relay: Boolean, start: Double, seconds: Int, audioOrdinal: Int): IntArray? = withContext(Dispatchers.IO) {
+        if (!start.isFinite() || start < 0 || seconds !in 1..OPENING_SECONDS || audioOrdinal !in 0..31) return@withContext null
         val arguments = mutableListOf(
-            executable.absolutePath, "-hide_banner", "-loglevel", "error", "-nostdin",
-            "-protocol_whitelist", "file,pipe", "-format_whitelist", FORMATS,
+            executable.absolutePath, "-hide_banner", "-loglevel", "error", "-nostdin", "-xerror",
+            "-protocol_whitelist", protocols(relay), "-format_whitelist", FORMATS,
             "-threads", "1", "-filter_threads", "1",
         )
+        if (relay) arguments += RELAY_OPTIONS
         if (start > 0) arguments += listOf("-ss", start.toString())
         arguments += listOf(
-            "-i", file.absolutePath, "-t", "$seconds", "-map", "0:a:0",
+            "-i", input, "-t", "$seconds", "-map", "0:a:$audioOrdinal",
             "-vn", "-sn", "-dn", "-ac", "2", "-threads", "1",
             "-f", "chromaprint", "-algorithm", "1", "-fp_format", "raw", "pipe:1",
         )
@@ -81,6 +94,11 @@ internal class FfmpegChromaprint(private val executable: File) {
     }
 
     companion object {
+        // Persistent loopback connections avoid Windows HTTP soft-seek truncation.
+        private val RELAY_OPTIONS = listOf(
+            "-rw_timeout", "2500000", "-seekable", "1", "-icy", "0", "-multiple_requests", "1",
+        )
+        private fun protocols(relay: Boolean) = if (relay) "http,tcp,pipe" else "file,pipe"
         const val OPENING_SECONDS = 360
         const val ENDING_SECONDS = 180
         private const val FORMATS = "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,avi,mpegts,mpeg,flv,ogg,wav"

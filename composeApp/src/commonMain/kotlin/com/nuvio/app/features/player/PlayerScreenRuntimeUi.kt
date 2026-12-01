@@ -60,6 +60,7 @@ import com.nuvio.app.features.watchorder.shouldOfferFranchiseContinuation
 import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.isDesktop
 import com.nuvio.app.features.player.skip.internalSkipAction
+import com.nuvio.app.features.player.skip.isLocalFingerprint
 import com.nuvio.app.isIos
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -1309,6 +1310,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "submitIntroCommit" -> submitIntroFromPlayerControls()
         "skipInterval" -> {
             val interval = activeSkipInterval ?: return true
+            if (interval.isLocalFingerprint() && interval !in validFingerprintIntervals()) return true
             val durationMs = playbackSnapshot.durationMs
             val action = interval.internalSkipAction(skipIntervals, durationMs) ?: return true
             val seekMs = if (durationMs > 0L) action.targetMs.coerceAtMost(durationMs - 1) else action.targetMs
@@ -2025,6 +2027,7 @@ private fun BoxScope.RenderPlaybackOverlays(
             skipIntervalDismissed = skipIntervalDismissed,
             controlsVisible = controlsVisible,
             onSkipInterval = { interval ->
+                if (interval.isLocalFingerprint() && interval !in validFingerprintIntervals()) return@PlayerPlaybackOverlays
                 val durationMs = playbackSnapshot.durationMs
                 val rawMs = interval.internalSkipAction(skipIntervals, durationMs)?.targetMs ?: return@PlayerPlaybackOverlays
                 val seekMs = if (durationMs > 0L) rawMs.coerceAtMost(durationMs - 1) else rawMs

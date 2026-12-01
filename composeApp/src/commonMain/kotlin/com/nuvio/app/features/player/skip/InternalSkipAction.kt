@@ -16,7 +16,7 @@ internal fun SkipInterval.internalSkipAction(
     if (normalizedType == "post-credits") return null
     // Audio matches do not establish where a post-credits scene begins.
     // Manual skipping must stop at the matched interval, not a later scene.
-    if (provider == LOCAL_FINGERPRINT_PROVIDER) {
+    if (isLocalFingerprint()) {
         if (!hasValidSeekTimes() || endTime * 1000.0 > durationMs) return null
         return InternalSkipAction((endTime * 1000.0).toLong(), false)
     }

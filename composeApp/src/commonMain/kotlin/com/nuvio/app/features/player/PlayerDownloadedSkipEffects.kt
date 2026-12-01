@@ -1,38 +1,98 @@
 package com.nuvio.app.features.player
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.player.skip.AutoSkipSegmentType
 import com.nuvio.app.features.player.skip.DownloadedSkipRequest
 import com.nuvio.app.features.player.skip.SkipInterval
 import com.nuvio.app.features.player.skip.detectDownloadedSkipIntervals
+import com.nuvio.app.features.player.skip.isLocalFingerprint
 import com.nuvio.app.features.player.skip.resolvePlaybackSkipIntervals
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** Runs after provider lookup; the existing chapters and provider markers retain priority. */
-internal suspend fun PlayerScreenRuntime.appendDownloadedSkipIntervals(known: List<SkipInterval>) {
-    if (privatePlayback || !isSeries) return
-    val source = activeSourceUrl?.takeIf { it.startsWith("file:") } ?: return
-    val season = activeSeasonNumber ?: return
-    val episode = activeEpisodeNumber ?: return
-    val playbackKey = activePlaybackKey
-    val currentProfile = profileId
-    val duration = snapshotFlow {
-        if (playbackSnapshotKey == playbackKey && playerControllerSourceUrl == source &&
-            !playbackSnapshot.isLoading && playbackSnapshot.durationMs > 0
-        ) playbackSnapshot.durationMs else 0L
-    }.first { it > 0 }
+internal data class FingerprintPlaybackBinding(
+    val key: PlaybackKey,
+    val profile: Int,
+    val source: String,
+    val audioOrdinal: Int,
+    val durationMs: Long,
+    val userId: String,
+    val profileIdentity: String,
+    val torrentHash: String?,
+)
 
-    val existing = resolvePlaybackSkipIntervals(
-        known, playerController?.getPlaybackChapters().orEmpty(), duration, isMovie = false,
-    )
-    val wanted = setOf(AutoSkipSegmentType.INTRO, AutoSkipSegmentType.OUTRO) -
-        existing.mapNotNull { AutoSkipSegmentType.fromSkipIntervalType(it.type) }.toSet()
-    if (wanted.isEmpty()) return
-    val detected = detectDownloadedSkipIntervals(
-        DownloadedSkipRequest(currentProfile, parentMetaId, season, episode, source, duration, wanted),
-    )
-    if (activePlaybackKey != playbackKey || profileId != currentProfile || privatePlayback ||
-        activeSourceUrl != source || !playerSettingsUiState.skipIntroEnabled
-    ) return
-    providerSkipIntervals = known + detected
+internal fun PlayerScreenRuntime.currentSkipSourceUrl(): String? =
+    if (activeTorrentInfoHash != null) p2pResolvedSourceUrl else activeSourceUrl
+
+internal fun PlayerScreenRuntime.currentFingerprintBinding(): FingerprintPlaybackBinding? {
+    val account = AuthRepository.state.value as? AuthState.Authenticated ?: return null
+    val profile = ProfileRepository.state.value.activeProfile ?: return null
+    if (profile.profileIndex != profileId) return null
+    return currentSkipSourceUrl()?.takeIf { !privatePlayback && isSeries && selectedAudioIndex >= 0 &&
+        activeSourceAudioUrl.isNullOrBlank() && playerSettingsUiState.skipIntroEnabled &&
+        playbackSnapshotKey == activePlaybackKey && playerControllerSourceUrl == it &&
+        playbackSnapshot.durationMs >= 600_000
+    }?.let { FingerprintPlaybackBinding(activePlaybackKey, profileId, it, selectedAudioIndex,
+        playbackSnapshot.durationMs, account.userId, "${profile.id}:${profile.createdAt}", activeTorrentInfoHash) }
+}
+
+internal fun PlayerScreenRuntime.validFingerprintIntervals(): List<SkipInterval> {
+    val current = currentFingerprintBinding() ?: return emptyList()
+    return localFingerprintIntervals.takeIf { localFingerprintBinding == current }.orEmpty()
+}
+
+@Composable
+internal fun PlayerScreenRuntime.BindLocalFingerprintEffects() {
+    val auth by AuthRepository.state.collectAsState()
+    val profile by ProfileRepository.state.collectAsState()
+    LaunchedEffect(activePlaybackKey, activeSourceUrl, p2pResolvedSourceUrl, activeSourceAudioUrl,
+        activeSourceHeaders, auth, profile.activeProfile?.id, profileId, privatePlayback,
+        selectedAudioIndex, skipLookupComplete, playerSettingsUiState.skipIntroEnabled) {
+        localFingerprintBinding = null
+        localFingerprintIntervals = emptyList()
+        if (privatePlayback || !isSeries || !skipLookupComplete || !playerSettingsUiState.skipIntroEnabled) return@LaunchedEffect
+        val season = activeSeasonNumber ?: return@LaunchedEffect
+        val episode = activeEpisodeNumber ?: return@LaunchedEffect
+        val binding = withTimeoutOrNull(30_000) {
+            snapshotFlow {
+                currentFingerprintBinding()?.takeIf {
+                    !playbackSnapshot.isLoading && (it.source.startsWith("file:") ||
+                        playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs >= 30_000L)
+                }
+            }.first { it != null }
+        } ?: return@LaunchedEffect
+        val existing = resolvePlaybackSkipIntervals(
+            providerSkipIntervals, playerController?.getPlaybackChapters().orEmpty(), binding.durationMs, isMovie = false,
+        ).filterNot { it.isLocalFingerprint() }
+        val wanted = setOf(AutoSkipSegmentType.INTRO, AutoSkipSegmentType.OUTRO) -
+            existing.mapNotNull { AutoSkipSegmentType.fromSkipIntervalType(it.type) }.toSet()
+        val request = DownloadedSkipRequest(binding.profile, parentMetaId, season, episode, binding.source,
+            binding.durationMs, wanted, binding.audioOrdinal, existing,
+            sanitizePlaybackHeaders(activeSourceHeaders), binding.torrentHash)
+        val detected = coroutineScope {
+            val scan = async { detectDownloadedSkipIntervals(request) }
+            val monitor = launch {
+                snapshotFlow {
+                    currentFingerprintBinding() != binding ||
+                        (!binding.source.startsWith("file:") && (playbackSnapshot.isLoading ||
+                            playbackSnapshot.bufferedPositionMs - playbackSnapshot.positionMs < 8_000L))
+                }.first { it }
+                scan.cancel()
+            }
+            try { scan.await() } finally { monitor.cancel() }
+        }
+        if (binding != currentFingerprintBinding()) return@LaunchedEffect
+        localFingerprintBinding = binding
+        localFingerprintIntervals = detected
+    }
 }
