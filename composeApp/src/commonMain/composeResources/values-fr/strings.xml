@@ -3538,4 +3538,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Téléchargements simultanés</string>
     <string name="downloads_desktop_choose_folder">Choisir le dossier de téléchargement</string>
+    <string name="mal_rewatch_completion_threshold">Revisionnage terminé : %1$d%</string>
+    <string name="mal_rewatch_completion_description">Le revisionnage commence automatiquement à la lecture. Un épisode est comptabilisé lorsque vous approchez de la fin et avez regardé au moins ce pourcentage.</string>
 </resources>

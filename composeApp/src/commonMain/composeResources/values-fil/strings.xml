@@ -3530,4 +3530,6 @@ Nagbalik ang</string>
     </plurals>
     <string name="downloads_desktop_parallel_title">Sabay-sabay na pag-download</string>
     <string name="downloads_desktop_choose_folder">Piliin ang folder ng mga download</string>
+    <string name="mal_rewatch_completion_threshold">Pagkumpleto ng muling panonood: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Awtomatikong nagsisimula ang muling panonood kapag nag-play. Mabibilang ang episode kapag malapit ka na sa dulo at napanood ang hindi bababa sa porsiyentong ito.</string>
 </resources>

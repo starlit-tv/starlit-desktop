@@ -3508,4 +3508,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">同時下載</string>
     <string name="downloads_desktop_choose_folder">選擇下載資料夾</string>
+    <string name="mal_rewatch_completion_threshold">重看完成度：%1$d%</string>
+    <string name="mal_rewatch_completion_description">開始播放後會自動進入重看狀態。觀看至接近結尾且實際觀看比例達到此值時，該集才會計入重看。</string>
 </resources>

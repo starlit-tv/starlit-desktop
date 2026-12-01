@@ -3538,4 +3538,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">التنزيلات المتزامنة</string>
     <string name="downloads_desktop_choose_folder">اختر مجلد التنزيلات</string>
+    <string name="mal_rewatch_completion_threshold">اكتمال إعادة المشاهدة: %1$d%</string>
+    <string name="mal_rewatch_completion_description">تبدأ إعادة المشاهدة تلقائيًا عند بدء التشغيل. تُحسب الحلقة عند الاقتراب من نهايتها ومشاهدة هذه النسبة على الأقل.</string>
 </resources>

@@ -112,7 +112,7 @@ internal fun malTabHooks(
 ) = ListTabServiceHooks(
     disconnected = { modifier -> MalConnectPrompt(connection, onConnect, modifier) },
     busy = connection.busy && !connection.connecting,
-    revision = connection.revision,
+    revision = connection.revision + connection.listRevision,
     editDetails = { request -> MalEntryDetails(request, update) },
     removeEntry = { entry -> remove(entry.key.id.toInt()) },
 )

@@ -3271,4 +3271,6 @@
     <string name="player_track_this_simkl_rewatch">Log this movie as a Simkl rewatch</string>
     <string name="downloads_desktop_parallel_title">Simultaneous downloads</string>
     <string name="downloads_desktop_choose_folder">Choose download folder</string>
+    <string name="mal_rewatch_completion_threshold">Rewatch completion: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Rewatching starts automatically when playback begins. An episode counts when you reach near the end and watch at least this percentage.</string>
 </resources>

@@ -13,15 +13,12 @@ import com.nuvio.app.features.details.MetaDetails
 /** Navigation label of the lists tab (desktop: the single service's name or "Lists"; other platforms never show it). */
 @Composable internal expect fun listsTabLabel(): String
 internal expect fun myAnimeListPlaybackUpdateThresholdPercent(): Int
-internal expect suspend fun markMyAnimeListRewatchOnPlayback(
+internal expect suspend fun openMyAnimeListRewatchPlayback(
     meta: MetaDetails,
     playbackProfileId: Int,
-    positionMs: Long,
-    durationMs: Long,
     seasonNumber: Int?,
     episodeNumber: Int?,
-    completionReached: Boolean,
-): Boolean
+): MalRewatchPlaybackSession?
 internal expect fun clearMyAnimeListState()
 
 internal fun isLikelyMyAnimeListAnime(meta: MetaDetails): Boolean =

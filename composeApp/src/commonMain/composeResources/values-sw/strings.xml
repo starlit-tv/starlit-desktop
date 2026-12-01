@@ -3486,4 +3486,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Upakuaji kwa wakati mmoja</string>
     <string name="downloads_desktop_choose_folder">Chagua folda ya vipakuliwa</string>
+    <string name="mal_rewatch_completion_threshold">Kukamilisha kutazama tena: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Kutazama tena huanza kiotomatiki uchezaji unapoanza. Kipindi huhesabiwa ukikaribia mwisho na kutazama angalau asilimia hii.</string>
 </resources>
