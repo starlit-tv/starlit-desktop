@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.myanimelist.isLikelyMyAnimeListAnime
 import com.nuvio.app.features.myanimelist.markMyAnimeListRewatchOnPlayback
@@ -29,6 +30,7 @@ import com.nuvio.app.features.player.skip.AutoSkipSegmentType
 import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.features.player.skip.SkipIntroRepository
+import com.nuvio.app.features.player.skip.SkipPlaybackLookup
 import com.nuvio.app.features.player.skip.resolvePlaybackSkipIntervals
 import com.nuvio.app.features.player.skip.autoSkipKey
 import com.nuvio.app.features.player.skip.autoSkipKeysCompletedBy
@@ -44,8 +46,10 @@ import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import com.nuvio.app.isDesktop
 import com.nuvio.app.features.watchprogress.buildPlaybackVideoId
 import com.nuvio.app.features.watching.application.WatchingState
+import com.nuvio.app.features.watching.domain.isShortPlaceholderDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
@@ -620,6 +624,7 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         metaUiState.meta?.imdbId,
     ) {
         providerSkipIntervals = emptyList()
+        skipLookupComplete = false
         skipIntervals = emptyList()
         autoSkippedIntervals.clear()
         lastManualSkipSeekPositions = null
@@ -636,6 +641,8 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         val metadataImdbId = (metaUiState.meta ?: playerMeta)
             ?.takeIf { it.id == parentMetaId }
             ?.imdbId
+        val lookupPlaybackKey = activePlaybackKey
+        val lookupSource = activeSourceUrl
         providerSkipIntervals = SkipIntroRepository.getSkipIntervalsForContent(
             mediaType = contentType ?: parentMetaType,
             contentId = parentMetaId,
@@ -643,7 +650,24 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
             metadataImdbId = metadataImdbId,
             season = activeSeasonNumber,
             episode = activeEpisodeNumber,
+            playback = SkipPlaybackLookup(
+                awaitDurationMs = {
+                    snapshotFlow {
+                        playbackSnapshot.durationMs.takeIf {
+                            playbackSnapshotKey == lookupPlaybackKey &&
+                                playerControllerSourceUrl == lookupSource && it > 0 &&
+                                !isShortPlaceholderDuration(it)
+                        } ?: 0L
+                    }.first { it > 0 }
+                },
+                publish = { intervals ->
+                    if (activePlaybackKey == lookupPlaybackKey && activeSourceUrl == lookupSource) {
+                        providerSkipIntervals = intervals
+                    }
+                },
+            ),
         )
+        skipLookupComplete = true
     }
 
     LaunchedEffect(
@@ -663,18 +687,25 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         }
         // Keep the current file's alignment and button dismissal during buffering.
         if (playbackSnapshot.isLoading) return@LaunchedEffect
-        skipIntervals = resolvePlaybackSkipIntervals(
-            providerIntervals = providerSkipIntervals,
-            chapters = playerController?.getPlaybackChapters().orEmpty(),
-            durationMs = playbackSnapshot.durationMs,
-            isMovie = (contentType ?: parentMetaType).equals("movie", ignoreCase = true),
-        )
+        // Some players publish container chapters shortly after the duration becomes available.
+        repeat(3) { attempt ->
+            val chapters = playerController?.getPlaybackChapters().orEmpty()
+            skipIntervals = resolvePlaybackSkipIntervals(
+                providerIntervals = providerSkipIntervals,
+                chapters = chapters,
+                durationMs = playbackSnapshot.durationMs,
+                isMovie = (contentType ?: parentMetaType).equals("movie", ignoreCase = true),
+            )
+            if (chapters.isNotEmpty() || attempt == 2) return@LaunchedEffect
+            delay(1_000)
+        }
     }
 
     LaunchedEffect(
         playbackSnapshot.positionMs,
         playbackSnapshot.isLoading,
         skipIntervals,
+        skipLookupComplete,
         playerSettingsUiState.autoSkipSegmentTypes,
         playerController,
         initialLoadCompleted,
@@ -725,7 +756,11 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                 playbackSnapshot.isPlaying &&
                 !isScrubbingTimeline && initialSeekApplied &&
                 current.shouldAutoSkip(playerSettingsUiState.autoSkipSegmentTypes) &&
-                current !in autoSkippedIntervals &&
+                (skipLookupComplete || current.provider == "chapters") &&
+                autoSkippedIntervals.none { previous ->
+                    AutoSkipSegmentType.fromSkipIntervalType(previous.type) == segmentType &&
+                        previous.startTime < current.endTime && current.startTime < previous.endTime
+                } &&
                 initialLoadCompleted &&
                 !playbackSnapshot.isLoading &&
                 controller != null &&

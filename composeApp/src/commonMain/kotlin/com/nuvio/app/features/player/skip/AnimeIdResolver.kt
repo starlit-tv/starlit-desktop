@@ -11,16 +11,16 @@ import kotlinx.serialization.json.jsonPrimitive
 internal data class AnimeSeasonIds(val mal: String?, val anilist: String?)
 
 internal object AnimeIdResolver {
-    private val cache = HashMap<String, AnimeSeasonIds?>()
-    private val kitsuMalCache = HashMap<String, String>()
+    private val cache = SkipLookupCache<String, AnimeSeasonIds>()
+    private val kitsuMalCache = SkipLookupCache<String, String>()
 
     suspend fun resolveImdbSeason(imdbId: String, season: Int): AnimeSeasonIds? {
         if (!Regex("tt[0-9]+").matches(imdbId) || season <= 0) return null
         val key = "$imdbId:$season"
-        if (cache.containsKey(key)) return cache[key]
+        cache[key]?.let { return it }
         return try {
             val text = httpGetText("https://arm.haglund.dev/api/v2/imdb?id=$imdbId", timeoutMillis = 4_000L)
-            parseAnimeSeasonIds(text, imdbId, season).also { cache[key] = it }
+            parseAnimeSeasonIds(text, imdbId, season)?.also { cache.put(key, it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -36,7 +36,7 @@ internal object AnimeIdResolver {
                 "https://kitsu.app/api/edge/anime/$kitsuId/mappings?page%5Blimit%5D=20",
                 timeoutMillis = 4_000L,
             )
-            parseKitsuMalId(text)?.also { kitsuMalCache[kitsuId] = it }
+            parseKitsuMalId(text)?.also { kitsuMalCache.put(kitsuId, it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
