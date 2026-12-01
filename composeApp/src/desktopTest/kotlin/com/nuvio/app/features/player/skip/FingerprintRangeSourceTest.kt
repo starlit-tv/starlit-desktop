@@ -111,7 +111,7 @@ class FingerprintRangeSourceTest {
              "Torrent":{"torrent_size":40000,"file_stats":[{"id":1,"length":1000},{"id":2,"length":39000}]},
              "Pieces":{"0":{"Completed":true,"Size":16384,"Length":16384},
                        "1":{"Completed":true,"Size":16384,"Length":16384},
-                       "2":{"Completed":false,"Size":7232,"Length":7232}}}
+                       "2":{"Completed":false,"Size":7232,"Length":16384}}}
         """.trimIndent()).jsonObject
         val piece0 = ByteArray(16384) { 11 }
         val piece1 = ByteArray(16384) { 22 }
@@ -124,6 +124,18 @@ class FingerprintRangeSourceTest {
             val output = ByteArrayOutputStream()
             source.copy(15_380, 15_390, output)
             assertContentEquals(ByteArray(11) { if (it < 4) 11 else 22 }, output.toByteArray())
+            // The final piece is physically shorter, but TorrServer's /cache
+            // Length field always carries the nominal piece length.
+            Files.write(dir.resolve("2"), ByteArray(7232) { 33 })
+            assertNull(source.availableEnd(31_768, 38_999))
+            val complete = Json.parseToJsonElement(snapshot.toString().replace(
+                "\"Completed\":false", "\"Completed\":true",
+            )).jsonObject
+            val completed = assertNotNull(CachedTorrentFingerprintSource.fromSnapshot(complete, hash, 2, dir) { active })
+            assertEquals(38_999L, completed.availableEnd(31_768, 38_999))
+            val tail = ByteArrayOutputStream()
+            completed.copy(38_990, 38_999, tail)
+            assertContentEquals(ByteArray(10) { 33 }, tail.toByteArray())
             Files.delete(dir.resolve("1"))
             assertNull(source.availableEnd(15_384, 15_400))
             active = false
@@ -131,6 +143,7 @@ class FingerprintRangeSourceTest {
         } finally {
             Files.deleteIfExists(dir.resolve("0"))
             Files.deleteIfExists(dir.resolve("1"))
+            Files.deleteIfExists(dir.resolve("2"))
             Files.deleteIfExists(dir)
         }
     }

@@ -131,7 +131,8 @@ internal class CachedTorrentFingerprintSource(
                 val length = minOf(pieceLength, total - index * pieceLength)
                 if (item["Completed"]?.jsonPrimitive?.booleanOrNull == true &&
                     item["Size"]?.jsonPrimitive?.longOrNull == length &&
-                    item["Length"]?.jsonPrimitive?.longOrNull == length
+                    // MatriX.142 reports the nominal piece length even for a shorter final piece.
+                    item["Length"]?.jsonPrimitive?.longOrNull == pieceLength
                 ) index to length else null
             }.toMap()
             return CachedTorrentFingerprintSource(directory, pieceLength, fileOffset, fileSize, pieces,
