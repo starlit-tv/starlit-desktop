@@ -87,8 +87,10 @@ internal class StarlitEngineBackend(
                     current.files(id)
                     return@nativeCall id
                 } catch (e: NuvioEngineException) {
-                    if (e.status != STATUS_NOT_FOUND) throw e
-                    magnets.remove(magnetLink)
+                    if (!e.isMissingMetadata()) throw e
+                    // The native metadata table no longer owns this ready torrent.
+                    magnets.entries.removeAll { it.value == id }
+                    streams.entries.removeAll { it.value.torrentId == id }
                 }
             }
             val id = withTimeoutOrNull(METADATA_TIMEOUT_MS) { current.addMagnet(magnetLink) }
@@ -149,7 +151,14 @@ internal class StarlitEngineBackend(
     override suspend fun getTorrentStats(hash: String): TorrServerStats = lock.withLock {
         nativeCall {
             val current = requireEngine()
-            val files = current.files(hash).filterNot { it.pathTruncated || it.size <= 0L }
+            val files = try {
+                current.files(hash)
+            } catch (e: NuvioEngineException) {
+                // addTorrent returns only after metadata is ready. The native ABI
+                // uses METADATA_NOT_READY for an absent metadata-table entry too.
+                if (e.isMissingMetadata()) missingTorrent(e)
+                throw e
+            }.filterNot { it.pathTruncated || it.size <= 0L }
                 .map { TorrServerFile(it.index + 1, it.path, it.size) }
             val stats = current.currentStats()
             val selected = streams.values.filter { it.torrentId == hash }.singleOrNull()
@@ -170,8 +179,11 @@ internal class StarlitEngineBackend(
     private fun requireEngine(): NuvioEngine = engine
         ?: throw DesktopTorrentEngineUnavailable("Torrent engine is not responding")
 
-    private fun missingTorrent(): Nothing =
-        throw DesktopTorrentEngineUnavailable("Torrent metadata is unavailable", httpStatusCode = 404)
+    private fun missingTorrent(cause: Throwable? = null): Nothing =
+        throw DesktopTorrentEngineUnavailable("Torrent metadata is unavailable", cause, httpStatusCode = 404)
+
+    private fun NuvioEngineException.isMissingMetadata(): Boolean =
+        status == STATUS_NOT_FOUND || status == STATUS_METADATA_NOT_READY
 
     private suspend fun <T> nativeCall(action: suspend () -> T): T = try {
         action()
@@ -190,6 +202,7 @@ internal class StarlitEngineBackend(
 
     private companion object {
         const val STATUS_NOT_FOUND = 8
+        const val STATUS_METADATA_NOT_READY = 9
         const val METADATA_TIMEOUT_MS = 90_000L
         const val STREAM_TIMEOUT_MS = 30_000L
     }

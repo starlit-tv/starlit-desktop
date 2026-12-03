@@ -68,6 +68,10 @@ class StarlitEngineBackendTest {
                 val settings = P2pSettingsUiState(enableUpload = false, cacheSize = cacheSize)
                 backend.prepare(settings)
                 assertTrue(backend.isHealthy())
+                val unknownHash = "0".repeat(40)
+                assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> {
+                    backend.getTorrentStats(unknownHash)
+                }.httpStatusCode)
                 val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
                 val hash = backend.addTorrentData(torrent, seed.torrentUrl)
                 val file = backend.getTorrentStats(hash).files.single()
@@ -90,6 +94,16 @@ class StarlitEngineBackendTest {
                 assertEquals(404, readRange(client, url, 0, 8191).statusCode())
                 backend.dropTorrent(hash)
                 assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> { backend.getTorrentStats(hash) }.httpStatusCode)
+                assertEquals(404, readRange(client, nextUrl, 0, 8191).statusCode())
+                val restored = backend.addTorrentData(torrent, seed.torrentUrl)
+                assertEquals(hash, restored)
+                val restoredFile = backend.getTorrentStats(restored).files.single()
+                assertEquals(file, restoredFile)
+                val restoredUrl = backend.getStreamUrl(seed.torrentUrl, restoredFile.id)
+                assertNotEquals(nextUrl, restoredUrl)
+                val restoredResponse = readRange(client, restoredUrl, 0, 8191)
+                assertEquals(206, restoredResponse.statusCode())
+                assertContentEquals(payload.copyOfRange(0, 8192), restoredResponse.body())
             }
         } finally {
             backend.stop()
