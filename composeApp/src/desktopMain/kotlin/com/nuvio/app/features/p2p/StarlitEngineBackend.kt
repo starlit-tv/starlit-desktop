@@ -32,12 +32,12 @@ internal class StarlitEngineBackend(
     private val streams = mutableMapOf<String, NuvioStream>()
 
     override suspend fun prepare(settings: P2pSettingsUiState): Unit = lock.withLock {
-        val config = starlitEngineConfig(settings, configurationDirectory, cacheDirectory)
+        val config = starlitEngineConfig(settings, configurationDirectory, cacheDirectory, streamMode == NuvioStreamMode.DOWNLOAD)
         if (configuration != config || !healthyLocked()) startLocked(config)
     }
 
     override suspend fun restart(settings: P2pSettingsUiState): Unit = lock.withLock {
-        startLocked(starlitEngineConfig(settings, configurationDirectory, cacheDirectory))
+        startLocked(starlitEngineConfig(settings, configurationDirectory, cacheDirectory, streamMode == NuvioStreamMode.DOWNLOAD))
     }
 
     private suspend fun startLocked(config: NuvioEngineConfig) {
@@ -118,6 +118,7 @@ internal class StarlitEngineBackend(
             val prepared = withTimeoutOrNull(STREAM_TIMEOUT_MS) {
                 requireEngine().prepareStream(id, fileIndex = fileIdx - 1, mode = streamMode)
             } ?: throw DesktopTorrentEngineUnavailable("Torrent stream could not be prepared")
+            streams.entries.removeAll { it.value.torrentId == id }
             streams[prepared.url] = prepared
             prepared.url
         }
@@ -172,6 +173,9 @@ internal class StarlitEngineBackend(
                 loadedSize = selected?.verifiedFileBytes ?: 0L,
                 torrentSize = selected?.fileSize ?: files.sumOf { it.length },
                 files = files,
+                verifiedBytes = selected?.verifiedFileBytes ?: 0L,
+                deliveredBytes = selected?.deliveredBytes ?: 0L,
+                protectedBytes = stats.diskCacheProtectedBytes,
             )
         }
     }
@@ -208,7 +212,8 @@ internal class StarlitEngineBackend(
     }
 }
 
-internal fun starlitEngineConfig(settings: P2pSettingsUiState, data: File, cache: File): NuvioEngineConfig {
+internal fun starlitEngineConfig(settings: P2pSettingsUiState, data: File, cache: File, download: Boolean = false): NuvioEngineConfig {
+    val budget = if (download) downloadTorrentResourceBudget(settings) else null
     val disk = settings.cacheSize != P2pCacheSize.NONE
     val profile = when (settings.torrentProfile) {
         P2pTorrentProfile.SOFT -> NuvioTorrentProfile.Soft
@@ -224,9 +229,11 @@ internal fun starlitEngineConfig(settings: P2pSettingsUiState, data: File, cache
         dataDirectory = data.absoluteFile,
         cacheDirectory = cache.absoluteFile,
         memoryCacheCapacityBytes = if (disk) 64L * 1024 * 1024 else 0,
-        diskCacheCapacityBytes = settings.cacheSize.bytes,
+        diskCacheCapacityBytes = if (disk) budget?.cacheBytes ?: settings.cacheSize.bytes else 0L,
         storageMode = if (disk) NuvioStorageMode.Disk else NuvioStorageMode.Memory,
-        memoryStorageCapacityBytes = memory,
+        memoryStorageCapacityBytes = if (!disk) budget?.cacheBytes ?: memory else memory,
+        connectionLimit = budget?.connectionLimit ?: 0,
+        streamInactivityTimeoutMilliseconds = 0,
         torrentProfile = profile,
         uploadMode = if (settings.enableUpload) NuvioUploadMode.Unlimited else NuvioUploadMode.Disabled,
         // DesktopP2pSession and DownloadTorrentEngines own warm-session retirement.

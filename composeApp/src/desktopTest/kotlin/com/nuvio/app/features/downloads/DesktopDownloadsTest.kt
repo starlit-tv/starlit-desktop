@@ -978,7 +978,7 @@ class DesktopDownloadsTest {
             }
             assertContentEquals(media, copied.readBytes())
             assertEquals(3, adds.get(), "One initial add, one missing-metadata recovery and one stream recovery")
-            assertEquals(2, stats.get())
+            assertEquals(3, stats.get())
         } finally { scope.cancel(); root.deleteRecursively() }
     }
 
@@ -1024,7 +1024,7 @@ class DesktopDownloadsTest {
             val download = item(root, url = "").copy(torrentHash = "a".repeat(40))
             val selected = TorrServerFile(3, "Episode.mp4", media.size.toLong())
             val completed = copyDesktopDownload(download, http.url(), io, { _, _ -> },
-                selected.length, selected, onRecoverMissingTorrent = { restores.incrementAndGet(); Unit })
+                selected.length, selected, onRecoverMissingTorrent = { restores.incrementAndGet(); http.url() })
             assertContentEquals(media, completed.readBytes())
             assertEquals(2, calls.get())
             assertEquals(1, restores.get())

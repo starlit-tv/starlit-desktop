@@ -98,6 +98,7 @@ if [[ "$skip_arm" == false ]]; then
   fi
   arm_tasks+=("$task")
 
+  run_cmd python3 -B scripts/prepare-starlit-engine.py --arch arm64 --stage-resources build/starlit-engine/resources
   echo "Building macOS arm64 release DMG..."
   run_cmd ./gradlew "${arm_tasks[@]}" "${common_gradle_args[@]}" "${extra_gradle_args[@]}"
 fi
@@ -132,6 +133,7 @@ EOF
   fi
   intel_tasks+=("$task")
 
+  run_cmd python3 -B scripts/prepare-starlit-engine.py --arch x64 --stage-resources build/starlit-engine/resources
   echo "Building macOS x86_64 release DMG..."
   run_cmd env \
     "JAVA_HOME=$x64_jdk_home" \

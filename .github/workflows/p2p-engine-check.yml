@@ -51,18 +51,19 @@ jobs:
         shell: pwsh
         timeout-minutes: 28
         run: |
-          python -B scripts/prepare-starlit-engine.py --workers 3
+          python -B scripts/prepare-starlit-engine.py --workers 3 --stage-resources build/starlit-engine/resources
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $revision = (Get-Content vendor/starlit-engine/REVISION -Raw).Trim()
           $library = (Resolve-Path "build/starlit-engine/$revision/native/Release/nuvio_engine.dll").Path
           "STARLIT_ENGINE_TEST_LIBRARY=$library" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "NUVIO_TORRSERVER_BINARY=$((Resolve-Path composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe).Path)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test lifecycle, resources and local torrent ranges
         shell: pwsh
         run: >-
           ./gradlew.bat :composeApp:desktopTest
           "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT"
           --tests 'com.nuvio.app.features.p2p.*'
-          --tests '*DesktopDownloadsTest*' --tests '*DownloadTorrentResourcesTest*'
+          --tests '*DesktopDownloadsTest*' --tests '*DownloadTorrentResourcesTest*' --tests '*StarlitCachedFingerprintSourceTest*'
           '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8'
           '-Pkotlin.daemon.jvmargs=-Xmx3072m'
           --max-workers=2 --no-configuration-cache --no-daemon --console=plain

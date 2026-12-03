@@ -1539,7 +1539,7 @@ static void setMpvOptionString(mpv_handle *mpv, const char *name, const char *va
     setMpvOptionString(_mpv, "demuxer-max-bytes", "150MiB");
     setMpvOptionString(_mpv, "cache-secs", "120");
     if ([sourceUrl hasPrefix:@"http://127.0.0.1:"] &&
-        [sourceUrl rangeOfString:@"/stream?"].location != NSNotFound) {
+        ([sourceUrl rangeOfString:@"/stream?"].location != NSNotFound || [sourceUrl rangeOfString:@"/stream/"].location != NSNotFound)) {
         setMpvOptionString(_mpv, "cache", "yes");
         setMpvOptionString(_mpv, "cache-pause", "yes");
         setMpvOptionString(_mpv, "cache-pause-initial", "yes");

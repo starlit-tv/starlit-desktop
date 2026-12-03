@@ -2476,7 +2476,7 @@ private:
             // changing both limits at once could regress playback on shaky links.
             setMpvOptionStringLocked("cache-secs", "36000");
             if (sourceUrl.rfind("http://127.0.0.1:", 0) == 0 &&
-                sourceUrl.find("/stream?") != std::string::npos) {
+                (sourceUrl.find("/stream?") != std::string::npos || sourceUrl.find("/stream/") != std::string::npos)) {
                 // TorrServer's HTTP source can pause for new torrent pieces. Wait for a
                 // real demuxer cushion before playback and after an underrun, rather
                 // than repeatedly resuming after mpv's default one second.

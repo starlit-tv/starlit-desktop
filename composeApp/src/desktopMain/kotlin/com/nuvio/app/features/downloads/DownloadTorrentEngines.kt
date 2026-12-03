@@ -24,6 +24,7 @@ internal class DownloadTorrentEngines(
     private val onPreparing: (hash: String) -> Unit = {},
     private val onPrepared: (hash: String, backend: DesktopTorrentBackend) -> Unit = { _, _ -> },
     maxEngines: Int = MAX_DOWNLOAD_TORRENT_ENGINES,
+    private val serializeReaders: Boolean = false,
 ) {
     init {
         require(idleMs >= 0)
@@ -33,6 +34,7 @@ internal class DownloadTorrentEngines(
     private class Engine {
         /** Serialises preparation, use-vs-retirement and shutdown of this backend. */
         val setup = Mutex()
+        val reader = Mutex()
         @Volatile var backend: DesktopTorrentBackend? = null
         var users = 0
         var running = false
@@ -106,7 +108,7 @@ internal class DownloadTorrentEngines(
                     throw failure
                 }
             }
-            return block(backend)
+            return if (serializeReaders) engine.reader.withLock { block(backend) } else block(backend)
         } finally {
             withContext(NonCancellable) { release(key, engine) }
         }

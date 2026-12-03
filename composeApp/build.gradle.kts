@@ -22,6 +22,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
 import java.util.UUID
+import java.util.zip.ZipFile
+import java.security.MessageDigest
 import javax.inject.Inject
 
 abstract class GenerateRuntimeConfigsTask : DefaultTask() {
@@ -379,59 +381,6 @@ abstract class NotarizeMacosDmgWithKeychainTask @Inject constructor(
     }
 }
 
-abstract class PrepareMacosTorrServerResourcesTask @Inject constructor(
-    private val execOperations: ExecOperations,
-) : DefaultTask() {
-    @get:InputDirectory
-    abstract val sourceDir: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @get:Input
-    abstract val signingIdentity: Property<String>
-
-    @TaskAction
-    fun prepare() {
-        val sourceRoot = sourceDir.get().asFile
-        val outputRoot = outputDir.get().asFile
-        val resourceRoot = outputRoot.resolve("torrserver")
-
-        outputRoot.deleteRecursively()
-        resourceRoot.mkdirs()
-
-        sourceRoot.walkTopDown()
-            .filter(File::isFile)
-            .forEach { sourceFile ->
-                val relativePath = sourceFile.relativeTo(sourceRoot)
-                val outputFile = resourceRoot.resolve(relativePath.path)
-                outputFile.parentFile.mkdirs()
-                sourceFile.copyTo(outputFile, overwrite = true)
-                outputFile.setExecutable(sourceFile.canExecute())
-            }
-
-        val identity = signingIdentity.get().trim()
-        if (identity.isNotEmpty()) {
-            resourceRoot.walkTopDown()
-                .filter(File::isFile)
-                .forEach { binary ->
-                    execOperations.exec {
-                        commandLine(
-                            "codesign",
-                            "--force",
-                            "--options",
-                            "runtime",
-                            "--timestamp",
-                            "--sign",
-                            identity,
-                            binary.absolutePath,
-                        )
-                    }
-                }
-        }
-    }
-}
-
 fun shellQuote(value: String): String = "'${value.replace("'", "'\"'\"'")}'"
 
 fun cmdQuote(value: String): String = "\"${value.replace("\"", "\"\"")}\""
@@ -639,12 +588,6 @@ if (fingerprintQualificationArchive != null) {
     tasks.matching { it.name == "prepareAppResources" }.configureEach {
         dependsOn(prepareWindowsFingerprintRuntime)
     }
-}
-val prepareMacosTorrServerResources = tasks.register<PrepareMacosTorrServerResourcesTask>("prepareMacosTorrServerResources") {
-    enabled = isMacHost
-    sourceDir.set(layout.projectDirectory.dir("src/desktopMain/torrserver"))
-    outputDir.set(layout.buildDirectory.dir("generated/signed-macos-torrserver-resources"))
-    signingIdentity.set(macosSigningIdentity.orEmpty())
 }
 val macosPlayerBridgeSource = layout.projectDirectory.file("src/desktopMain/native/macos/player_bridge.mm")
 val macosLibmpvHeaders = layout.projectDirectory.dir("src/desktopMain/native/macos/include")
@@ -1206,13 +1149,6 @@ tasks.withType<Jar>().configureEach {
         from(linuxPlayerBridgeOutput) {
             into("native/linux")
         }
-        // TorrServer ships as a classpath resource so P2P streaming works from
-        // any working directory and in packaged builds (macOS does the same via
-        // prepareMacosTorrServerResources; Linux needs no signing pass).
-        from(layout.projectDirectory.dir("src/desktopMain/torrserver")) {
-            include("linux-amd64/**")
-            into("torrserver")
-        }
     }
 }
 
@@ -1222,13 +1158,69 @@ tasks.matching { it.name == "prepareAppResources" }.configureEach {
     }
 }
 
+// The pinned native library is built once outside Gradle and reused by packages.
+val starlitEngineResources = rootProject.file(
+    providers.environmentVariable("STARLIT_ENGINE_RESOURCES_DIR").orNull ?: "build/starlit-engine/resources"
+)
+val starlitEngineArch = if (System.getProperty("os.arch").lowercase() in setOf("aarch64", "arm64")) "arm64" else "x64"
+val starlitEnginePlatform = when {
+    isWindowsHost -> "windows-x64"
+    isLinuxHost -> "linux-x64"
+    isMacHost -> "macos-$starlitEngineArch"
+    else -> "unsupported"
+}
+val starlitEngineFilename = when {
+    isWindowsHost -> "nuvio_engine.dll"
+    isMacHost -> "libnuvio_engine.dylib"
+    else -> "libnuvio_engine.so"
+}
+val starlitEngineRevision = rootProject.file("vendor/starlit-engine/REVISION")
+val requiresStarlitEngine = requestedGradleTasks.any {
+    it.startsWith("package") || it.contains("distributable") || it.startsWith("notarize") ||
+        it == "run" || it == "desktoprun"
+}
+
 tasks.withType<ProcessResources>().matching { it.name == "desktopProcessResources" }.configureEach {
-    if (!isWindowsHost) {
-        exclude("torrserver/windows-amd64/**")
+    exclude("torrserver/**")
+    from(starlitEngineResources) { include("starlit-engine/$starlitEnginePlatform/**") }
+    from(starlitEngineRevision) { into("starlit-engine"); rename { "PINNED_REVISION" } }
+}
+
+tasks.withType<Jar>().matching { it.name == "desktopJar" }.configureEach {
+    doLast {
+        val relative = "starlit-engine/$starlitEnginePlatform/"
+        ZipFile(archiveFile.get().asFile).use { jar ->
+            check(jar.entries().asSequence().none { it.name.startsWith("torrserver/") }) {
+                "Legacy torrent engine was included in the application JAR"
+            }
+            val binary = jar.getEntry(relative + starlitEngineFilename)
+            if (requiresStarlitEngine || binary != null) {
+                check(binary != null && binary.size > 0) { "Build the pinned Starlit Engine before packaging" }
+                fun read(name: String): String = jar.getInputStream(checkNotNull(jar.getEntry(name))).bufferedReader().use { it.readText().trim() }
+                check(read(relative + "REVISION") == read("starlit-engine/PINNED_REVISION"))
+                val digest = MessageDigest.getInstance("SHA-256")
+                jar.getInputStream(binary).use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
+                check(digest.digest().joinToString("") { "%02x".format(it) } == read(relative + "SHA256"))
+                check(jar.getEntry(relative + "licenses/STARLIT-ENGINE-LICENSE.txt") != null)
+            }
+        }
     }
-    if (isMacHost) {
-        dependsOn(prepareMacosTorrServerResources)
-        from(prepareMacosTorrServerResources.map { it.outputDir })
+}
+// Also guard an up-to-date JAR when a package/run is requested.
+tasks.matching { it.name == "prepareAppResources" || it.name == "run" || it.name == "desktopRun" }.configureEach {
+    doFirst {
+        val root = starlitEngineResources.resolve("starlit-engine/$starlitEnginePlatform")
+        check(root.resolve(starlitEngineFilename).isFile && root.resolve("REVISION").isFile &&
+            root.resolve("REVISION").readText().trim() == starlitEngineRevision.readText().trim()) {
+            "Build the pinned Starlit Engine using scripts/prepare-starlit-engine.py before packaging or running"
+        }
     }
 }
 

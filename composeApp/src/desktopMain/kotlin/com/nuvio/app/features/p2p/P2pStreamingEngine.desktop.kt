@@ -2,11 +2,7 @@ package com.nuvio.app.features.p2p
 
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.i18n.localizedP2pUnknownTorrentError
-import com.nuvio.app.core.storage.DesktopStorage
 import com.nuvio.app.features.debrid.buildEpisodePattern
-import java.nio.file.Files
-import java.nio.file.Path
-import java.util.Comparator
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,8 +33,9 @@ private val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "webm", "ts", "m4v", "
 actual object P2pStreamingEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var settingsWatcher: Job? = null
+    private val playback = StarlitPlaybackCache()
     private val engine = DesktopP2pSession(
-        backend = TorrServerBackend(),
+        backend = playback.backend,
         scope = scope,
         settings = {
             P2pSettingsRepository.ensureLoaded()
@@ -52,7 +49,7 @@ actual object P2pStreamingEngine {
         Runtime.getRuntime().addShutdownHook(Thread {
             settingsWatcher?.cancel()
             runCatching { runBlocking { engine.shutdown().join() } }
-        }.apply { name = "nuvio-torrserver-shutdown" })
+        }.apply { name = "starlit-engine-shutdown" })
     }
 
     actual suspend fun startStream(request: P2pStreamRequest): String =
@@ -73,15 +70,7 @@ actual object P2pStreamingEngine {
 
     actual suspend fun clearCache(): P2pCacheClearResult = engine.whileInactive {
         withContext(Dispatchers.IO) {
-            val directory = DesktopStorage.cacheDir.resolve("torrents")
-            var reclaimed = 0L
-            if (Files.isDirectory(directory)) Files.walk(directory).use { paths ->
-                paths.sorted(Comparator.reverseOrder<Path>()).filter { it != directory }.forEach { path ->
-                    if (Files.isRegularFile(path)) reclaimed += Files.size(path)
-                    Files.deleteIfExists(path)
-                }
-            }
-            P2pCacheClearResult(reclaimedBytes = reclaimed, remainingBytes = 0L, protectedBytes = 0L)
+            P2pCacheClearResult(reclaimedBytes = playback.clear(), remainingBytes = 0L, protectedBytes = 0L)
         }
     }
 }
@@ -107,6 +96,7 @@ internal class DesktopP2pSession(
     private var warmRetentionJob: Job? = null
     private var warmRetentionGeneration = 0L
     private var activeHash: String? = null
+    private var activeUrl: String? = null
     private var preparedSignals: DesktopP2pRecoverySignals? = null
     @Volatile private var closing = false
 
@@ -133,6 +123,7 @@ internal class DesktopP2pSession(
                 try {
                     cancelWarmRetention()
                     // Preserve piece cache and peer connections on a same-hash episode switch.
+                    closeActiveStream()
                     if (!activeHash.equals(request.infoHash, ignoreCase = true)) releaseTorrent()
                     val session = connectWithRetry(request, currentIntent)
                     startMonitoring(session, currentIntent)
@@ -177,7 +168,9 @@ internal class DesktopP2pSession(
                     if (closeEngine || closing || !settings().p2pEnabled) {
                         stopBackend()
                     } else if (activeHash != null) {
-                        retainTorrentBriefly()
+                        try { closeActiveStream(); retainTorrentBriefly() }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { stopBackend(); log.w(e) { "Could not close the torrent route" } }
                     }
                 }
             }
@@ -207,6 +200,12 @@ internal class DesktopP2pSession(
         val signals: DesktopP2pRecoverySignals,
     )
 
+    private suspend fun closeActiveStream() {
+        val url = activeUrl ?: return
+        backend.closeStream(url)
+        activeUrl = null
+    }
+
     private suspend fun releaseTorrent() {
         val hash = activeHash ?: return
         activeHash = null
@@ -217,6 +216,7 @@ internal class DesktopP2pSession(
     private suspend fun stopBackend() {
         backend.stop()
         activeHash = null
+        activeUrl = null
         preparedSignals = null
     }
 
@@ -263,6 +263,7 @@ internal class DesktopP2pSession(
                 if (recovering || attempt > 0 || stale) {
                     backend.restart(settings())
                     activeHash = null
+                    activeUrl = null
                 } else backend.prepare(settings())
                 val signals = DesktopP2pRecoverySignals(environment())
                 preparedSignals = signals
@@ -276,13 +277,15 @@ internal class DesktopP2pSession(
                 val index = resolveFileIndex(hash, request, currentIntent, signals)
                 ensureCurrent(currentIntent)
                 val url = backend.getStreamUrl(magnet, index)
-                publish(currentIntent, P2pStreamingState.Streaming(url, 0L, 0L, 0, 0, 0f, 0f, request = request))
+                activeUrl = url
+                publish(currentIntent, P2pStreamingState.Streaming(url, 0L, 0L, 0, 0, 0f, 0f, request = request, selectedFileIndex = index - 1))
                 return Session(request, hash, url, signals)
             } catch (e: DesktopTorrentEngineUnavailable) {
                 if (attempt == 1) throw e
                 log.w(e) { "Rebuilding the unresponsive torrent engine" }
                 backend.stop()
                 activeHash = null
+                activeUrl = null
                 delay(1_000L)
             }
         }
@@ -428,15 +431,14 @@ internal class DesktopP2pSession(
             bufferProgress = 0f,
             totalProgress = stats.loadedSize.fractionOf(stats.torrentSize),
             downloadedBytes = stats.loadedSize,
-            // The API does not expose selected-file verified/delivered byte counters.
-            verifiedBytes = 0L,
-            deliveredBytes = 0L,
+            verifiedBytes = stats.verifiedBytes,
+            deliveredBytes = stats.deliveredBytes,
         )
         // loaded_size counts all completed torrent pieces, which can vastly exceed the
         // cache occupancy. TorrServer exposes cache Filled but not a protected subset.
         _cacheState.value = P2pCacheUiState(
             usedBytes = stats.preloadedBytes.coerceAtLeast(0L),
-            protectedBytes = 0L,
+            protectedBytes = stats.protectedBytes.coerceAtLeast(0L),
             hasMeasurement = true,
         )
     }
