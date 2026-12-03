@@ -1,6 +1,7 @@
 package com.nuvio.app.features.downloads
 
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.core.i18n.localizedP2pUnknownTorrentError
 import com.nuvio.engine.NuvioStreamMode
 import com.nuvio.app.features.p2p.*
 import com.nuvio.app.features.streams.StreamItem
@@ -727,7 +728,7 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
         // Adding a torrent the engine already has returns the existing one and its peers.
         val added = try { backend.addTorrent(magnet) } catch (e: DesktopTorrentEngineUnavailable) {
             if (hash.length == 64) throw DesktopTorrentEngineUnavailable(
-                "This Torrent v2 source could not be added by the installed engine. Try a v1 source or update Starlit.",
+                localizedP2pUnknownTorrentError(),
                 e, e.httpStatusCode)
             throw e
         }
@@ -741,7 +742,9 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
         val restoreStream = suspend {
             val restored = backend.addTorrent(magnet)
             val verifiedFiles = awaitDownloadTorrentMetadata(backend, restored, item = item, restoreMissingTorrent = restore)
-            check(verifiedFiles.any { it == chosen }) { "Torrent file identity changed during recovery" }
+            if (verifiedFiles.none { it == chosen }) {
+                throw DownloadTorrentFileSelectionException(localizedP2pUnknownTorrentError())
+            }
             backend.closeStream(url)
             backend.getStreamUrl(magnet, chosen.id).also { url = it }
         }

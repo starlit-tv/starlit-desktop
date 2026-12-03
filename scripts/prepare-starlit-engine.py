@@ -64,7 +64,8 @@ def verify_snapshot(source):
 def build_native(source, build, workers, arch):
     args = ["cmake", "-S", source, "-B", build,
             "-DNUVIO_ENGINE_BUILD_SHARED=ON", "-DNUVIO_ENGINE_ENABLE_LIBTORRENT=ON",
-            "-DNUVIO_ENGINE_BUILD_TESTS=ON", "-DOPENSSL_USE_STATIC_LIBS=TRUE"]
+            "-DNUVIO_ENGINE_BUILD_TESTS=ON", "-DOPENSSL_USE_STATIC_LIBS=TRUE",
+            "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"]
     windows = sys.platform == "win32"
     if windows:
         openssl = Path(os.environ.get("OPENSSL_ROOT_DIR", str(Path(os.environ["ProgramFiles"]) / "OpenSSL")))
@@ -113,7 +114,8 @@ def openssl_notice(arch):
         default = (Path(os.environ["ProgramFiles"]) / "OpenSSL" if sys.platform == "win32"
                    else Path("/opt/homebrew/opt/openssl@3" if arch == "arm64" else "/usr/local/opt/openssl@3"))
         root = Path(os.environ.get("OPENSSL_ROOT_DIR", str(default)))
-        candidates = [root / name for name in ("LICENSE.txt", "LICENSE", "LICENSE.md", "license.txt", "share/doc/openssl/LICENSE.txt")]
+        candidates = [root / name for name in ("LICENSE.txt", "LICENSE", "LICENSE.md", "license.txt",
+                      "share/doc/openssl/LICENSE.txt", "share/doc/openssl@3/LICENSE.txt")]
     return next((p for p in candidates if p.is_file()), None)
 
 

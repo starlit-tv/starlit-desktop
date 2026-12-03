@@ -10,7 +10,7 @@ The engine source revision in `vendor/starlit-engine/REVISION` pins both the JVM
 python -B scripts/prepare-starlit-engine.py --stage-resources build/starlit-engine/resources
 ```
 
-Windows uses Visual Studio 2022 x64. Linux uses Ninja and the system OpenSSL development package. macOS uses Ninja, Xcode and architecture-matched OpenSSL 3; `scripts/build-macos-release-dmgs.sh` stages each architecture before packaging. The resource checksum is computed after macOS signing. Set `OPENSSL_ROOT_DIR` for a non-default SDK path. The app JAR rejects legacy runtime entries and verifies the bundled native revision and SHA-256. The runtime verifies both before loading the library. Source and third-party notices accompany each platform binary. CI builds the Linux native library once for all four package formats.
+Windows uses Visual Studio 2022 x64. Linux uses Ninja and the system OpenSSL development package. macOS uses Ninja, Xcode and architecture-matched OpenSSL 3; `scripts/build-macos-release-dmgs.sh` stages each architecture before packaging. The resource checksum is computed after macOS signing. Set `OPENSSL_ROOT_DIR` for a non-default SDK path. The app JAR rejects legacy runtime entries and verifies the bundled native revision and SHA-256. The runtime verifies both before loading the library. Source and third-party notices accompany each platform binary. CI builds the Linux native library once for all four package formats. It inspects the installed Windows app, extracted Linux packages (and the Flatpak app image), and mounted macOS DMGs for the pinned native library. macOS CI covers both Intel and Apple Silicon without production signing credentials.
 
 ## Playback and downloads
 

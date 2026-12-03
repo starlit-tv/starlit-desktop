@@ -26,6 +26,60 @@ import java.util.zip.ZipFile
 import java.security.MessageDigest
 import javax.inject.Inject
 
+// A typed verification task is configuration-cache safe. Do not capture the build
+// script from a Jar.doLast closure: Gradle cannot serialize that script instance.
+abstract class VerifyStarlitEngineJarTask : DefaultTask() {
+    @get:InputFile
+    abstract val archive: RegularFileProperty
+
+    @get:InputFile
+    abstract val pinnedRevision: RegularFileProperty
+
+    @get:Input
+    abstract val platform: Property<String>
+
+    @get:Input
+    abstract val libraryName: Property<String>
+
+    @get:Input
+    abstract val requireLibrary: Property<Boolean>
+
+    @TaskAction
+    fun verify() {
+        val relative = "starlit-engine/${platform.get()}/"
+        ZipFile(archive.get().asFile).use { jar ->
+            check(jar.entries().asSequence().none { it.name.startsWith("torrserver/") }) {
+                "Legacy torrent engine was included in the application JAR"
+            }
+            val binary = jar.getEntry(relative + libraryName.get())
+            if (binary == null && !requireLibrary.get()) return
+            check(binary != null && binary.size > 0) { "Build the pinned Starlit Engine before packaging" }
+            fun read(name: String): String = jar.getInputStream(checkNotNull(jar.getEntry(name)))
+                .bufferedReader().use { it.readText().trim() }
+            val revision = pinnedRevision.get().asFile.readText().trim()
+            check(read(relative + "REVISION") == revision && read("starlit-engine/PINNED_REVISION") == revision) {
+                "Bundled torrent engine revision mismatch"
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            jar.getInputStream(binary).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            check(digest.digest().joinToString("") { "%02x".format(it) } == read(relative + "SHA256")) {
+                "Bundled torrent engine checksum mismatch"
+            }
+            for (notice in listOf("STARLIT-ENGINE-LICENSE.txt", "THIRD_PARTY_NOTICES.md", "LIBTORRENT-LICENSE.txt",
+                "LIBTORRENT-COPYING.txt", "TRY_SIGNAL-LICENSE.txt", "BOOST-LICENSE-1.0.txt", "OPENSSL-NOTICE.txt")) {
+                check((jar.getEntry(relative + "licenses/" + notice)?.size ?: 0) > 0) { "Missing engine notice: $notice" }
+            }
+        }
+    }
+}
+
 abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -1175,54 +1229,12 @@ val starlitEngineFilename = when {
     else -> "libnuvio_engine.so"
 }
 val starlitEngineRevision = rootProject.file("vendor/starlit-engine/REVISION")
-val requiresStarlitEngine = requestedGradleTasks.any {
-    it.startsWith("package") || it.contains("distributable") || it.startsWith("notarize") ||
-        it == "run" || it == "desktoprun"
-}
-
 tasks.withType<ProcessResources>().matching { it.name == "desktopProcessResources" }.configureEach {
     exclude("torrserver/**")
     from(starlitEngineResources) { include("starlit-engine/$starlitEnginePlatform/**") }
     from(starlitEngineRevision) { into("starlit-engine"); rename { "PINNED_REVISION" } }
 }
 
-tasks.withType<Jar>().matching { it.name == "desktopJar" }.configureEach {
-    doLast {
-        val relative = "starlit-engine/$starlitEnginePlatform/"
-        ZipFile(archiveFile.get().asFile).use { jar ->
-            check(jar.entries().asSequence().none { it.name.startsWith("torrserver/") }) {
-                "Legacy torrent engine was included in the application JAR"
-            }
-            val binary = jar.getEntry(relative + starlitEngineFilename)
-            if (requiresStarlitEngine || binary != null) {
-                check(binary != null && binary.size > 0) { "Build the pinned Starlit Engine before packaging" }
-                fun read(name: String): String = jar.getInputStream(checkNotNull(jar.getEntry(name))).bufferedReader().use { it.readText().trim() }
-                check(read(relative + "REVISION") == read("starlit-engine/PINNED_REVISION"))
-                val digest = MessageDigest.getInstance("SHA-256")
-                jar.getInputStream(binary).use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
-                    }
-                }
-                check(digest.digest().joinToString("") { "%02x".format(it) } == read(relative + "SHA256"))
-                check(jar.getEntry(relative + "licenses/STARLIT-ENGINE-LICENSE.txt") != null)
-            }
-        }
-    }
-}
-// Also guard an up-to-date JAR when a package/run is requested.
-tasks.matching { it.name == "prepareAppResources" || it.name == "run" || it.name == "desktopRun" }.configureEach {
-    doFirst {
-        val root = starlitEngineResources.resolve("starlit-engine/$starlitEnginePlatform")
-        check(root.resolve(starlitEngineFilename).isFile && root.resolve("REVISION").isFile &&
-            root.resolve("REVISION").readText().trim() == starlitEngineRevision.readText().trim()) {
-            "Build the pinned Starlit Engine using scripts/prepare-starlit-engine.py before packaging or running"
-        }
-    }
-}
 
 if (isWindowsHost) {
     val desktopNativePlayerTasks = setOf(
@@ -1350,6 +1362,28 @@ kotlin {
         }
     }
 }
+
+// Resolve the actual JVM JAR after the multiplatform target is declared. The
+// optional test verifier runs even for an up-to-date JAR, while package/run
+// tasks must pass a required verifier before consuming the artifact.
+val starlitDesktopJar = tasks.named<Jar>("desktopJar")
+fun registerEngineJarVerification(name: String, required: Boolean) =
+    tasks.register<VerifyStarlitEngineJarTask>(name) {
+        archive.set(starlitDesktopJar.flatMap { it.archiveFile })
+        pinnedRevision.set(starlitEngineRevision)
+        platform.set(starlitEnginePlatform)
+        libraryName.set(starlitEngineFilename)
+        requireLibrary.set(required)
+    }
+val verifyOptionalStarlitEngineJar = registerEngineJarVerification("verifyOptionalStarlitEngineJar", false)
+val verifyStarlitEngineJar = registerEngineJarVerification("verifyStarlitEngineJar", true)
+starlitDesktopJar.configure { finalizedBy(verifyOptionalStarlitEngineJar) }
+tasks.withType<AbstractJPackageTask>().configureEach { dependsOn(verifyStarlitEngineJar) }
+tasks.matching {
+    it.name in setOf("run", "runRelease", "desktopRun", "desktopRunHot", "hotRunDesktop", "hotRunDesktopAsync",
+        "hotDevDesktop", "hotDevDesktopAsync", "runDistributable", "runReleaseDistributable",
+        "createDistributable", "createReleaseDistributable", "packageUberJarForCurrentOS", "packageReleaseUberJarForCurrentOS")
+}.configureEach { dependsOn(verifyStarlitEngineJar) }
 
 // Keep the installed changelog in sync with the release workflow's single source of notes.
 val bundleReleaseNotes = tasks.register<Sync>("bundleReleaseNotes") {

@@ -53,6 +53,10 @@ case "$format" in
     copy_single_package composeApp/build/compose/binaries/main-release/deb deb "$package"
     bash scripts/linux/verify-linux-deb.sh "$package"
     [[ "$(dpkg-deb -f "$package" Package)" == "starlit" ]]
+    verify_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/starlit-deb-check.XXXXXX")"
+    trap 'rm -rf -- "$verify_dir"' EXIT
+    dpkg-deb -x "$package" "$verify_dir"
+    python3 -B scripts/verify-installed-starlit-engine.py "$verify_dir" linux-x64
     ;;
   rpm)
     ./gradlew :composeApp:packageReleaseRpm "${gradle_args[@]}"
@@ -60,6 +64,11 @@ case "$format" in
     copy_single_package composeApp/build/compose/binaries/main-release/rpm rpm "$package"
     bash scripts/linux/verify-linux-rpm.sh "$package"
     [[ "$(rpm -qp --qf '%{NAME}' "$package")" == "starlit" ]]
+    verify_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/starlit-rpm-check.XXXXXX")"
+    trap 'rm -rf -- "$verify_dir"' EXIT
+    package_path="$PWD/$package"
+    (cd "$verify_dir" && rpm2cpio "$package_path" | cpio -id --quiet)
+    python3 -B scripts/verify-installed-starlit-engine.py "$verify_dir" linux-x64
     ;;
   appimage)
     tool="$RUNNER_TEMP/appimagetool-x86_64.AppImage"
@@ -80,6 +89,11 @@ case "$format" in
     cp -- "composeApp/build/compose/release-appimages/$name.AppImage" "$package"
     test -s "$package"
     chmod +x "$package"
+    verify_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/starlit-appimage-check.XXXXXX")"
+    trap 'rm -rf -- "$verify_dir"' EXIT
+    package_path="$PWD/$package"
+    (cd "$verify_dir" && "$package_path" --appimage-extract >/dev/null)
+    python3 -B scripts/verify-installed-starlit-engine.py "$verify_dir/squashfs-root" linux-x64
     # Generate metadata at the release asset path with an explicit
     # same-directory URL. appimagetool may generate its own zsync metadata
     # in a tool-dependent location, so do not assume its output directory.
@@ -97,6 +111,7 @@ case "$format" in
       echo "Cannot find the Starlit Linux launcher in $app_root" >&2
       exit 1
     fi
+    python3 -B scripts/verify-installed-starlit-engine.py "$app_root" linux-x64
     sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     sudo flatpak install --system --noninteractive --assumeyes flathub org.gnome.Platform//50 org.gnome.Sdk//50
     work="$RUNNER_TEMP/starlit-flatpak-source"
