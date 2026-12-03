@@ -95,21 +95,31 @@ class StarlitEngineBackendTest {
                 backend.dropTorrent(hash)
                 assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> { backend.getTorrentStats(hash) }.httpStatusCode)
                 assertEquals(404, readRange(client, nextUrl, 0, 8191).statusCode())
-                val restored = backend.addTorrentData(torrent, seed.torrentUrl)
-                assertEquals(hash, restored)
-                val restoredFile = backend.getTorrentStats(restored).files.single()
-                assertEquals(file, restoredFile)
-                val restoredUrl = backend.getStreamUrl(seed.torrentUrl, restoredFile.id)
-                assertNotEquals(nextUrl, restoredUrl)
-                val restoredResponse = readRange(client, restoredUrl, 0, 8191)
-                assertEquals(206, restoredResponse.statusCode())
-                assertContentEquals(payload.copyOfRange(0, 8192), restoredResponse.body())
+                verifyRestoredTorrent(backend, client, payload, hash, file, nextUrl)
             }
         } finally {
             backend.stop()
             root.deleteRecursively()
         }
         assertFalse(backend.isHealthy())
+    }
+
+    private suspend fun verifyRestoredTorrent(backend: StarlitEngineBackend, client: HttpClient,
+        payload: ByteArray, hash: String, file: TorrServerFile, previousUrl: String) {
+        // LocalTorrentSeed opens one peer connection. Supply a fresh tracker and
+        // peer for the same infohash after removal, rather than reusing a dead connection.
+        LocalTorrentSeed(payload).use { seed ->
+            val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
+            val restored = backend.addTorrentData(torrent, seed.torrentUrl)
+            assertEquals(hash, restored)
+            val restoredFile = backend.getTorrentStats(restored).files.single()
+            assertEquals(file, restoredFile)
+            val url = backend.getStreamUrl(seed.torrentUrl, restoredFile.id)
+            assertNotEquals(previousUrl, url)
+            val response = readRange(client, url, 0, 8191)
+            assertEquals(206, response.statusCode())
+            assertContentEquals(payload.copyOfRange(0, 8192), response.body())
+        }
     }
 
     private fun readRange(client: HttpClient, url: String, start: Int, end: Int): HttpResponse<ByteArray> =
