@@ -7,6 +7,8 @@ on:
       - 'composeApp/src/**/features/downloads/**'
       - 'composeApp/src/desktopMain/resources/torrserver/**'
       - 'composeApp/build.gradle.kts'
+      - 'vendor/starlit-engine/**'
+      - 'scripts/prepare-starlit-engine.py'
       - '.github/workflows/p2p-engine-check.yml'
   workflow_dispatch:
 
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   windows-p2p:
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - name: Fetch checksum-verified bundled torrent engine
@@ -45,6 +47,15 @@ jobs:
           nuget install Microsoft.Web.WebView2 -Version 1.0.4078.44 -OutputDirectory "$env:RUNNER_TEMP/nuget" -DirectDownload -NonInteractive -NoCache
           if ($LASTEXITCODE -ne 0) { throw 'WebView2 SDK installation failed.' }
           "WEBVIEW2_ROOT=$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.1.0.4078.44" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build and verify pinned Starlit Engine
+        shell: pwsh
+        timeout-minutes: 28
+        run: |
+          python -B scripts/prepare-starlit-engine.py --workers 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $revision = (Get-Content vendor/starlit-engine/REVISION -Raw).Trim()
+          $library = (Resolve-Path "build/starlit-engine/$revision/native/Release/nuvio_engine.dll").Path
+          "STARLIT_ENGINE_TEST_LIBRARY=$library" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test lifecycle, resources and local torrent ranges
         shell: pwsh
         run: >-

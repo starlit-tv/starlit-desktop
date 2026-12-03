@@ -51,7 +51,7 @@ class DownloadTorrentResourcesTest {
         override suspend fun isHealthy() = running
         override suspend fun addTorrent(magnetLink: String) = "fixture"
         override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 0, emptyList())
-        override fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/fixture"
+        override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/fixture"
     }
 
     @Test fun sameHashSharesLivePeersAndExpiredEnginesAreActuallyEvicted() = runBlocking {
@@ -172,7 +172,7 @@ class DownloadTorrentResourcesTest {
                 override suspend fun isHealthy() = running
                 override suspend fun addTorrent(magnetLink: String) = "fixture"
                 override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 0, emptyList())
-                override fun getStreamUrl(magnetLink: String, fileIdx: Int) = ""
+                override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = ""
             }
         }, scope = scope, idleMs = 10, maxEngines = 1, onRetired = { retired.incrementAndGet() })
         val settings = P2pSettingsUiState()

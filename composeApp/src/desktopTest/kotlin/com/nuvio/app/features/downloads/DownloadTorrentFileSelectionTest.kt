@@ -143,7 +143,7 @@ class DownloadTorrentFileSelectionTest {
             override suspend fun stop() {}
             override suspend fun addTorrent(magnetLink: String) = "fixture"
             override suspend fun isHealthy() = true
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/"
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/"
             override suspend fun getTorrentStats(hash: String): TorrServerStats {
                 val files = when (polls++) {
                     0 -> listOf(TorrServerFile(1, "", 0))
