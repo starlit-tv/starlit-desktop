@@ -1952,6 +1952,7 @@
     <string name="p2p_consent_enable">Activer le P2P</string>
     <string name="p2p_consent_cancel">Annuler</string>
     <string name="p2p_error_unknown">Erreur torrent inconnue</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 est indisponible. Essayez une autre source.</string>
     <string name="settings_p2p_title">Streaming P2P</string>
     <string name="settings_playback_section_p2p">STREAMING P2P</string>
     <string name="settings_p2p_subtitle">Autoriser les flux pair-à-pair (torrent)</string>

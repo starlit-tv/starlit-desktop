@@ -1887,6 +1887,7 @@
     <string name="notifications_test_send_failed">שליחת הודעת בדיקה נכשלה.</string>
     <string name="notifications_test_sent_for">הודעת בדיקה נשלחה עבור %1$s.</string>
     <string name="p2p_error_unknown">שגיאת טורנט לא ידועה</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 אינו זמין. יש לנסות מקור אחר.</string>
     <string name="person_age">(גיל %1$d)</string>
     <string name="person_detail_born">נולד</string>
     <string name="person_detail_place_of_birth">מקום לידה</string>

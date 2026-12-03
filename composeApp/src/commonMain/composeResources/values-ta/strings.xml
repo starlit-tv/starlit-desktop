@@ -2649,6 +2649,7 @@
     <string name="p2p_consent_enable">இயக்கு P2P</string>
     <string name="p2p_consent_cancel">ரத்துசெய்</string>
     <string name="p2p_error_unknown">தெரியாத டொரண்ட் பிழை</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 கிடைக்கவில்லை. வேறொரு மூலத்தை முயற்சிக்கவும்.</string>
     <string name="settings_p2p_title">P2P ஸ்ட்ரீமிங்</string>
     <string name="settings_playback_section_p2p">P2P ஸ்ட்ரீமிங்</string>
     <string name="settings_p2p_subtitle">பியர்-டு-பியர் (டோரண்ட்) ஸ்ட்ரீம்களை அனுமதிக்கவும்</string>

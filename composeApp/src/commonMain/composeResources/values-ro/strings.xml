@@ -1915,6 +1915,7 @@
     <string name="p2p_consent_enable">Activează P2P</string>
     <string name="p2p_consent_cancel">Anulează</string>
     <string name="p2p_error_unknown">Eroare torrent necunoscută</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 nu este disponibil. Încearcă altă sursă.</string>
     <string name="settings_p2p_title">Streaming P2P</string>
     <string name="settings_playback_section_p2p">STREAMING P2P</string>
     <string name="settings_p2p_subtitle">Permite fluxurile de tip peer-to-peer (torrent)</string>

@@ -2250,6 +2250,7 @@ Utilizas esta función bajo tu propia responsabilidad. P2P se puede desactivar e
     <string name="p2p_consent_enable">Habilitar P2P</string>
     <string name="p2p_consent_cancel">Cancelar</string>
     <string name="p2p_error_unknown">Error de torrent desconocido</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 no está disponible. Prueba otra fuente.</string>
     <string name="settings_p2p_title">Transmisión P2P</string>
     <string name="settings_playback_section_p2p">TRANSMISIÓN P2P</string>
     <string name="settings_p2p_subtitle">Permitir transmisiones de igual a igual (torrent)</string>

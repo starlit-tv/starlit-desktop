@@ -2670,6 +2670,7 @@
     <string name="p2p_consent_enable">เปิดใช้งาน P2P</string>
     <string name="p2p_consent_cancel">ยกเลิก</string>
     <string name="p2p_error_unknown">ข้อผิดพลาดฝนตกหนักที่ไม่รู้จัก</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 ไม่พร้อมใช้งาน ลองแหล่งอื่น</string>
     <string name="settings_p2p_title">P2P สตรีมมิ่ง</string>
     <string name="settings_playback_section_p2p">P2P กำลังสตรีม</string>
     <string name="settings_p2p_subtitle">อนุญาตการสตรีมแบบเพียร์ทูเพียร์ (ทอร์เรนต์)</string>

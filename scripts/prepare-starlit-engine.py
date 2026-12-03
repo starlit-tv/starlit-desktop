@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -61,6 +62,28 @@ def verify_snapshot(source):
             raise RuntimeError(f"Starlit Engine licensing snapshot differs: {name}")
 
 
+def apple_thread_flags(arch):
+    """Probe the actual deployment-target SDK; Xcode 16 needs experimental libc++."""
+    probe = """
+#include <thread>
+#include <stop_token>
+int main() {
+    std::jthread worker([](std::stop_token token) {
+        std::stop_callback callback(token, [] {});
+    });
+    worker.request_stop();
+}
+"""
+    with tempfile.TemporaryDirectory(prefix="starlit-apple-probe-") as temp:
+        command = ["xcrun", "clang++", "-std=c++20", "-arch", arch,
+                   "-mmacosx-version-min=11.0", "-x", "c++", "-", "-o", str(Path(temp) / "probe")]
+        for flags in ([], ["-fexperimental-library"]):
+            result = subprocess.run(command + flags, input=probe, text=True, capture_output=True)
+            if result.returncode == 0:
+                return flags
+        raise RuntimeError("The selected Apple SDK lacks working C++20 cancellation support:\n" + result.stderr)
+
+
 def build_native(source, build, workers, arch):
     args = ["cmake", "-S", source, "-B", build,
             "-DNUVIO_ENGINE_BUILD_SHARED=ON", "-DNUVIO_ENGINE_ENABLE_LIBTORRENT=ON",
@@ -80,8 +103,12 @@ def build_native(source, build, workers, arch):
         openssl = Path(os.environ.get("OPENSSL_ROOT_DIR", "/opt/homebrew/opt/openssl@3" if arch == "arm64" else "/usr/local/opt/openssl@3"))
         if not (openssl / "lib/libcrypto.a").is_file():
             raise RuntimeError("Install OpenSSL 3 for the selected macOS architecture or set OPENSSL_ROOT_DIR")
+        native_arch = "x86_64" if arch == "x64" else arch
+        flags = apple_thread_flags(native_arch)
         args += ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0",
-                 "-DCMAKE_OSX_ARCHITECTURES=" + ("x86_64" if arch == "x64" else arch), f"-DOPENSSL_ROOT_DIR={openssl}"]
+                 "-DCMAKE_OSX_ARCHITECTURES=" + native_arch, f"-DOPENSSL_ROOT_DIR={openssl}",
+                 "-DCMAKE_CXX_FLAGS=" + " ".join(flags),
+                 "-DCMAKE_SHARED_LINKER_FLAGS=-framework CoreFoundation"]
         library = build / "libnuvio_engine.dylib"
     else:
         raise RuntimeError("Unsupported desktop platform")

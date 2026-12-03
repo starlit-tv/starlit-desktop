@@ -127,8 +127,12 @@ internal class StarlitEngineBackend(
     override suspend fun closeStream(url: String): Unit = lock.withLock {
         val stream = streams[url] ?: return@withLock
         nativeCall {
-            withTimeoutOrNull(STREAM_TIMEOUT_MS) { requireEngine().stopStream(stream.id) }
-                ?: throw DesktopTorrentEngineUnavailable("Torrent stream could not be stopped")
+            try {
+                withTimeoutOrNull(STREAM_TIMEOUT_MS) { requireEngine().stopStream(stream.id) }
+                    ?: throw DesktopTorrentEngineUnavailable("Torrent stream could not be stopped")
+            } catch (e: NuvioEngineException) {
+                if (e.status != STATUS_NOT_FOUND) throw e
+            }
         }
         streams.remove(url)
         Unit

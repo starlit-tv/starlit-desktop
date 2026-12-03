@@ -1613,6 +1613,7 @@
     <string name="p2p_consent_enable">Włącz P2P</string>
     <string name="p2p_consent_title">Strumieniowanie P2P</string>
     <string name="p2p_error_unknown">Nieznany błąd torrenta</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 jest niedostępny. Wypróbuj inne źródło.</string>
     <string name="player_action_submit_intro">Zgłoś intro</string>
     <string name="player_action_video_settings">Ustawienia wideo</string>
     <string name="player_addon_subtitle_display_format">%1$s (%2$s)</string>

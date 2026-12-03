@@ -3,12 +3,17 @@ import hashlib
 import importlib.util
 import tempfile
 import unittest
+from unittest.mock import patch
+import subprocess
 import zipfile
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location("package_verify", Path(__file__).with_name("verify-installed-starlit-engine.py"))
 VERIFY = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VERIFY)
+BUILD_SPEC = importlib.util.spec_from_file_location("engine_build", Path(__file__).with_name("prepare-starlit-engine.py"))
+BUILD = importlib.util.module_from_spec(BUILD_SPEC)
+BUILD_SPEC.loader.exec_module(BUILD)
 REVISION = "a" * 40
 PLATFORM = "linux-x64"
 PREFIX = "starlit-engine/linux-x64/"
@@ -56,6 +61,27 @@ class PackageVerifierTest(unittest.TestCase):
         self.write("duplicate.jar")
         with self.assertRaises(ValueError):
             VERIFY.verify(self.root, PLATFORM, REVISION)
+
+
+class AppleSdkProbeTest(unittest.TestCase):
+    def test_native_sdk_needs_no_experimental_flags(self):
+        with patch.object(BUILD.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as run:
+            self.assertEqual([], BUILD.apple_thread_flags("arm64"))
+            self.assertEqual(1, run.call_count)
+
+    def test_older_sdk_uses_verified_experimental_flags(self):
+        with patch.object(BUILD.subprocess, "run", side_effect=[
+            subprocess.CompletedProcess([], 1, stderr="missing stop_token"),
+            subprocess.CompletedProcess([], 0),
+        ]) as run:
+            self.assertEqual(["-fexperimental-library"], BUILD.apple_thread_flags("x86_64"))
+            self.assertIn("-fexperimental-library", run.call_args.args[0])
+            self.assertIn("-mmacosx-version-min=11.0", run.call_args.args[0])
+
+    def test_broken_sdk_fails_closed(self):
+        with patch.object(BUILD.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stderr="unsupported")):
+            with self.assertRaisesRegex(RuntimeError, "lacks working C\+\+20"):
+                BUILD.apple_thread_flags("arm64")
 
 
 if __name__ == "__main__":

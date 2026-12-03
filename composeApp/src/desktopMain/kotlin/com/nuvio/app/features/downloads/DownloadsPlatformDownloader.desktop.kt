@@ -2,6 +2,7 @@ package com.nuvio.app.features.downloads
 
 import com.nuvio.app.core.storage.DesktopStorage
 import com.nuvio.app.core.i18n.localizedP2pUnknownTorrentError
+import com.nuvio.app.core.i18n.localizedTorrentV2Unavailable
 import com.nuvio.engine.NuvioStreamMode
 import com.nuvio.app.features.p2p.*
 import com.nuvio.app.features.streams.StreamItem
@@ -468,6 +469,7 @@ internal suspend fun copyDesktopDownload(item: DownloadItem, url: String, io: Do
                 if (status == 404 && selectedTorrentFile != null && onRecoverMissingTorrent != null) {
                     try { io.close(); currentUrl = onRecoverMissingTorrent() }
                     catch (e: CancellationException) { throw e }
+                    catch (e: DownloadTorrentFileSelectionException) { throw e }
                     catch (e: Exception) { throw IOException("Torrent stream could not be restored: ${e.message}", e) }
                 }
                 if (status in setOf(408, 425, 429, 500, 502, 503, 504) ||
@@ -728,7 +730,7 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
         // Adding a torrent the engine already has returns the existing one and its peers.
         val added = try { backend.addTorrent(magnet) } catch (e: DesktopTorrentEngineUnavailable) {
             if (hash.length == 64) throw DesktopTorrentEngineUnavailable(
-                localizedP2pUnknownTorrentError(),
+                localizedTorrentV2Unavailable(),
                 e, e.httpStatusCode)
             throw e
         }

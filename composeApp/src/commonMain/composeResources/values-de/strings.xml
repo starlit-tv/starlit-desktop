@@ -2155,6 +2155,7 @@
     <string name="p2p_consent_enable">Aktivieren Sie P2P</string>
     <string name="p2p_consent_title">P2P Streaming</string>
     <string name="p2p_error_unknown">Unbekannter Torrent-Fehler</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 ist nicht verfügbar. Versuche eine andere Quelle.</string>
     <string name="parental_alcohol">Alkohol/Drogen</string>
     <string name="parental_frightening">Erschreckend</string>
     <string name="parental_nudity">Nacktheit</string>

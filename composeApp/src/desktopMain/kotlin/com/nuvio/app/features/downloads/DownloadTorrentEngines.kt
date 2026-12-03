@@ -63,56 +63,60 @@ internal class DownloadTorrentEngines(
         val key = hash.lowercase()
         val engine = acquire(key)
         try {
-            val backend = engine.setup.withLock {
-                check(!engine.stopFailed) { "A previous torrent process could not be stopped; retry shortly" }
-                val existing = engine.backend
-                if (engine.running && existing != null && existing.isHealthy()) return@withLock existing
-
-                if (!engine.hasPermit) {
-                    // The permit covers the entire warm lifetime, not just the active download.
-                    if (!slots.tryAcquire()) {
-                        pendingPermits.incrementAndGet()
-                        try {
-                            evictOldestIdleEngine()
-                            slots.acquire()
-                        } finally {
-                            pendingPermits.decrementAndGet()
-                        }
-                    }
-                    engine.hasPermit = true
-                }
-                try {
-                    val prepared = engine.backend ?: create(key).also { engine.backend = it }
-                    // A prior PID is unsafe if prepare restarts a dead/unhealthy child: a crash
-                    // before onPrepared would otherwise make its new cache look orphaned.
-                    onPreparing(key)
-                    prepared.prepare(settings)
-                    onPrepared(key, prepared)
-                    engine.running = true
-                    prepared
-                } catch (failure: Throwable) {
-                    engine.running = false
-                    val stopped = withContext(NonCancellable) {
-                        runCatching { engine.backend?.stop() }
-                    }
-                    if (stopped.isFailure) {
-                        engine.stopFailed = true
-                        log.w(stopped.exceptionOrNull()!!) { "Failed to stop the partially prepared torrent backend" }
-                    } else {
-                        engine.backend = null
-                        if (engine.hasPermit) {
-                            engine.hasPermit = false
-                            slots.release()
-                        }
-                    }
-                    throw failure
-                }
-            }
-            return if (serializeReaders) engine.reader.withLock { block(backend) } else block(backend)
+            return if (serializeReaders) {
+                engine.reader.withLock { block(prepareEngine(key, engine, settings)) }
+            } else block(prepareEngine(key, engine, settings))
         } finally {
             withContext(NonCancellable) { release(key, engine) }
         }
     }
+
+    private suspend fun prepareEngine(key: String, engine: Engine, settings: P2pSettingsUiState): DesktopTorrentBackend =
+        engine.setup.withLock {
+            check(!engine.stopFailed) { "A previous torrent process could not be stopped; retry shortly" }
+            val existing = engine.backend
+            if (engine.running && existing != null && existing.isHealthy()) return@withLock existing
+
+            if (!engine.hasPermit) {
+                // The permit covers the entire warm lifetime, not just the active download.
+                if (!slots.tryAcquire()) {
+                    pendingPermits.incrementAndGet()
+                    try {
+                        evictOldestIdleEngine()
+                        slots.acquire()
+                    } finally {
+                        pendingPermits.decrementAndGet()
+                    }
+                }
+                engine.hasPermit = true
+            }
+            try {
+                val prepared = engine.backend ?: create(key).also { engine.backend = it }
+                // A prior PID is unsafe if prepare restarts a dead/unhealthy child: a crash
+                // before onPrepared would otherwise make its new cache look orphaned.
+                onPreparing(key)
+                prepared.prepare(settings)
+                onPrepared(key, prepared)
+                engine.running = true
+                prepared
+            } catch (failure: Throwable) {
+                engine.running = false
+                val stopped = withContext(NonCancellable) {
+                    runCatching { engine.backend?.stop() }
+                }
+                if (stopped.isFailure) {
+                    engine.stopFailed = true
+                    log.w(stopped.exceptionOrNull()!!) { "Failed to stop the partially prepared torrent backend" }
+                } else {
+                    engine.backend = null
+                    if (engine.hasPermit) {
+                        engine.hasPermit = false
+                        slots.release()
+                    }
+                }
+                throw failure
+            }
+        }
 
     private suspend fun acquire(key: String): Engine {
         while (true) {

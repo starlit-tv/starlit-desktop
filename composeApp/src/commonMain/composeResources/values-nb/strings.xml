@@ -1057,6 +1057,7 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="p2p_consent_enable">Aktiver P2P</string>
     <string name="p2p_consent_title">P2P-strømming</string>
     <string name="p2p_error_unknown">Ukjent torrentfeil</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 er ikke tilgjengelig. Prøv en annen kilde.</string>
     <string name="parental_alcohol">Alkohol/Rus</string>
     <string name="parental_frightening">Skremmende</string>
     <string name="parental_nudity">Nakenhet</string>
