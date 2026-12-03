@@ -677,7 +677,7 @@ class DesktopDownloadsTest {
             override suspend fun dropTorrent(hash: String) { calls += "drop" }
             override suspend fun addTorrent(magnetLink: String) = "fixture"
             override suspend fun getTorrentStats(hash: String) = TorrServerStats(0,0,0,0,0,0,36,files)
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int): String {
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String {
                 calls += "file:$fileIdx"
                 return "${http.url()}?index=$fileIdx"
             }
@@ -724,7 +724,7 @@ class DesktopDownloadsTest {
             override suspend fun dropTorrent(hash: String) { calls += "drop:$hash" }
             override suspend fun addTorrent(magnetLink: String) = error("unused")
             override suspend fun getTorrentStats(hash: String) = error("unused")
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("unused")
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("unused")
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
@@ -792,7 +792,7 @@ class DesktopDownloadsTest {
             override suspend fun dropTorrent(hash: String) { calls += "drop:$hash" }
             override suspend fun addTorrent(magnetLink: String): String { assertTrue(magnetLink.contains("btih:")); calls += "add"; return "own-hash" }
             override suspend fun getTorrentStats(hash: String) = TorrServerStats(0,0,0,0,0,0,300,files)
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int): String { calls += "file:$fileIdx"; return "http://127.0.0.1/own-stream" }
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String { calls += "file:$fileIdx"; return "http://127.0.0.1/own-stream" }
         }
         val root = Files.createTempDirectory("download-torrent").toFile()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -839,7 +839,7 @@ class DesktopDownloadsTest {
             override suspend fun dropTorrent(hash: String) {}
             override suspend fun addTorrent(magnetLink: String): String { magnetCalls += magnetLink; return "fixture" }
             override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 16, files)
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/stream?index=$fileIdx"
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/stream?index=$fileIdx"
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val engines = DownloadTorrentEngines(create = { backend }, scope = scope, idleMs = 60_000)
@@ -878,7 +878,7 @@ class DesktopDownloadsTest {
             override suspend fun addTorrent(magnetLink: String): String =
                 throw DesktopTorrentEngineUnavailable("Bad request", httpStatusCode = 400)
             override suspend fun getTorrentStats(hash: String) = error("Metadata must not be read")
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("Must not serve rejected torrent")
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("Must not serve rejected torrent")
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
@@ -910,7 +910,7 @@ class DesktopDownloadsTest {
                 val files = if (count == 2) emptyList() else listOf(TorrServerFile(4, "Movie.mp4", 16))
                 return TorrServerStats(0, 0, 0, 0, 0, 0, 16, files)
             }
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("Unused")
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = error("Unused")
         }
         val files = awaitDownloadTorrentMetadata(backend, "fixture", timeoutMs = 1_000, pollMs = 5)
         assertEquals(3, calls.get())
@@ -961,7 +961,7 @@ class DesktopDownloadsTest {
                 return TorrServerStats(0, 0, 0, 0, 0, 0, media.size.toLong(),
                     listOf(TorrServerFile(9, "Episode.mp4", media.size.toLong())))
             }
-            override fun getStreamUrl(magnetLink: String, fileIdx: Int): String {
+            override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String {
                 assertEquals(9, fileIdx)
                 return "http://127.0.0.1/stream"
             }

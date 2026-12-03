@@ -1,0 +1,104 @@
+package com.nuvio.app.features.p2p
+
+import com.nuvio.engine.NuvioEngineRuntime
+import com.nuvio.engine.NuvioStorageMode
+import com.nuvio.engine.NuvioStreamMode
+import com.nuvio.engine.NuvioTorrentProfile
+import com.nuvio.engine.NuvioUploadMode
+import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.time.Duration
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import org.junit.Assume.assumeTrue
+
+class StarlitEngineBackendTest {
+    @Test fun profilesAndStoragePreserveUserPreferences() {
+        val data = File("state")
+        val cache = File("pieces")
+        for ((profile, expected) in listOf(
+            P2pTorrentProfile.SOFT to NuvioTorrentProfile.Soft,
+            P2pTorrentProfile.BALANCED to NuvioTorrentProfile.Balanced,
+            P2pTorrentProfile.FAST to NuvioTorrentProfile.Fast,
+        )) {
+            val memory = starlitEngineConfig(P2pSettingsUiState(
+                enableUpload = false, torrentProfile = profile, cacheSize = P2pCacheSize.NONE), data, cache)
+            assertEquals(expected, memory.torrentProfile)
+            assertEquals(NuvioUploadMode.Disabled, memory.uploadMode)
+            assertEquals(NuvioStorageMode.Memory, memory.storageMode)
+            assertEquals(0L, memory.memoryCacheCapacityBytes)
+            assertEquals(0L, memory.diskCacheCapacityBytes)
+            val disk = starlitEngineConfig(P2pSettingsUiState(torrentProfile = profile,
+                cacheSize = P2pCacheSize.GB_5), data, cache)
+            assertEquals(NuvioStorageMode.Disk, disk.storageMode)
+            assertEquals(NuvioUploadMode.Unlimited, disk.uploadMode)
+            assertEquals(P2pCacheSize.GB_5.bytes, disk.diskCacheCapacityBytes)
+        }
+    }
+
+    @Test fun verifiedMemoryPlaybackServesExactRanges() = runBlocking {
+        qualify(P2pCacheSize.NONE, NuvioStreamMode.VERIFIED_PLAYBACK)
+    }
+
+    @Test fun verifiedDiskDownloadServesExactRanges() = runBlocking {
+        qualify(P2pCacheSize.GB_2, NuvioStreamMode.DOWNLOAD)
+    }
+
+    private suspend fun qualify(cacheSize: P2pCacheSize, mode: NuvioStreamMode) {
+        val path = System.getenv("STARLIT_ENGINE_TEST_LIBRARY")
+        assumeTrue("Set STARLIT_ENGINE_TEST_LIBRARY for native qualification", !path.isNullOrBlank())
+        val runtime = NuvioEngineRuntime.load(File(checkNotNull(path)))
+        val payload = ByteArray(4 * 1024 * 1024) { ((it * 31 + it / 997) and 255).toByte() }
+        val root = Files.createTempDirectory("starlit-native-qualification").toFile()
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
+            .version(HttpClient.Version.HTTP_1_1).build()
+        val backend = StarlitEngineBackend(File(root, "data"), File(root, "pieces"), { runtime }, mode)
+        try {
+            LocalTorrentSeed(payload).use { seed ->
+                val settings = P2pSettingsUiState(enableUpload = false, cacheSize = cacheSize)
+                backend.prepare(settings)
+                assertTrue(backend.isHealthy())
+                val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
+                val hash = backend.addTorrentData(torrent, seed.torrentUrl)
+                val file = backend.getTorrentStats(hash).files.single()
+                assertEquals(payload.size.toLong(), file.length)
+                assertEquals(1, file.id)
+                val url = backend.getStreamUrl(seed.torrentUrl, file.id)
+                for (start in listOf(0, payload.size - 8192, 1024 * 1024, 0)) {
+                    val end = start + 8191
+                    val response = readRange(client, url, start, end)
+                    assertEquals(206, response.statusCode(), "seed blocks=${seed.blocksServed.get()} failure=${seed.failure.get()}")
+                    assertEquals("bytes $start-$end/${payload.size}", response.headers().firstValue("Content-Range").orElse(null))
+                    assertContentEquals(payload.copyOfRange(start, end + 1), response.body())
+                }
+                assertTrue(seed.blocksServed.get() > 0)
+                backend.prepare(settings.copy(hideTorrentStats = true))
+                assertEquals(206, readRange(client, url, 0, 8191).statusCode())
+                backend.closeStream(url)
+                val nextUrl = backend.getStreamUrl(seed.torrentUrl, file.id)
+                assertNotEquals(url, nextUrl)
+                assertEquals(404, readRange(client, url, 0, 8191).statusCode())
+                backend.dropTorrent(hash)
+                assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> { backend.getTorrentStats(hash) }.httpStatusCode)
+            }
+        } finally {
+            backend.stop()
+            root.deleteRecursively()
+        }
+        assertFalse(backend.isHealthy())
+    }
+
+    private fun readRange(client: HttpClient, url: String, start: Int, end: Int): HttpResponse<ByteArray> =
+        client.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(30))
+            .header("Range", "bytes=$start-$end").GET().build(), HttpResponse.BodyHandlers.ofByteArray())
+}

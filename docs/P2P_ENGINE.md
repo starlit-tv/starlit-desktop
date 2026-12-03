@@ -1,6 +1,8 @@
 # P2P engine behavior and verification
 
 Desktop playback and offline downloads use the bundled TorrServer MatriX.142.
+
+See [Starlit Engine migration qualification](STARLIT-ENGINE-MIGRATION.md) for the native adapter work; it does not change the released backend yet.
 Android and iOS Full use Nuvio Engine; the iOS App Store distribution keeps P2P disabled.
 
 ## Desktop startup and discovery

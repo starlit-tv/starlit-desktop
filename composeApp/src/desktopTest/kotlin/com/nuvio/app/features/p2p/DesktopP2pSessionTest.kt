@@ -98,7 +98,7 @@ class DesktopP2pSessionTest {
             healthGate?.await()
             return running && healthy && !failAfterMetadata
         }
-        override fun getStreamUrl(magnetLink: String, fileIdx: Int): String = "http://127.0.0.1:${8000 + starts}/stream?index=$fileIdx"
+        override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String = "http://127.0.0.1:${8000 + starts}/stream?index=$fileIdx"
     }
 
     private class Environment {
