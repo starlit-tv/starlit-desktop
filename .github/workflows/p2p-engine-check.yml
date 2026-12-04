@@ -129,7 +129,7 @@ jobs:
       - name: Test the packaged native binding and build the DMG
         run: >-
           ./gradlew :composeApp:desktopTest --tests '*StarlitEngineBackendTest*'
-          --tests '*StarlitCachedFingerprintSourceTest*'
+          --tests '*StarlitCachedFingerprintSourceTest*' --tests '*LocalTorrentSeedTest*'
           --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*'
           :composeApp:packageReleaseDmg -Pcompose.desktop.packaging.checkJdkVendor=false
           '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8'

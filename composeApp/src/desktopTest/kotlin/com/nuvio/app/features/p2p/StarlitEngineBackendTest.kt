@@ -86,8 +86,8 @@ class StarlitEngineBackendTest {
                 val url = backend.getStreamUrl(seed.torrentUrl, file.id)
                 for (start in listOf(0, payload.size - 8192, 1024 * 1024, 0)) {
                     val end = start + 8191
-                    val response = readRange(client, url, start, end)
-                    assertEquals(206, response.statusCode(), "seed blocks=${seed.blocksServed.get()} failure=${seed.failure.get()}")
+                    val response = readSeedRange(client, url, start, end, seed)
+                    assertEquals(206, response.statusCode(), seed.diagnostics())
                     assertEquals("bytes $start-$end/${payload.size}", response.headers().firstValue("Content-Range").orElse(null))
                     assertContentEquals(payload.copyOfRange(start, end + 1), response.body())
                 }
@@ -107,6 +107,7 @@ class StarlitEngineBackendTest {
                 backend.dropTorrent(hash)
                 assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> { backend.getTorrentStats(hash) }.httpStatusCode)
                 assertEquals(404, readRange(client, nextUrl, 0, 8191).statusCode())
+                seed.close()
                 verifyRestoredTorrent(backend, client, payload, hash, file, nextUrl)
             }
         } finally {
@@ -118,8 +119,8 @@ class StarlitEngineBackendTest {
 
     private suspend fun verifyRestoredTorrent(backend: StarlitEngineBackend, client: HttpClient,
         payload: ByteArray, hash: String, file: TorrServerFile, previousUrl: String) {
-        // LocalTorrentSeed opens one peer connection. Supply a fresh tracker and
-        // peer for the same infohash after removal, rather than reusing a dead connection.
+        // Supply a fresh tracker and peer for the same infohash after removal.
+        // Do not rely on an old tracker announcement to restore connectivity.
         LocalTorrentSeed(payload).use { seed ->
             val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
             val restored = backend.addTorrentData(torrent, seed.torrentUrl)
@@ -128,10 +129,17 @@ class StarlitEngineBackendTest {
             assertEquals(file, restoredFile)
             val url = backend.getStreamUrl(seed.torrentUrl, restoredFile.id)
             assertNotEquals(previousUrl, url)
-            val response = readRange(client, url, 0, 8191)
-            assertEquals(206, response.statusCode())
+            val response = readSeedRange(client, url, 0, 8191, seed)
+            assertEquals(206, response.statusCode(), seed.diagnostics())
             assertContentEquals(payload.copyOfRange(0, 8192), response.body())
         }
+    }
+
+    private fun readSeedRange(client: HttpClient, url: String, start: Int, end: Int,
+        seed: LocalTorrentSeed): HttpResponse<ByteArray> = try {
+        readRange(client, url, start, end)
+    } catch (error: java.io.IOException) {
+        throw AssertionError("Range $start-$end failed: ${seed.diagnostics()}", error)
     }
 
     private fun readRange(client: HttpClient, url: String, start: Int, end: Int): HttpResponse<ByteArray> =
