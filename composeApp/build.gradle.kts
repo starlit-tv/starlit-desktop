@@ -44,6 +44,10 @@ abstract class VerifyStarlitEngineJarTask : DefaultTask() {
     @get:Input
     abstract val requireLibrary: Property<Boolean>
 
+    @get:Input
+    @get:Optional
+    abstract val macSigningIdentity: Property<String>
+
     @TaskAction
     fun verify() {
         val relative = "starlit-engine/${platform.get()}/"
@@ -51,7 +55,13 @@ abstract class VerifyStarlitEngineJarTask : DefaultTask() {
             check(jar.entries().asSequence().none { it.name.startsWith("torrserver/") }) {
                 "Legacy torrent engine was included in the application JAR"
             }
+            val macos = platform.get().startsWith("macos-")
             val binary = jar.getEntry(relative + libraryName.get())
+            if (macos) {
+                check(jar.getEntry(relative + "libnuvio_engine.dylib") == null) {
+                    "macOS engine must retain its pre-signed payload bytes"
+                }
+            }
             if (binary == null && !requireLibrary.get()) return
             check(binary != null && binary.size > 0) { "Build the pinned Starlit Engine before packaging" }
             fun read(name: String): String = jar.getInputStream(checkNotNull(jar.getEntry(name)))
@@ -72,11 +82,41 @@ abstract class VerifyStarlitEngineJarTask : DefaultTask() {
             check(digest.digest().joinToString("") { "%02x".format(it) } == read(relative + "SHA256")) {
                 "Bundled torrent engine checksum mismatch"
             }
+            if (macos) verifyMacSignature(jar, binary)
             for (notice in listOf("STARLIT-ENGINE-LICENSE.txt", "THIRD_PARTY_NOTICES.md", "LIBTORRENT-LICENSE.txt",
                 "LIBTORRENT-COPYING.txt", "TRY_SIGNAL-LICENSE.txt", "BOOST-LICENSE-1.0.txt", "OPENSSL-NOTICE.txt")) {
                 check((jar.getEntry(relative + "licenses/" + notice)?.size ?: 0) > 0) { "Missing engine notice: $notice" }
             }
         }
+    }
+
+    private fun verifyMacSignature(jar: ZipFile, entry: java.util.zip.ZipEntry) {
+        val library = File.createTempFile("starlit-engine-", ".dylib", temporaryDir)
+        try {
+            jar.getInputStream(entry).use { input -> library.outputStream().use { input.copyTo(it) } }
+            val identity = macSigningIdentity.orNull
+            val requirement = if (identity != null) listOf("-R", "anchor apple generic") else emptyList()
+            runCodesign(listOf("--verify", "--strict") + requirement + library.absolutePath)
+            if (identity != null) {
+                val expected = if (identity.startsWith("Developer ID Application: ")) identity
+                    else "Developer ID Application: $identity"
+                val authority = runCodesign(listOf("-d", "--verbose=4", library.absolutePath))
+                    .lineSequence().firstOrNull { it.startsWith("Authority=") }?.substringAfter("Authority=")
+                check(authority != null && (authority == expected ||
+                    (authority.startsWith("$expected (") && authority.endsWith(")")))) {
+                    "Set NUVIO_MACOS_SIGNING_IDENTITY to the app signing identity and restage the native engine"
+                }
+            }
+        } finally {
+            library.delete()
+        }
+    }
+
+    private fun runCodesign(args: List<String>): String {
+        val process = ProcessBuilder(listOf("/usr/bin/codesign") + args).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        check(process.waitFor() == 0) { "macOS native engine signature verification failed: $output" }
+        return output
     }
 }
 
@@ -1228,10 +1268,17 @@ val starlitEngineFilename = when {
     isMacHost -> "libnuvio_engine.dylib"
     else -> "libnuvio_engine.so"
 }
+// Compose re-signs .dylib and .jnilib entries in JARs, invalidating the
+// checksum (and removing signatures on unsigned Intel builds). Keep the
+// explicitly signed library as a resource and restore its native name at load.
+val starlitEngineResourceName = if (isMacHost) "$starlitEngineFilename.payload" else starlitEngineFilename
 val starlitEngineRevision = rootProject.file("vendor/starlit-engine/REVISION")
 tasks.withType<ProcessResources>().matching { it.name == "desktopProcessResources" }.configureEach {
     exclude("torrserver/**")
-    from(starlitEngineResources) { include("starlit-engine/$starlitEnginePlatform/**") }
+    from(starlitEngineResources) {
+        include("starlit-engine/$starlitEnginePlatform/**")
+        if (isMacHost) rename { if (it == starlitEngineFilename) starlitEngineResourceName else it }
+    }
     from(starlitEngineRevision) { into("starlit-engine"); rename { "PINNED_REVISION" } }
 }
 
@@ -1372,7 +1419,11 @@ fun registerEngineJarVerification(name: String, required: Boolean) =
         archive.set(starlitDesktopJar.flatMap { it.archiveFile })
         pinnedRevision.set(starlitEngineRevision)
         platform.set(starlitEnginePlatform)
-        libraryName.set(starlitEngineFilename)
+        libraryName.set(starlitEngineResourceName)
+        if (isMacHost) {
+            macSigningIdentity.set(macosSigningIdentity
+                ?: providers.gradleProperty("compose.desktop.mac.signing.identity").orNull)
+        }
         requireLibrary.set(required)
     }
 val verifyOptionalStarlitEngineJar = registerEngineJarVerification("verifyOptionalStarlitEngineJar", false)

@@ -28,6 +28,7 @@ internal object DesktopStarlitEngine {
             else -> error("Unsupported torrent engine platform")
         }
         val base = "/starlit-engine/$platform/"
+        val resourceFilename = if (platform.startsWith("macos-")) "$filename.payload" else filename
         fun resource(name: String) = checkNotNull(javaClass.getResourceAsStream(base + name)) {
             "Bundled torrent engine is missing"
         }
@@ -45,7 +46,7 @@ internal object DesktopStarlitEngine {
         if (!Files.exists(library, NOFOLLOW_LINKS)) {
             val temporary = Files.createTempFile(directory, "engine-", ".tmp")
             try {
-                resource(filename).use { Files.copy(it, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+                resource(resourceFilename).use { Files.copy(it, temporary, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
                 check(sha256(temporary) == expected) { "Bundled torrent engine checksum mismatch" }
                 // A concurrent app instance may already have published the same immutable bytes.
                 try { Files.move(temporary, library) } catch (_: FileAlreadyExistsException) { }

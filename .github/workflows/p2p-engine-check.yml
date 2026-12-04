@@ -11,6 +11,7 @@ on:
       - 'scripts/prepare-starlit-engine.py'
       - 'scripts/verify-macos-player-runtime.py'
       - 'scripts/verify-installed-starlit-engine.py'
+      - 'scripts/test_verify_installed_starlit_engine.py'
       - 'scripts/build-macos-release-dmgs.sh'
       - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/skip/StarlitCachedFingerprintSource.kt'
       - 'composeApp/src/desktopTest/kotlin/com/nuvio/app/features/player/skip/StarlitCachedFingerprintSourceTest.kt'
@@ -101,6 +102,8 @@ jobs:
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Check package verifier regressions
+        run: python3 -B -m unittest discover -s scripts -p 'test_verify_installed_starlit_engine.py'
       - name: Materialize and verify pinned macOS player runtime
         run: |
           arch='${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}'

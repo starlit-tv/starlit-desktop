@@ -65,6 +65,49 @@ class PackageVerifierTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             VERIFY.verify(self.root, PLATFORM, REVISION)
 
+    def test_signed_payload_survives_packaging(self):
+        for platform in ("macos-x64", "macos-arm64"):
+            with self.subTest(platform=platform):
+                prefix = f"starlit-engine/{platform}/"
+                binary = prefix + "libnuvio_engine.dylib.payload"
+                original = self.entries.copy()
+                self.entries = {key.replace(PREFIX, prefix): value for key, value in original.items()}
+                self.entries[binary] = self.entries.pop(prefix + "libnuvio_engine.so")
+                self.write()
+                with patch.object(VERIFY, "verify_macos_signature") as signature:
+                    VERIFY.verify(self.root, platform, REVISION)
+                    signature.assert_called_once()
+                    self.entries[binary] = b"changed by packaging"
+                    self.write()
+                    with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                        VERIFY.verify(self.root, platform, REVISION)
+                    self.assertEqual(1, signature.call_count)
+                    self.entries[binary] = original[BINARY]
+                    self.entries[prefix + "libnuvio_engine.dylib"] = original[BINARY]
+                    self.write()
+                    with self.assertRaisesRegex(ValueError, "Unprotected macOS engine"):
+                        VERIFY.verify(self.root, platform, REVISION)
+                    self.entries.pop(prefix + "libnuvio_engine.dylib")
+                    self.write()
+                    signature.side_effect = subprocess.CalledProcessError(1, "codesign")
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        VERIFY.verify(self.root, platform, REVISION)
+                self.entries = original
+
+    def test_codesign_checks_extracted_bytes(self):
+        self.write()
+
+        def verify_command(command, *, check):
+            self.assertEqual(["/usr/bin/codesign", "--verify", "--strict"], command[:3])
+            self.assertTrue(check)
+            self.assertEqual(self.entries[BINARY], Path(command[3]).read_bytes())
+            self.assertEqual("libnuvio_engine.dylib", Path(command[3]).name)
+
+        with zipfile.ZipFile(self.root / "application.jar") as jar:
+            with patch.object(VERIFY.subprocess, "run", side_effect=verify_command) as run:
+                VERIFY.verify_macos_signature(jar, BINARY)
+                run.assert_called_once()
+
 
 class AppleSdkProbeTest(unittest.TestCase):
     def test_native_sdk_needs_no_experimental_flags(self):
