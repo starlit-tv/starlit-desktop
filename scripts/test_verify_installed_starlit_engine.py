@@ -14,6 +14,9 @@ SPEC.loader.exec_module(VERIFY)
 BUILD_SPEC = importlib.util.spec_from_file_location("engine_build", Path(__file__).with_name("prepare-starlit-engine.py"))
 BUILD = importlib.util.module_from_spec(BUILD_SPEC)
 BUILD_SPEC.loader.exec_module(BUILD)
+PLAYER_SPEC = importlib.util.spec_from_file_location("player_runtime_verify", Path(__file__).with_name("verify-macos-player-runtime.py"))
+PLAYER = importlib.util.module_from_spec(PLAYER_SPEC)
+PLAYER_SPEC.loader.exec_module(PLAYER)
 REVISION = "a" * 40
 PLATFORM = "linux-x64"
 PREFIX = "starlit-engine/linux-x64/"
@@ -82,6 +85,24 @@ class AppleSdkProbeTest(unittest.TestCase):
         with patch.object(BUILD.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stderr="unsupported")):
             with self.assertRaisesRegex(RuntimeError, "lacks working C\+\+20"):
                 BUILD.apple_thread_flags("arm64")
+
+
+class MacosPlayerRuntimeVerifierTest(unittest.TestCase):
+    def test_pinned_binary_accepts_only_matching_lfs_content(self):
+        data = b"synthetic player dylib"
+        pointer = (f"version https://git-lfs.github.com/spec/v1\noid sha256:{hashlib.sha256(data).hexdigest()}\nsize {len(data)}\n").encode("ascii")
+        with tempfile.TemporaryDirectory(prefix="starlit-player-check-") as temp:
+            path = Path(temp) / "libmpv.2.dylib"
+            path.write_bytes(data)
+            PLAYER.verify_file(path, pointer)
+            for invalid in (pointer, b"!" * len(data), b""):
+                with self.subTest(data=invalid):
+                    path.write_bytes(invalid)
+                    with self.assertRaises(ValueError):
+                        PLAYER.verify_file(path, pointer)
+            path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                PLAYER.verify_file(path, b"not an LFS pointer")
 
 
 if __name__ == "__main__":

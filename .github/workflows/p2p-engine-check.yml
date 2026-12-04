@@ -9,6 +9,7 @@ on:
       - 'composeApp/build.gradle.kts'
       - 'vendor/starlit-engine/**'
       - 'scripts/prepare-starlit-engine.py'
+      - 'scripts/verify-macos-player-runtime.py'
       - 'scripts/verify-installed-starlit-engine.py'
       - 'scripts/build-macos-release-dmgs.sh'
       - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/skip/StarlitCachedFingerprintSource.kt'
@@ -100,6 +101,14 @@ jobs:
         with:
           python-version: '3.12'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Materialize and verify pinned macOS player runtime
+        run: |
+          arch='${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}'
+          runtime="composeApp/src/desktopMain/native/macos/runtime/$arch"
+          git lfs fetch origin HEAD --include="$runtime/*.dylib" --exclude=''
+          git lfs checkout "$runtime/*.dylib"
+          python3 -B scripts/verify-macos-player-runtime.py "$arch"
+          lipo "$runtime/libmpv.2.dylib" -verify_arch "$arch"
       - name: Confirm native toolchain and OpenSSL SDK
         run: |
           command -v cmake
@@ -120,9 +129,9 @@ jobs:
           --tests '*StarlitCachedFingerprintSourceTest*'
           --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*'
           :composeApp:packageReleaseDmg -Pcompose.desktop.packaging.checkJdkVendor=false
-          '-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8'
-          '-Pkotlin.daemon.jvmargs=-Xmx2048m'
-          --max-workers=2 --no-configuration-cache --no-daemon --console=plain
+          '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8'
+          -Pkotlin.compiler.execution.strategy=in-process
+          --max-workers=1 --no-configuration-cache --no-daemon --console=plain
       - name: Verify the DMG contains the pinned engine JAR
         run: |
           set -euo pipefail
