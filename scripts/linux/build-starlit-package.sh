@@ -29,8 +29,9 @@ mkdir -p release
 name="Starlit-Linux-x86_64-$version"
 gradle_args=(
   '-Pcompose.desktop.packaging.checkJdkVendor=false'
-  '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8'
-  '-Pkotlin.daemon.jvmargs=-Xmx3072m'
+  # Avoid two competing JVM heaps and a memory-starved Kotlin daemon.
+  '-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8'
+  '-Pkotlin.compiler.execution.strategy=in-process'
   --max-workers=2 --no-configuration-cache --no-daemon --console=plain
 )
 

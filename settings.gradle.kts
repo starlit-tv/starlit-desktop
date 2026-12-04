@@ -1,4 +1,13 @@
 pluginManagement {
+    resolutionStrategy {
+        eachPlugin {
+            // Resolve the pinned implementation directly instead of depending
+            // on a separate Gradle Plugin Portal marker lookup.
+            if (requested.id.id == "org.gradle.toolchains.foojay-resolver-convention") {
+                useModule("org.gradle.toolchains:foojay-resolver:${requested.version}")
+            }
+        }
+    }
     repositories {
         google {
             mavenContent {

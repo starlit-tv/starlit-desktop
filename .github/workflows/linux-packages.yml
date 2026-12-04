@@ -129,7 +129,7 @@ jobs:
         if: matrix.format == 'deb'
         run: |
           export STARLIT_ENGINE_TEST_LIBRARY="$PWD/build/starlit-engine/resources/starlit-engine/linux-x64/libnuvio_engine.so"
-          ./gradlew :composeApp:desktopTest --tests '*StarlitEngineBackendTest*' --tests '*StarlitCachedFingerprintSourceTest*' --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*' --max-workers=2 --no-daemon --no-configuration-cache --console=plain '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' '-Pkotlin.daemon.jvmargs=-Xmx3072m'
+          ./gradlew :composeApp:desktopTest --tests '*StarlitEngineBackendTest*' --tests '*LocalTorrentSeedTest*' --tests '*StarlitCachedFingerprintSourceTest*' --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*' --max-workers=2 --no-daemon --no-configuration-cache --console=plain '-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'
       - name: Build and verify Linux package
         shell: bash
         run: bash scripts/linux/build-starlit-package.sh "${{ matrix.format }}" "$RELEASE_VERSION"
