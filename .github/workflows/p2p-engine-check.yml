@@ -112,7 +112,7 @@ jobs:
           python3 -B scripts/prepare-starlit-engine.py --workers 2 --arch '${{ matrix.arch }}' --stage-resources build/starlit-engine/resources
           library="$PWD/build/starlit-engine/resources/starlit-engine/macos-${{ matrix.arch }}/libnuvio_engine.dylib"
           echo "STARLIT_ENGINE_TEST_LIBRARY=$library" >> "$GITHUB_ENV"
-          lipo -verify_arch '${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}' "$library"
+          lipo "$library" -verify_arch '${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}'
           codesign --verify --strict "$library"
       - name: Test the packaged native binding and build the DMG
         run: >-
