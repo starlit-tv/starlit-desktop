@@ -56,10 +56,9 @@ internal object DiscordPresenceManager {
                         AppPresenceState.current.collect { snapshot ->
                             val activity = snapshot?.toDiscordActivity() ?: IdleActivity
                             if (activity == lastActivity) return@collect
-                            if (client.setActivity(activity)) {
-                                lastActivity = activity
-                            } else {
-                                throw DiscordDisconnected()
+                            when (client.publishActivity(activity)) {
+                                SetActivityResult.Applied, SetActivityResult.Rejected -> lastActivity = activity
+                                SetActivityResult.Disconnected -> throw DiscordDisconnected()
                             }
                         }
                     } catch (e: DiscordDisconnected) {
@@ -97,18 +96,51 @@ private fun String.toDiscordEpisodeLabel(): String {
 }
 
 
-private fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
+private const val MaxActivityTextLength = 128
+private const val PausedSuffix = " • Paused"
+
+internal fun String?.toDiscordActivityText(maxLength: Int = MaxActivityTextLength): String? {
+    val text = this?.trim().orEmpty()
+    if (text.isEmpty()) return null
+    val clamped = if (text.length > maxLength) {
+        val cut = text.take(maxLength - 1).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }
+        cut.trimEnd() + "…"
+    } else {
+        text
+    }
+    return clamped.padEnd(2)
+}
+
+internal fun String?.toDiscordActivityImage(): String? =
+    this?.trim()?.takeIf { url ->
+        url.length <= 300 && (url.startsWith("https://", true) || url.startsWith("http://", true))
+    }
+
+internal suspend fun DiscordIpcClient.publishActivity(activity: DiscordActivity): SetActivityResult {
+    val result = setActivity(activity)
+    if (result != SetActivityResult.Rejected) return result
+    val fallback = activity.copy(name = null, assets = null)
+    return if (fallback == activity) result else setActivity(fallback)
+}
+
+internal fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) {
     is PresenceSnapshot.Tab -> DiscordActivity(type = WatchingActivityType, details = "Browsing ${tab.name}")
-    is PresenceSnapshot.Details -> DiscordActivity(type = WatchingActivityType, details = "Viewing $title")
+    is PresenceSnapshot.Details -> DiscordActivity(type = WatchingActivityType, details = "Viewing $title".toDiscordActivityText())
     is PresenceSnapshot.Player -> {
         val episode = episodeLabel?.toDiscordEpisodeLabel()
+        val displayTitle = title.toDiscordActivityText()
         // Discord expects Unix timestamps in seconds, not milliseconds.
         val startSecs = (System.currentTimeMillis() - positionMs) / 1_000L
         DiscordActivity(
             type = WatchingActivityType,
-            name = title, // Show the media title under the pseudo when the client honors it.
-            details = title, // Always keep the title here as a fallback for clients that ignore `name`.
-            state = if (isPlaying) episode else episode?.let { "$it • Paused" } ?: "Paused",
+            name = displayTitle, // Show the media title under the pseudo when the client honors it.
+            details = displayTitle, // Always keep the title here as a fallback for clients that ignore `name`.
+            state = if (isPlaying) {
+                episode.toDiscordActivityText()
+            } else {
+                episode.toDiscordActivityText(MaxActivityTextLength - PausedSuffix.length)
+                    ?.let { "${it.trimEnd()}$PausedSuffix" } ?: "Paused"
+            },
             timestamps = if (isPlaying) {
                 // start + end -> Discord renders a live progress bar with time remaining.
                 DiscordActivityTimestamps(
@@ -118,7 +150,7 @@ private fun PresenceSnapshot.toDiscordActivity(): DiscordActivity = when (this) 
             } else {
                 null
             },
-            assets = posterUrl?.let { DiscordActivityAssets(largeImage = it, largeText = title) },
+            assets = posterUrl.toDiscordActivityImage()?.let { DiscordActivityAssets(largeImage = it, largeText = displayTitle) },
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player.desktop
 
 import com.nuvio.app.core.storage.DesktopStorage
+import java.awt.Rectangle
 
 /**
  * Persists desktop window mode/geometry across launches:
@@ -15,7 +16,23 @@ internal data class DesktopWindowGeometry(
     val y: Float,
     val width: Float,
     val height: Float,
-)
+) {
+    val hasUsableSize: Boolean
+        get() = x.isFinite() && y.isFinite() && width.isFinite() && height.isFinite() &&
+            width >= MinUsableSize && height >= MinUsableSize
+
+    fun isVisibleOn(screens: List<Rectangle>): Boolean =
+        hasUsableSize && screens.any { screen ->
+            val overlapWidth = minOf(x + width, screen.maxX.toFloat()) - maxOf(x, screen.x.toFloat())
+            val overlapHeight = minOf(y + height, screen.maxY.toFloat()) - maxOf(y, screen.y.toFloat())
+            overlapWidth >= MinVisibleSize && overlapHeight >= MinVisibleSize
+        }
+
+    companion object {
+        const val MinUsableSize = 200f
+        private const val MinVisibleSize = 64f
+    }
+}
 
 internal object DesktopWindowModeStorage {
     private const val WasFullscreenKey = "was_fullscreen"
@@ -46,9 +63,11 @@ internal object DesktopWindowModeStorage {
         val width = store.getFloat(WindowWidthKey) ?: return null
         val height = store.getFloat(WindowHeightKey) ?: return null
         return DesktopWindowGeometry(x = x, y = y, width = width, height = height)
+            .takeIf { it.hasUsableSize }
     }
 
     fun saveWindowedGeometry(geometry: DesktopWindowGeometry) {
+        if (!geometry.hasUsableSize) return
         store.putFloat(WindowXKey, geometry.x)
         store.putFloat(WindowYKey, geometry.y)
         store.putFloat(WindowWidthKey, geometry.width)

@@ -202,21 +202,47 @@ internal class NativePlayerController(
     private var onScrubFinished: (Long) -> Boolean = { false }
     private fun eventSinkFor(source: PendingSource): NativePlayerEventSink {
         var errorReported = false // Accessed only on the Swing event thread.
+        var fileLoaded = false
+        var httpStatus: Int? = null
         return NativePlayerEventSink { type, value ->
             SwingUtilities.invokeLater {
-                if (type == "mpvEndFileError") {
+                if (type == "mpvHttpStatus") {
+                    if (value.toInt() in 400..599) httpStatus = value.toInt()
+                } else if (type == "mpvFileLoaded") {
+                    fileLoaded = true
+                    httpStatus = null
+                } else if (type == "mpvEndFileError") {
                     // The error can arrive before nativeCreate returns. Bind it to
                     // the requested source, not a handle that may not exist yet.
                     if (!errorReported && !releaseRequested && pendingSource === source) {
                         errorReported = true
                         log.w { "mpv ended the current source with error " + value.toInt() }
-                        source.onError(playbackErrorMessage())
+                        if (!fileLoaded && retryRejectedUserAgent(source, httpStatus)) return@invokeLater
+                        val detail = desktopPlaybackErrorDetail(value.toInt(), httpStatus)
+                        val message = playbackErrorMessage()
+                        source.onError(if (detail == null) message else "$message ($detail)")
                     }
                 } else {
                     handlePlayerEvent(type, value)
                 }
             }
         }
+    }
+
+    private fun retryRejectedUserAgent(source: PendingSource, httpStatus: Int?): Boolean {
+        val headers = rejectedUserAgentRetryHeaders(
+            source.sourceUrl, source.headerLines.toHeaderMap(), httpStatus, source.userAgentRetried,
+        ) ?: return false
+        val accepted = synchronized(lifecycleLock) {
+            if (releaseRequested || terminalReleaseFailure != null || pendingSource !== source) {
+                false
+            } else {
+                pendingSource = source.copy(headerLines = headers.toHeaderLines(), userAgentRetried = true)
+                true
+            }
+        }
+        if (accepted) attachPending()
+        return accepted
     }
 
     fun attach(
@@ -1495,6 +1521,7 @@ private data class PendingSource(
     val nvidiaRtxSuperResolutionEnabled: Boolean,
     val nvidiaRtxHdrEnabled: Boolean,
     val onError: (String?) -> Unit,
+    val userAgentRetried: Boolean = false,
 )
 
 private fun Map<String, String>.toHeaderLines(): List<String> =

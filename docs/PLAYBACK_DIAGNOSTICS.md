@@ -33,6 +33,20 @@ The desktop WebView additionally validates copied values against an explicit
 allowlist of numeric measurements and fixed labels/advice even if a caller
 supplies unexpected properties.
 
+## Desktop playback failures
+
+The native player reports terminal MPV load failures on Windows, Linux and
+macOS. When MPV identifies an HTTP failure, the localized playback error
+includes the numeric HTTP status; recognized media failures can include a
+technical MPV error identifier. Raw MPV network log messages are not forwarded
+to the UI.
+
+Before a file has loaded, an HTTP 403 or 428 can trigger one automatic retry
+with a Starlit User-Agent when the source explicitly supplied a browser
+User-Agent. The retry preserves sanitized headers and existing proxy policy;
+local sources, sources without an eligible User-Agent and subsequent failures
+are not automatically retried.
+
 ## Mobile fields
 
 The mobile panel reads the existing playback snapshot without extra network work.

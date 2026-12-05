@@ -750,6 +750,7 @@ val buildMacosPlayerBridge = tasks.register<Exec>("buildMacosPlayerBridge") {
     enabled = isMacHost
     inputs.file(macosPlayerBridgeSource)
     inputs.file("src/desktopMain/native/playback_diagnostics.h")
+    inputs.file("src/desktopMain/native/mpv_load_error.h")
     inputs.file(bundledMacosLibmpvDylib)
     inputs.dir(macosLibmpvHeaders)
     outputs.file(macosPlayerBridgeOutput)
@@ -771,6 +772,7 @@ val buildLinuxPlayerBridge = tasks.register<Exec>("buildLinuxPlayerBridge") {
     enabled = isLinuxHost
     inputs.file(linuxPlayerBridgeSourceFile)
     inputs.file("src/desktopMain/native/playback_diagnostics.h")
+    inputs.file("src/desktopMain/native/mpv_load_error.h")
     outputs.file(linuxPlayerBridgeOutputFile)
     val src = linuxPlayerBridgeSourceFile.absolutePath
     val out = linuxPlayerBridgeOutputFile.absolutePath
@@ -955,6 +957,7 @@ val buildWindowsPlayerBridge = tasks.register<Exec>("buildWindowsPlayerBridge") 
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/discord_share_safety.h"))
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/surround_upmix_policy.h"))
     inputs.file("src/desktopMain/native/playback_diagnostics.h")
+    inputs.file("src/desktopMain/native/mpv_load_error.h")
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/file_dialogs.h"))
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/windows_media_session.h"))
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/windows_media_session_actions.h"))

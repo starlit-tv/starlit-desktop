@@ -3,6 +3,7 @@ package com.nuvio.app.features.player.desktop
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
+import co.touchlab.kermit.Logger
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
 import java.awt.KeyEventDispatcher
@@ -76,6 +77,7 @@ internal val desktopFullscreenChanges: StateFlow<Int>
     get() = DesktopAppFullscreen.changes
 
 internal class DesktopAppFullscreenController {
+    private val log = Logger.withTag("DesktopAppFullscreen")
     private var restoreWindowPlacement = WindowPlacement.Floating
     private var windowsFullscreenState: WindowsFullscreenState? = null
     private val waylandFrameStates = WaylandFullscreenFrameStates()
@@ -234,15 +236,21 @@ internal class DesktopAppFullscreenController {
         val wasMaximized = (window as? Frame)?.extendedState == Frame.MAXIMIZED_BOTH ||
             windowState.placement == WindowPlacement.Maximized
 
-        val hwnd = AwtNativeViewResolver.resolveNativeViewPointer(window)
-        NativePlayerBridge.setWindowBorderlessFullscreen(
-            windowHwnd = hwnd,
-            fullscreen = true,
-            x = (screenBounds.x * scaleX).toInt(),
-            y = (screenBounds.y * scaleY).toInt(),
-            width = (screenBounds.width * scaleX).toInt(),
-            height = (screenBounds.height * scaleY).toInt(),
-        )
+        val hwnd = runCatching {
+            AwtNativeViewResolver.resolveNativeViewPointer(window).also { pointer ->
+                NativePlayerBridge.setWindowBorderlessFullscreen(
+                    windowHwnd = pointer,
+                    fullscreen = true,
+                    x = (screenBounds.x * scaleX).toInt(),
+                    y = (screenBounds.y * scaleY).toInt(),
+                    width = (screenBounds.width * scaleX).toInt(),
+                    height = (screenBounds.height * scaleY).toInt(),
+                )
+            }
+        }.getOrElse { failure ->
+            log.w(failure) { "Borderless fullscreen unavailable" }
+            return
+        }
         windowsFullscreenState = WindowsFullscreenState(
             window = window,
             windowHwnd = hwnd,
@@ -254,14 +262,19 @@ internal class DesktopAppFullscreenController {
 
     private fun exitWindowsFullscreen(window: Window, windowState: WindowState? = null) {
         val fullscreenState = windowsFullscreenState?.takeIf { it.window === window } ?: return
-        NativePlayerBridge.setWindowBorderlessFullscreen(
-            windowHwnd = fullscreenState.windowHwnd,
-            fullscreen = false,
-            x = 0,
-            y = 0,
-            width = 0,
-            height = 0,
-        )
+        runCatching {
+            NativePlayerBridge.setWindowBorderlessFullscreen(
+                windowHwnd = fullscreenState.windowHwnd,
+                fullscreen = false,
+                x = 0,
+                y = 0,
+                width = 0,
+                height = 0,
+            )
+        }.getOrElse { failure ->
+            log.w(failure) { "Unable to exit borderless fullscreen" }
+            return
+        }
         val wasMaximized = fullscreenState.wasMaximized
         windowsFullscreenState = null
 
