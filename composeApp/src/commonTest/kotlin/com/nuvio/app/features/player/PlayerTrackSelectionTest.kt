@@ -188,7 +188,7 @@ class PlayerTrackSelectionTest {
         ))
         assertEquals(emptyList(), plan.targets)
         assertEquals(-1, findPreferredSubtitleTrackIndex(
-            tracks = listOf(subtitleTrack(index = 0, language = "en")),
+            tracks = listOf(subtitleTrack(index = 0, language = "en", isForced = false)),
             targets = plan.targets,
             mode = plan.mode,
         ))

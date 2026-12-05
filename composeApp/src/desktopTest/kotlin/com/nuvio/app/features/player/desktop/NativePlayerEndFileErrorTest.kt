@@ -58,7 +58,7 @@ class NativePlayerEndFileErrorTest {
             }
             SwingUtilities.invokeAndWait {}
             assertEquals(2, creates.get())
-            assertEquals(listOf("Localized failure (HTTP 428)"), messages)
+            assertEquals(listOf<String?>("Localized failure (HTTP 428)"), messages)
         } finally {
             controller.dispose()
         }
