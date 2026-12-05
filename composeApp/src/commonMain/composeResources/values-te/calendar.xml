@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">క్యాలెండర్</string>
+    <string name="calendar_month">నెల</string>
+    <string name="calendar_agenda">షెడ్యూల్</string>
+    <string name="calendar_description">మీ లైబ్రరీలోని సిరీస్ ఎపిసోడ్‌ల విడుదల తేదీలు.</string>
+    <string name="calendar_empty">షెడ్యూల్ చేసిన ఎపిసోడ్‌లు లేవు.</string>
+    <string name="calendar_empty_day">ఈ తేదీన ఎపిసోడ్‌లు లేవు.</string>
+    <string name="calendar_load_failed">ఎపిసోడ్ షెడ్యూల్‌లను లోడ్ చేయలేకపోయాము.</string>
+    <string name="calendar_partial">కొన్ని షెడ్యూల్‌లను లోడ్ చేయలేకపోయాము.</string>
+</resources>

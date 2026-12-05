@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Naptár</string>
+    <string name="calendar_month">Hónap</string>
+    <string name="calendar_agenda">Program</string>
+    <string name="calendar_description">A könyvtáradban lévő sorozatok epizódjainak megjelenési dátumai.</string>
+    <string name="calendar_empty">Nincsenek ütemezett epizódok.</string>
+    <string name="calendar_empty_day">Ezen a napon nincs epizód.</string>
+    <string name="calendar_load_failed">Nem sikerült betölteni az epizódok ütemezését.</string>
+    <string name="calendar_partial">Néhány ütemezés nem tölthető be.</string>
+</resources>

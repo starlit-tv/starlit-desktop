@@ -64,6 +64,8 @@ data class LibraryUiState(
     val isLoaded: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val profileId: Int? = null,
+    val profileGeneration: Long? = null,
 )
 
 fun MetaDetails.toLibraryItem(savedAtEpochMs: Long): LibraryItem =

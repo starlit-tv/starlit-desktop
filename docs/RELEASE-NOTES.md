@@ -5,6 +5,7 @@
 - Independent Windows and Linux release repository and update channel, preserving existing installation and application data identities.
 - Keep native playback, offline downloads, tracking and all existing desktop features.
 - Correct local Windows playback timeline seeking and keep the TV installer on its independent developer-preview release channel.
+- Add Library → Calendar, with month and agenda views of episode release dates for saved series.
 
 ## Starlit 1.34.0
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">カレンダー</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_agenda">一覧</string>
+    <string name="calendar_description">ライブラリ内のシリーズのエピソード配信日。</string>
+    <string name="calendar_empty">予定されているエピソードはありません。</string>
+    <string name="calendar_empty_day">この日にエピソードはありません。</string>
+    <string name="calendar_load_failed">エピソードの予定を読み込めませんでした。</string>
+    <string name="calendar_partial">一部の予定を読み込めませんでした。</string>
+</resources>

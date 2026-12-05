@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">לוח שנה</string>
+    <string name="calendar_month">חודש</string>
+    <string name="calendar_agenda">סדר יום</string>
+    <string name="calendar_description">תאריכי יציאת פרקים של סדרות בספרייה שלך.</string>
+    <string name="calendar_empty">אין פרקים מתוכננים.</string>
+    <string name="calendar_empty_day">אין פרקים בתאריך זה.</string>
+    <string name="calendar_load_failed">לא ניתן לטעון את מועדי הפרקים.</string>
+    <string name="calendar_partial">לא ניתן לטעון חלק מהמועדים.</string>
+</resources>

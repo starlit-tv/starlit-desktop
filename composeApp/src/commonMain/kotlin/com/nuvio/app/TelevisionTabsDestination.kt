@@ -122,7 +122,7 @@ internal fun TelevisionTabsDestination(
                         AppScreenTab.MyAnimeList -> "MyAnimeList"
                         else -> stringResource(Res.string.compose_nav_settings)
                     },
-                    selected = selectedTab == tab || (tab == AppScreenTab.Library && selectedTab == AppScreenTab.WatchLater),
+                    selected = selectedTab == tab || (tab == AppScreenTab.Library && selectedTab.isLibraryDestination()),
                     icon = {
                         Icon(
                             imageVector = when (tab) {

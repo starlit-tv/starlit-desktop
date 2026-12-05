@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">کیلنڈر</string>
+    <string name="calendar_month">مہینہ</string>
+    <string name="calendar_agenda">شیڈول</string>
+    <string name="calendar_description">آپ کی لائبریری کی سیریز کے اقساط جاری ہونے کی تاریخیں۔</string>
+    <string name="calendar_empty">کوئی طے شدہ قسط نہیں ہے۔</string>
+    <string name="calendar_empty_day">اس تاریخ کو کوئی قسط نہیں ہے۔</string>
+    <string name="calendar_load_failed">اقساط کا شیڈول لوڈ نہیں ہو سکا۔</string>
+    <string name="calendar_partial">کچھ شیڈول لوڈ نہیں ہو سکے۔</string>
+</resources>

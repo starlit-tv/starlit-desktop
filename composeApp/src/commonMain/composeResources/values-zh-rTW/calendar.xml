@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">日曆</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_agenda">行程</string>
+    <string name="calendar_description">媒體庫中影集的各集上架日期。</string>
+    <string name="calendar_empty">沒有已安排的集數。</string>
+    <string name="calendar_empty_day">此日期沒有集數。</string>
+    <string name="calendar_load_failed">無法載入影集行程。</string>
+    <string name="calendar_partial">部分行程無法載入。</string>
+</resources>

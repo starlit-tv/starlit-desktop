@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_month">Monat</string>
+    <string name="calendar_agenda">Terminübersicht</string>
+    <string name="calendar_description">Veröffentlichungstermine für Serienepisoden in deiner Bibliothek.</string>
+    <string name="calendar_empty">Keine geplanten Episoden.</string>
+    <string name="calendar_empty_day">An diesem Datum gibt es keine Episoden.</string>
+    <string name="calendar_load_failed">Episodentermine konnten nicht geladen werden.</string>
+    <string name="calendar_partial">Einige Termine konnten nicht geladen werden.</string>
+</resources>

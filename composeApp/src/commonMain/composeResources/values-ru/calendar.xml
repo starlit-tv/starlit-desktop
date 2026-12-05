@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Календарь</string>
+    <string name="calendar_month">Месяц</string>
+    <string name="calendar_agenda">Расписание</string>
+    <string name="calendar_description">Даты выхода эпизодов сериалов из вашей библиотеки.</string>
+    <string name="calendar_empty">Нет запланированных эпизодов.</string>
+    <string name="calendar_empty_day">На эту дату нет эпизодов.</string>
+    <string name="calendar_load_failed">Не удалось загрузить расписание эпизодов.</string>
+    <string name="calendar_partial">Не удалось загрузить некоторые расписания.</string>
+</resources>
