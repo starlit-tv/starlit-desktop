@@ -2813,6 +2813,7 @@
     <string name="p2p_consent_enable">Enable P2P</string>
     <string name="p2p_consent_cancel">Cancel</string>
     <string name="p2p_error_unknown">Unknown torrent error</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 is unavailable. Try another source.</string>
     <string name="settings_p2p_title">P2P Streaming</string>
     <string name="settings_playback_section_p2p">P2P STREAMING</string>
     <string name="settings_p2p_subtitle">Allow peer-to-peer (torrent) streams</string>

@@ -2644,6 +2644,7 @@
     <string name="p2p_consent_enable">Ota P2P käyttöön</string>
     <string name="p2p_consent_cancel">Peruuta</string>
     <string name="p2p_error_unknown">Tuntematon torrent-virhe</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 ei ole käytettävissä. Kokeile toista lähdettä.</string>
     <string name="settings_p2p_title">P2P Suoratoisto</string>
     <string name="settings_playback_section_p2p">P2P SUORAUS</string>
     <string name="settings_p2p_subtitle">Salli vertais- (torrent-) streamit</string>

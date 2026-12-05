@@ -109,7 +109,23 @@ internal class DownloadTorrentCacheOwnership(private val root: Path) : AutoClose
         return removeOwned(lease)
     }
 
-    /** Persist the actual TorrServer child PID after successful preparation, including restarts. */
+    /** Clear a stopped, leased in-process engine without invalidating its directory identity. */
+    @Synchronized fun clearOwnedContents(hash: String): Long {
+        val lease = active[normalizedTorrentHash(hash)] ?: return 0L
+        check(ownsSession(lease.hash, lease.session)) { "Torrent cache ownership marker is invalid" }
+        val (files, directories) = verifiedFiles(lease.session)
+        val retained = setOf(OWNER_FILE, LOCK_FILE, CHILD_PID_FILE).map { lease.session.resolve(it) }.toSet()
+        var reclaimed = 0L
+        files.filterNot { it in retained }.forEach { file ->
+            reclaimed += Files.size(file)
+            Files.delete(file)
+        }
+        directories.filter { it != lease.session }.asReversed().forEach(Files::delete)
+        Files.createDirectory(lease.session.resolve("pieces"))
+        return reclaimed
+    }
+
+    /** Persist the process PID which owns the active engine and its cache. */
     @Synchronized fun recordProcessId(hash: String, pid: Long?) {
         if (pid == null || pid <= 0L) return
         val lease = active[normalizedTorrentHash(hash)] ?: return

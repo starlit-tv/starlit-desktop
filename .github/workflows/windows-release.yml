@@ -12,6 +12,9 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/windows-release.yml'
+      - 'scripts/prepare-starlit-engine.py'
+      - 'scripts/verify-installed-starlit-engine.py'
+      - 'vendor/starlit-engine/**'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -126,6 +129,15 @@ jobs:
           nuget install Microsoft.Web.WebView2 -Version $env:WEBVIEW2_VERSION -OutputDirectory "$env:RUNNER_TEMP/nuget" -DirectDownload -NonInteractive -NoCache
           if ($LASTEXITCODE -ne 0) { throw 'WebView2 SDK installation failed.' }
           "WEBVIEW2_ROOT=$env:RUNNER_TEMP/nuget/Microsoft.Web.WebView2.$env:WEBVIEW2_VERSION" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build and verify pinned Starlit Engine
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          python -B scripts/prepare-starlit-engine.py --workers 3 --stage-resources build/starlit-engine/resources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $revision = (Get-Content vendor/starlit-engine/REVISION -Raw).Trim()
+          "STARLIT_ENGINE_TEST_LIBRARY=$((Resolve-Path "build/starlit-engine/$revision/native/Release/nuvio_engine.dll").Path)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "NUVIO_TORRSERVER_BINARY=$((Resolve-Path composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe).Path)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test and build the installer
         shell: pwsh
         env:
@@ -161,6 +173,8 @@ jobs:
             if (-not (Test-Path -LiteralPath (Join-Path $dir $file))) { throw "The installed app is missing $file." }
           }
           if ((Get-ItemProperty $key).DisplayVersion -ne $env:RELEASE_VERSION) { throw 'The Apps & Features entry has the wrong version.' }
+          python -B scripts/verify-installed-starlit-engine.py $dir windows-x64
+          if ($LASTEXITCODE -ne 0) { throw 'Installed native engine verification failed.' }
           $run = Start-Process -FilePath (Join-Path $dir 'Uninstall Starlit.exe') -ArgumentList '--uninstall', '--silent' -Wait -PassThru
           if ($run.ExitCode -ne 0) { Get-Content $log -ErrorAction SilentlyContinue; throw "Silent uninstall failed with exit code $($run.ExitCode)." }
           Start-Sleep -Seconds 8

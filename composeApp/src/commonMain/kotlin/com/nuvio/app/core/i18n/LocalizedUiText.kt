@@ -43,6 +43,7 @@ import nuvio.composeapp.generated.resources.media_movies
 import nuvio.composeapp.generated.resources.media_series
 import nuvio.composeapp.generated.resources.media_tv
 import nuvio.composeapp.generated.resources.p2p_error_unknown
+import nuvio.composeapp.generated.resources.p2p_error_v2_unavailable
 import nuvio.composeapp.generated.resources.settings_stream_badge_enter_url
 import nuvio.composeapp.generated.resources.settings_stream_badge_import_failed
 import nuvio.composeapp.generated.resources.settings_stream_badge_import_limit
@@ -161,6 +162,9 @@ fun localizedBadgeImportLimit(limit: Int): String =
 
 fun localizedP2pUnknownTorrentError(): String =
     resourceString("Unknown torrent error") { getString(Res.string.p2p_error_unknown) }
+
+fun localizedTorrentV2Unavailable(): String =
+    resourceString("Torrent v2 is unavailable. Try another source.") { getString(Res.string.p2p_error_v2_unavailable) }
 
 fun localizedByteUnit(unit: String): String =
     when (unit) {

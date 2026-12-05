@@ -1,6 +1,9 @@
 package com.nuvio.app.features.downloads
 
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.core.i18n.localizedP2pUnknownTorrentError
+import com.nuvio.app.core.i18n.localizedTorrentV2Unavailable
+import com.nuvio.engine.NuvioStreamMode
 import com.nuvio.app.features.p2p.*
 import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.*
@@ -41,16 +44,17 @@ private val torrentCacheOwnership by torrentCacheOwnershipDelegate
 private val torrentEngines = DownloadTorrentEngines(
     create = { hash ->
         val pieces = torrentCacheOwnership.claim(hash)
-        TorrServerBackend(
-            // A separate app instance can use the same hash concurrently. Keep both
-            // the engine's settings and its pieces in that instance's locked session.
+        StarlitEngineBackend(
             configurationDirectory = File(pieces.parentFile, "config"),
-            cacheDirectory = pieces)
+            cacheDirectory = pieces,
+            runtime = DesktopStarlitEngine::runtime,
+            streamMode = NuvioStreamMode.DOWNLOAD,
+        )
     },
     scope = transferScope,
     onRetired = { hash -> torrentCacheOwnership.retire(hash) },
-    onPreparing = { hash -> torrentCacheOwnership.invalidateProcessId(hash) },
-    onPrepared = { hash, backend -> torrentCacheOwnership.recordProcessId(hash, (backend as? TorrServerBackend)?.processId) },
+    onPreparing = { hash -> torrentCacheOwnership.recordProcessId(hash, ProcessHandle.current().pid()) },
+    serializeReaders = true,
 )
 private val shutdownHook by lazy {
     Runtime.getRuntime().addShutdownHook(Thread({
@@ -373,7 +377,7 @@ internal suspend fun copyDesktopDownload(item: DownloadItem, url: String, io: Do
     onProgress: (Long, Long?) -> Unit, expectedSize: Long? = null,
     selectedTorrentFile: TorrServerFile? = null,
     onAfterPartReset: (() -> Unit)? = null,
-    onRecoverMissingTorrent: (suspend () -> Unit)? = null,
+    onRecoverMissingTorrent: (suspend () -> String)? = null,
     requestTimeout: Duration = if (selectedTorrentFile == null) Duration.ofSeconds(30) else Duration.ofSeconds(90),
     onRetryDelay: suspend (Long) -> Unit = { delay(it) }): File {
     val file = prepareDownloadPath(item)
@@ -384,6 +388,7 @@ internal suspend fun copyDesktopDownload(item: DownloadItem, url: String, io: Do
     recoverFinalDownload(item)?.let { return it }
     check(!file.exists()) { "Destination file already exists; it was not overwritten" }
     val retryBudget = DesktopDownloadRetryBudget(part.takeIf { it.isFile }?.length() ?: 0L)
+    var currentUrl = url
     var entityRestarts = 0
     while (true) {
         currentCoroutineContext().ensureActive()
@@ -432,7 +437,7 @@ internal suspend fun copyDesktopDownload(item: DownloadItem, url: String, io: Do
             }
             suspend fun response(start: Long): HttpResponse<InputStream> {
                 // P2P streams may need more than 30 seconds to discover initial pieces.
-                val builder = HttpRequest.newBuilder(URI(url)).timeout(requestTimeout).GET()
+                val builder = HttpRequest.newBuilder(URI(currentUrl)).timeout(requestTimeout).GET()
                 item.sourceHeaders.forEach { (key, value) ->
                     if (key.lowercase() !in setOf("range", "if-range", "accept-encoding", "host", "content-length") && key.isNotBlank()) builder.header(key, value)
                 }
@@ -459,11 +464,12 @@ internal suspend fun copyDesktopDownload(item: DownloadItem, url: String, io: Do
             }
             val status = reply.statusCode()
             if (status != 200 && status != 206) {
-                // TorrServer can forget a torrent even while its process stays healthy.
+                // A native route can be retired even while the engine remains healthy.
                 // Re-add that magnet before retrying the same verified file/range.
                 if (status == 404 && selectedTorrentFile != null && onRecoverMissingTorrent != null) {
-                    try { onRecoverMissingTorrent() }
+                    try { io.close(); currentUrl = onRecoverMissingTorrent() }
                     catch (e: CancellationException) { throw e }
+                    catch (e: DownloadTorrentFileSelectionException) { throw e }
                     catch (e: Exception) { throw IOException("Torrent stream could not be restored: ${e.message}", e) }
                 }
                 if (status in setOf(408, 425, 429, 500, 502, 503, 504) ||
@@ -715,7 +721,7 @@ internal suspend fun awaitDownloadTorrentMetadata(backend: DesktopTorrentBackend
 /** Reads one file of a torrent through the engine shared by every download of that torrent. */
 internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTorrentEngines,
     settings: () -> P2pSettingsUiState, onSelected: (TorrServerFile) -> Unit = {},
-    copy: suspend (String, TorrServerFile, suspend () -> Unit) -> File): File {
+    copy: suspend (String, TorrServerFile, suspend () -> String) -> File): File {
     val hash = canonicalDownloadTorrentHash(checkNotNull(item.torrentHash) { "No downloadable media source" })
     val magnet = buildP2pMagnetUri(hash, DESKTOP_TORRENT_TRACKERS + item.torrentTrackers)
     val selectedSettings = settings()
@@ -724,7 +730,7 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
         // Adding a torrent the engine already has returns the existing one and its peers.
         val added = try { backend.addTorrent(magnet) } catch (e: DesktopTorrentEngineUnavailable) {
             if (hash.length == 64) throw DesktopTorrentEngineUnavailable(
-                "This Torrent v2 source could not be added by the installed engine. Try a v1 source or update TorrServer.",
+                localizedTorrentV2Unavailable(),
                 e, e.httpStatusCode)
             throw e
         }
@@ -734,7 +740,18 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
             item.seasonNumber, item.episodeNumber, downloadAbsoluteEpisode(item.episodeTitle),
             item.torrentFilenameAlternates, requireStrongEpisodeEvidence = item.sourceSelection != null)
         onSelected(chosen)
-        copy(backend.getStreamUrl(magnet, chosen.id), chosen, restore)
+        var url = backend.getStreamUrl(magnet, chosen.id)
+        val restoreStream = suspend {
+            val restored = backend.addTorrent(magnet)
+            val verifiedFiles = awaitDownloadTorrentMetadata(backend, restored, item = item, restoreMissingTorrent = restore)
+            if (verifiedFiles.none { it == chosen }) {
+                throw DownloadTorrentFileSelectionException(localizedP2pUnknownTorrentError())
+            }
+            backend.closeStream(url)
+            backend.getStreamUrl(magnet, chosen.id).also { url = it }
+        }
+        try { copy(url, chosen, restoreStream) }
+        finally { withContext(NonCancellable) { backend.closeStream(url) } }
     }
 }
 

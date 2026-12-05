@@ -9,6 +9,8 @@ import com.nuvio.app.features.p2p.desktopTorrentSettings
 import com.nuvio.app.features.p2p.downloadTorrentResourceBudget
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -35,6 +37,7 @@ import kotlin.test.assertTrue
 class DownloadTorrentResourcesTest {
     private class FakeBackend(private val onStart: () -> Unit = {}, private val onStop: () -> Unit = {}) : DesktopTorrentBackend {
         @Volatile var running = false
+        val healthChecks = AtomicInteger()
         override suspend fun prepare(settings: P2pSettingsUiState) {
             assertFalse(running)
             running = true
@@ -48,7 +51,7 @@ class DownloadTorrentResourcesTest {
                 onStop()
             }
         }
-        override suspend fun isHealthy() = running
+        override suspend fun isHealthy(): Boolean { healthChecks.incrementAndGet(); return running }
         override suspend fun addTorrent(magnetLink: String) = "fixture"
         override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 0, emptyList())
         override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/fixture"
@@ -78,6 +81,39 @@ class DownloadTorrentResourcesTest {
             withTimeout(3_000) { while (retired.get() < 2 || manager.backends().isNotEmpty()) delay(5) }
             assertTrue(manager.backends().isEmpty())
         } finally { scope.cancel() }
+    }
+
+    @Test fun nativeReadersSerializePreparationAndCancellationWithoutBlockingOtherHashes() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val backend = FakeBackend()
+        val hash = "a".repeat(40)
+        val manager = DownloadTorrentEngines(create = { if (it == hash) backend else FakeBackend() },
+            scope = scope, idleMs = 20, maxEngines = 2, serializeReaders = true)
+        val settings = P2pSettingsUiState(p2pEnabled = true)
+        val release = CompletableDeferred<Unit>()
+        try {
+            val first = async(start = CoroutineStart.UNDISPATCHED) {
+                manager.use(hash, settings) { release.await() }
+            }
+            assertTrue(backend.running)
+            val checks = backend.healthChecks.get()
+            val cancelled = async(start = CoroutineStart.UNDISPATCHED) {
+                manager.use(hash, settings) { error("Cancelled reader acquired the active route") }
+            }
+            assertFalse(cancelled.isCompleted)
+            assertEquals(checks, backend.healthChecks.get())
+            cancelled.cancelAndJoin()
+            val next = async(start = CoroutineStart.UNDISPATCHED) {
+                manager.use(hash, settings) { assertSame(backend, it); 42 }
+            }
+            assertFalse(next.isCompleted)
+            assertEquals(checks, backend.healthChecks.get(), "Waiting reader must not restart the active session")
+            withTimeout(3_000) { manager.use("b".repeat(40), settings) { assertTrue(it.isHealthy()) } }
+            assertFalse(next.isCompleted)
+            release.complete(Unit)
+            withTimeout(3_000) { first.await(); assertEquals(42, next.await()) }
+            withTimeout(3_000) { while (manager.backends().isNotEmpty()) delay(5) }
+        } finally { release.complete(Unit); scope.cancel() }
     }
 
     @Test fun atMostFiveIndependentBackendProcessesRunAndWaitingDoesNotLeakPermits() = runBlocking {

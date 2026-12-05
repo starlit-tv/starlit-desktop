@@ -2108,6 +2108,7 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     <string name="p2p_consent_enable">P2P'yi Etkinleştir</string>
     <string name="p2p_consent_cancel">İptal</string>
     <string name="p2p_error_unknown">Bilinmeyen torrent hatası</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 kullanılamıyor. Başka bir kaynak deneyin.</string>
     <string name="settings_p2p_title">P2P Akış</string>
     <string name="settings_playback_section_p2p">P2P AKIŞ</string>
     <string name="settings_p2p_subtitle">Eşten eşe (torrent) yayınlara izin ver</string>

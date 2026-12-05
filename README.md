@@ -27,7 +27,7 @@ Made by [Beelzebub2](https://github.com/Beelzebub2) · Based on [Nuvio](https://
 ### Watch
 
 - **A player built on mpv**, with a side panel for subtitle tracks, style and timing, and intro, recap and credits skipping from IntroDB.
-- **Streams from your add-ons and plugins**, cloud playback through Premiumize and TorBox, and torrent streaming through a bundled TorrServer engine.
+- **Streams from your add-ons and plugins**, cloud playback through Premiumize and TorBox, and torrent streaming through bundled Starlit Engine (next release).
 - **Continue Watching, Watch Later and collections.** Middle-click any title card to save it for later, and keep separate libraries per profile.
 - **Episode calendar.** See dated releases for saved series in your profile in month and agenda views. [Calendar behavior and limits](docs/EPISODE-CALENDAR.md).
 
@@ -40,7 +40,7 @@ Made by [Beelzebub2](https://github.com/Beelzebub2) · Based on [Nuvio](https://
 ### Offline
 
 - **Download whole seasons ahead of time** and play them from disk instead of waiting for a stream.
-- **Local opening and ending detection** learns recurring audio from nearby episodes using [Intro Skipper](https://github.com/intro-skipper/intro-skipper)-derived fingerprint matching. Completed downloads, supported direct HTTP media and already-cached TorrServer pieces can provide fingerprints. Two independent trusted timestamp references are required before automatic skipping of a completed download is permitted. Optional encrypted desktop-to-desktop reference transfer supports manual skip suggestions after local audio matching. Requires FFmpeg with Chromaprint support and FFprobe together (installed as a distro dependency with Linux DEB packages). See [detection requirements and limits](docs/SKIP-DETECTION.md).
+- **Local opening and ending detection** learns recurring audio from nearby episodes using [Intro Skipper](https://github.com/intro-skipper/intro-skipper)-derived fingerprint matching. Completed downloads, supported direct HTTP media and already-verified Starlit Engine cache ranges can provide fingerprints. Two independent trusted timestamp references are required before automatic skipping of a completed download is permitted. Optional encrypted desktop-to-desktop reference transfer supports manual skip suggestions after local audio matching. Requires FFmpeg with Chromaprint support and FFprobe together (installed as a distro dependency with Linux DEB packages). See [detection requirements and limits](docs/SKIP-DETECTION.md).
 - Each episode finds its own source. Starlit picks the highest quality available by default, saves to a folder you choose, and resumes unfinished downloads after a restart.
 - Library → Downloads shows progress, speed and status, with Pause all and Resume all.
 
@@ -84,11 +84,12 @@ The native Linux player embeds libmpv through X11; Wayland sessions need working
 
 ## Build from source
 
-You need JDK 21. Starlit reuses Nuvio's pinned native runtimes (libmpv and TorrServer), so fetch the pinned objects from this repository's Git LFS store first:
+You need JDK 21. Starlit uses pinned libmpv and Starlit Engine runtimes. Fetch libmpv and the legacy test fixture from Git LFS first:
 
 ```bash
 git lfs fetch origin HEAD --include='composeApp/src/desktopMain/native/windows/runtime/**,composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe' --exclude=''
 git lfs checkout
+python -B scripts/prepare-starlit-engine.py --stage-resources build/starlit-engine/resources
 ```
 
 Run the app, or run the desktop tests:
@@ -137,7 +138,7 @@ Starlit stands on other people's work, and they deserve the credit.
 **Playback and streaming**
 
 - [mpv / libmpv](https://github.com/mpv-player/mpv): desktop playback.
-- [TorrServer](https://github.com/YouROK/TorrServer) by YouROK: the torrent streaming and download engine.
+- [Starlit Engine](https://github.com/starlit-tv/starlit-engine): the native torrent streaming and download engine (GPL-3.0-or-later). TorrServer remains a legacy integration-test fixture.
 - [MPVKit](https://github.com/mpvkit/MPVKit) and [AndroidX Media3 ExoPlayer](https://github.com/androidx/media): playback in the iOS and Android builds of the shared codebase.
 
 **Libraries**

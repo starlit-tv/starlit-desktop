@@ -2201,6 +2201,7 @@
     <string name="p2p_consent_enable">Включить P2P</string>
     <string name="p2p_consent_cancel">Отмена</string>
     <string name="p2p_error_unknown">Неизвестная ошибка торрента</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 недоступен. Попробуйте другой источник.</string>
     <string name="settings_p2p_title">P2P Потоковая передача</string>
     <string name="settings_playback_section_p2p">P2P-СТРИМИНГ</string>
     <string name="settings_p2p_subtitle">Разрешить одноранговые (торрент) потоки</string>

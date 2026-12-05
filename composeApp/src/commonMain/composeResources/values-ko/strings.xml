@@ -2644,6 +2644,7 @@
     <string name="p2p_consent_enable">활성화 P2P</string>
     <string name="p2p_consent_cancel">취소</string>
     <string name="p2p_error_unknown">알 수 없는 토렌트 오류</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2를 사용할 수 없습니다. 다른 소스를 시도하세요.</string>
     <string name="settings_p2p_title">P2P 스트리밍</string>
     <string name="settings_playback_section_p2p">P2P 스트리밍 중</string>
     <string name="settings_p2p_subtitle">P2P(토렌트) 스트림 허용</string>
