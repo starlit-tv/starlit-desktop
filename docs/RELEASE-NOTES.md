@@ -6,6 +6,7 @@
 - Keep native playback, offline downloads, tracking and all existing desktop features.
 - Replace the bundled desktop torrent runtime with Starlit Engine, including verified playback and download ranges, bounded cache reads, and native package integrity checks.
 - Correct local Windows playback timeline seeking and keep the TV installer on its independent developer-preview release channel.
+- Harden desktop startup and window recovery, surface native playback errors, retry eligible HTTP 403/428 sources and recover rejected Discord activity updates.
 - Start MyAnimeList rewatches after verified playback begins and automatically increment the completed rewatch count once every episode of an unambiguously matched entry is watched again. Partial playback checkpoints survive app restarts; jumping to the end or retrying a completion request cannot create an extra rewatch. Ambiguous season mappings still require manual completion.
 - Add Library → Calendar, with month and agenda views of episode release dates for saved series.
 
