@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_month">Maand</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Releasedatums van afleveringen van series in je bibliotheek.</string>
+    <string name="calendar_empty">Geen geplande afleveringen.</string>
+    <string name="calendar_empty_day">Geen afleveringen op deze datum.</string>
+    <string name="calendar_load_failed">Kan het afleveringsschema niet laden.</string>
+    <string name="calendar_partial">Sommige schema’s konden niet worden geladen.</string>
+</resources>

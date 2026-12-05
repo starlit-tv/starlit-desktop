@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">ปฏิทิน</string>
+    <string name="calendar_month">เดือน</string>
+    <string name="calendar_agenda">กำหนดการ</string>
+    <string name="calendar_description">วันเผยแพร่ตอนของซีรีส์ในคลังของคุณ</string>
+    <string name="calendar_empty">ไม่มีตอนที่กำหนดไว้</string>
+    <string name="calendar_empty_day">ไม่มีตอนในวันที่นี้</string>
+    <string name="calendar_load_failed">โหลดกำหนดการของตอนไม่สำเร็จ</string>
+    <string name="calendar_partial">โหลดกำหนดการบางรายการไม่สำเร็จ</string>
+</resources>

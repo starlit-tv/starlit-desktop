@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_month">Lună</string>
+    <string name="calendar_agenda">Agendă</string>
+    <string name="calendar_description">Datele de lansare ale episoadelor serialelor din biblioteca ta.</string>
+    <string name="calendar_empty">Nu există episoade programate.</string>
+    <string name="calendar_empty_day">Nu există episoade la această dată.</string>
+    <string name="calendar_load_failed">Nu s-a putut încărca programul episoadelor.</string>
+    <string name="calendar_partial">Unele programe nu au putut fi încărcate.</string>
+</resources>

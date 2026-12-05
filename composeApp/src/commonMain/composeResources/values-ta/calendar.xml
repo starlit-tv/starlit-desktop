@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">நாள்காட்டி</string>
+    <string name="calendar_month">மாதம்</string>
+    <string name="calendar_agenda">அட்டவணை</string>
+    <string name="calendar_description">உங்கள் நூலகத்திலுள்ள தொடர்களின் எபிசோடு வெளியீட்டுத் தேதிகள்.</string>
+    <string name="calendar_empty">திட்டமிடப்பட்ட எபிசோடுகள் இல்லை.</string>
+    <string name="calendar_empty_day">இந்தத் தேதியில் எபிசோடுகள் இல்லை.</string>
+    <string name="calendar_load_failed">எபிசோடு அட்டவணையை ஏற்ற முடியவில்லை.</string>
+    <string name="calendar_partial">சில அட்டவணைகளை ஏற்ற முடியவில்லை.</string>
+</resources>

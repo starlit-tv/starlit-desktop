@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalendar</string>
+    <string name="calendar_month">Bulan</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Tarikh keluaran episod siri dalam pustaka anda.</string>
+    <string name="calendar_empty">Tiada episod dijadualkan.</string>
+    <string name="calendar_empty_day">Tiada episod pada tarikh ini.</string>
+    <string name="calendar_load_failed">Jadual episod tidak dapat dimuatkan.</string>
+    <string name="calendar_partial">Sesetengah jadual tidak dapat dimuatkan.</string>
+</resources>

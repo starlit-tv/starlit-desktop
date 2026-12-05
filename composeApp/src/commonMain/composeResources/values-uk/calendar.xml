@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Календар</string>
+    <string name="calendar_month">Місяць</string>
+    <string name="calendar_agenda">Розклад</string>
+    <string name="calendar_description">Дати виходу епізодів серіалів із вашої бібліотеки.</string>
+    <string name="calendar_empty">Немає запланованих епізодів.</string>
+    <string name="calendar_empty_day">На цю дату немає епізодів.</string>
+    <string name="calendar_load_failed">Не вдалося завантажити розклад епізодів.</string>
+    <string name="calendar_partial">Не вдалося завантажити деякі розклади.</string>
+</resources>

@@ -719,6 +719,8 @@ object LibraryRepository {
                 isLoaded = providerSnapshot.hasLoaded,
                 isLoading = providerSnapshot.isLoading,
                 errorMessage = providerSnapshot.errorMessage,
+                profileId = localSnapshot.token.profileId,
+                profileGeneration = localSnapshot.token.generation,
             )
             localState.runIfTokenCurrent(localSnapshot.token) {
                 _uiState.value = newUiState
@@ -748,6 +750,8 @@ object LibraryRepository {
             isLoaded = localSnapshot.hasLoaded,
             isLoading = localSnapshot.isLoading,
             errorMessage = null,
+            profileId = localSnapshot.token.profileId,
+            profileGeneration = localSnapshot.token.generation,
         )
         localState.runIfCurrent(localSnapshot) {
             _uiState.value = newUiState

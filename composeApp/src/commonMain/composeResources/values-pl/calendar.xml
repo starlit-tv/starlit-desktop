@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalendarz</string>
+    <string name="calendar_month">Miesiąc</string>
+    <string name="calendar_agenda">Harmonogram</string>
+    <string name="calendar_description">Daty premiery odcinków seriali z Twojej biblioteki.</string>
+    <string name="calendar_empty">Brak zaplanowanych odcinków.</string>
+    <string name="calendar_empty_day">Brak odcinków w tym dniu.</string>
+    <string name="calendar_load_failed">Nie udało się wczytać harmonogramu odcinków.</string>
+    <string name="calendar_partial">Nie udało się wczytać niektórych harmonogramów.</string>
+</resources>

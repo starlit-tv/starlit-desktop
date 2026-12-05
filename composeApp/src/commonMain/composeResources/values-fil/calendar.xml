@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalendaryo</string>
+    <string name="calendar_month">Buwan</string>
+    <string name="calendar_agenda">Iskedyul</string>
+    <string name="calendar_description">Mga petsa ng paglabas ng mga episode ng serye sa iyong library.</string>
+    <string name="calendar_empty">Walang nakatakdang episode.</string>
+    <string name="calendar_empty_day">Walang episode sa petsang ito.</string>
+    <string name="calendar_load_failed">Hindi ma-load ang iskedyul ng mga episode.</string>
+    <string name="calendar_partial">Hindi ma-load ang ilang iskedyul.</string>
+</resources>
