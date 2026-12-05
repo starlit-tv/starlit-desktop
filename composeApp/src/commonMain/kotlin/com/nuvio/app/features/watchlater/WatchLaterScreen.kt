@@ -2,6 +2,8 @@ package com.nuvio.app.features.watchlater
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +52,7 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_got_it
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.action_resume
+import nuvio.composeapp.generated.resources.calendar_title
 import nuvio.composeapp.generated.resources.detail_action_watched
 import nuvio.composeapp.generated.resources.detail_minutes_left
 import nuvio.composeapp.generated.resources.library_title
@@ -66,10 +69,10 @@ import nuvio.composeapp.generated.resources.watch_later_series
 import nuvio.composeapp.generated.resources.watch_later_tip
 import org.jetbrains.compose.resources.stringResource
 
-/** The two Library destinations on desktop and mobile. */
-internal enum class LibraryView { Library, WatchLater }
+/** The Library destinations. */
+internal enum class LibraryView { Library, WatchLater, Calendar }
 
-/** Library | Watch Later switch shown under the Library title. */
+/** Destination switch shown under the Library title. */
 @Composable
 internal fun LibraryViewSwitcher(selected: LibraryView, onSelect: (LibraryView) -> Unit, modifier: Modifier = Modifier) {
     val savedAll by remember { WatchLaterRepository.ensureLoaded(); WatchLaterRepository.items }.collectAsState()
@@ -83,10 +86,10 @@ internal fun LibraryViewSwitcher(selected: LibraryView, onSelect: (LibraryView) 
         segments = listOf(
             NuvioSegment(LibraryView.Library, stringResource(Res.string.library_title)),
             NuvioSegment(LibraryView.WatchLater, stringResource(Res.string.watch_later), count = saved.size.takeIf { it > 0 }?.toString()),
-        ),
+        ) + if (isDesktop) listOf(NuvioSegment(LibraryView.Calendar, stringResource(Res.string.calendar_title))) else emptyList(),
         selected = selected,
         onSelect = onSelect,
-        modifier = modifier,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         size = if (isDesktop) NuvioSegmentedSize.Regular else NuvioSegmentedSize.Touch,
     )
 }
@@ -98,6 +101,7 @@ internal fun WatchLaterScreen(
     modifier: Modifier = Modifier,
     topChromePadding: Dp? = null,
     onShowLibrary: () -> Unit = {},
+    onShowCalendar: () -> Unit = {},
 ) {
     val savedAll by remember { WatchLaterRepository.ensureLoaded(); WatchLaterRepository.items }.collectAsState()
     val progress by remember { WatchProgressRepository.ensureLoaded(); WatchProgressRepository.uiState }.collectAsState()
@@ -126,7 +130,13 @@ internal fun WatchLaterScreen(
         ) {
             LibraryViewSwitcher(
                 selected = LibraryView.WatchLater,
-                onSelect = { if (it == LibraryView.Library) onShowLibrary() },
+                onSelect = {
+                    when (it) {
+                        LibraryView.Library -> onShowLibrary()
+                        LibraryView.Calendar -> onShowCalendar()
+                        LibraryView.WatchLater -> Unit
+                    }
+                },
             )
             if (!tipDismissed && saved.isNotEmpty()) {
                 Row(

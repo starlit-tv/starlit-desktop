@@ -2,6 +2,7 @@ package com.nuvio.app.features.player.desktop
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
 import kotlin.test.Test
@@ -9,6 +10,60 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NativePlayerEndFileErrorTest {
+    @Test
+    fun retriesRejectedBrowserAgentOnceAndReportsTheSecondFailure() {
+        val starts = List(2) { CountDownLatch(1) }
+        val sinks = List(2) { AtomicReference<NativePlayerEventSink>() }
+        val sentHeaders = List(2) { AtomicReference<Array<String>>() }
+        val creates = AtomicInteger()
+        val messages = mutableListOf<String?>()
+        val controller = NativePlayerController(
+            host = NativePlayerHost(),
+            nativeCreate = { _, _, headers, _, _, _, _, _, _, sink ->
+                val index = creates.getAndIncrement()
+                if (index < starts.size) {
+                    sentHeaders[index].set(headers)
+                    sinks[index].set(sink)
+                    starts[index].countDown()
+                }
+                41L + index
+            },
+            nativeDispose = {},
+            isHostDisplayable = { true },
+            resolveHostView = { 1L },
+            playbackErrorMessage = { "Localized failure" },
+        )
+        try {
+            controller.attach(
+                sourceUrl = "https://example.invalid/video",
+                sourceHeaders = mapOf("User-Agent" to "Mozilla/5.0"),
+                playWhenReady = true,
+                initialPositionMs = 0L,
+                decoderPriority = 0,
+                nvidiaRtxSuperResolutionEnabled = false,
+                onError = { messages += it },
+            )
+            assertTrue(starts[0].await(5, TimeUnit.SECONDS))
+            checkNotNull(sinks[0].get()).apply {
+                onPlayerEvent("mpvHttpStatus", 403.0)
+                onPlayerEvent("mpvEndFileError", -13.0)
+            }
+            assertTrue(starts[1].await(5, TimeUnit.SECONDS))
+            assertTrue(sentHeaders[0].get().any { it.contains("Mozilla/5.0") })
+            assertTrue(sentHeaders[1].get().any { it.contains("StarlitPlayer/1.0") })
+            checkNotNull(sinks[1].get()).apply {
+                onPlayerEvent("mpvHttpStatus", 428.0)
+                onPlayerEvent("mpvEndFileError", -13.0)
+                onPlayerEvent("mpvEndFileError", -13.0)
+            }
+            SwingUtilities.invokeAndWait {}
+            assertEquals(2, creates.get())
+            assertEquals(listOf<String?>("Localized failure (HTTP 428)"), messages)
+        } finally {
+            controller.dispose()
+        }
+    }
+
     @Test
     fun acceptsOnlyOneAsynchronousErrorFromTheCurrentSource() {
         val sinks = (1..2).map { AtomicReference<NativePlayerEventSink>() }

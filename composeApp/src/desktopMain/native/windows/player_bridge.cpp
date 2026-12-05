@@ -112,6 +112,7 @@ struct mpv_node_list {
 typedef enum mpv_event_id {
     MPV_EVENT_NONE = 0,
     MPV_EVENT_SHUTDOWN = 1,
+    MPV_EVENT_LOG_MESSAGE = 2,
     MPV_EVENT_END_FILE = 7,
     MPV_EVENT_VIDEO_RECONFIG = 17,
     MPV_EVENT_FILE_LOADED = 8,
@@ -125,9 +126,22 @@ typedef struct mpv_event {
     uint64_t reply_userdata;
     void *data;
 } mpv_event;
+
+struct mpv_event_end_file {
+    int reason;
+    int error;
+};
+
+struct mpv_event_log_message {
+    const char *prefix;
+    const char *level;
+    const char *text;
+    int log_level;
+};
 }
 
 #include "../playback_diagnostics.h"
+#include "../mpv_load_error.h"
 
 namespace {
 
@@ -575,6 +589,7 @@ struct MpvApi {
     using mpv_observe_property_fn = int (*)(mpv_handle *, uint64_t, const char *, mpv_format);
     using mpv_wait_event_fn = mpv_event *(*)(mpv_handle *, double);
     using mpv_wakeup_fn = void (*)(mpv_handle *);
+    using mpv_request_log_messages_fn = int (*)(mpv_handle *, const char *);
 
     HMODULE library = nullptr;
     std::once_flag loadOnce;
@@ -596,6 +611,7 @@ struct MpvApi {
     mpv_observe_property_fn observeProperty = nullptr;
     mpv_wait_event_fn waitEvent = nullptr;
     mpv_wakeup_fn wakeup = nullptr;
+    mpv_request_log_messages_fn requestLogMessages = nullptr;
 
     void ensureLoaded() {
         std::call_once(loadOnce, [this]() { load(); });
@@ -658,6 +674,7 @@ struct MpvApi {
         observeProperty = loadSymbol<mpv_observe_property_fn>("mpv_observe_property");
         waitEvent = loadSymbol<mpv_wait_event_fn>("mpv_wait_event");
         wakeup = loadSymbol<mpv_wakeup_fn>("mpv_wakeup");
+        requestLogMessages = loadSymbol<mpv_request_log_messages_fn>("mpv_request_log_messages");
     }
 
     template <typename T>
@@ -2511,6 +2528,7 @@ private:
             if (initResult < 0) {
                 throw std::runtime_error(std::string("mpv_initialize failed: ") + api.errorText(initResult));
             }
+            api.requestLogMessages(mpv, "warn");
 
             // Discover a spare virtual device at startup, while COM is
             // initialized on this player UI thread. Never choose the user's
@@ -2799,6 +2817,21 @@ private:
             }
             if (event->event_id == MPV_EVENT_VIDEO_RECONFIG) {
                 updateRtxVideoFilter();
+            }
+            if (event->event_id == MPV_EVENT_LOG_MESSAGE) {
+                const auto *msg = static_cast<const mpv_event_log_message *>(event->data);
+                if (msg && msg->prefix && msg->text) {
+                    const int status = starlit::mpvHttpStatus(msg->prefix, msg->text);
+                    if (status) sendPlayerEvent("mpvHttpStatus", status);
+                }
+            }
+            if (event->event_id == MPV_EVENT_FILE_LOADED) {
+                sendPlayerEvent("mpvFileLoaded", 0);
+            }
+            if (event->event_id == MPV_EVENT_END_FILE) {
+                const auto *end = static_cast<const mpv_event_end_file *>(event->data);
+                // libmpv's MPV_END_FILE_REASON_ERROR is 4.
+                if (end && end->reason == 4) sendPlayerEvent("mpvEndFileError", end->error);
             }
             if (event->event_id == MPV_EVENT_PROPERTY_CHANGE || event->event_id == MPV_EVENT_FILE_LOADED ||
                 event->event_id == MPV_EVENT_END_FILE || event->event_id == MPV_EVENT_QUEUE_OVERFLOW) {

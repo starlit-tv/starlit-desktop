@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Takvim</string>
+    <string name="calendar_month">Ay</string>
+    <string name="calendar_agenda">Ajanda</string>
+    <string name="calendar_description">Kitaplığındaki dizilerin bölüm yayın tarihleri.</string>
+    <string name="calendar_empty">Planlanmış bölüm yok.</string>
+    <string name="calendar_empty_day">Bu tarihte bölüm yok.</string>
+    <string name="calendar_load_failed">Bölüm takvimi yüklenemedi.</string>
+    <string name="calendar_partial">Bazı takvimler yüklenemedi.</string>
+</resources>

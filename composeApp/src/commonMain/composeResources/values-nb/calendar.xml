@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_month">Måned</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Utgivelsesdatoer for episoder i seriene i biblioteket ditt.</string>
+    <string name="calendar_empty">Ingen planlagte episoder.</string>
+    <string name="calendar_empty_day">Ingen episoder på denne datoen.</string>
+    <string name="calendar_load_failed">Kunne ikke laste episodeplanen.</string>
+    <string name="calendar_partial">Noen planer kunne ikke lastes.</string>
+</resources>

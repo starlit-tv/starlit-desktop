@@ -244,7 +244,7 @@ internal fun MainTabsDestination(
                 label = stringResource(Res.string.compose_nav_discover),
             ),
             FloatingNavigationItem(
-                selected = selectedTab == AppScreenTab.Library || selectedTab == AppScreenTab.WatchLater,
+                selected = selectedTab.isLibraryDestination(),
                 onClick = { onTabSelected(AppScreenTab.Library) },
                 drawable = Res.drawable.sidebar_library,
                 label = stringResource(Res.string.compose_nav_library),
@@ -282,7 +282,7 @@ internal fun MainTabsDestination(
                             contentDescription = stringResource(Res.string.compose_nav_search),
                         )
                         NavItem(
-                            selected = selectedTab == AppScreenTab.Library || selectedTab == AppScreenTab.WatchLater,
+                            selected = selectedTab.isLibraryDestination(),
                             onClick = { onTabSelected(AppScreenTab.Library) },
                             icon = Res.drawable.sidebar_library,
                             contentDescription = stringResource(Res.string.compose_nav_library),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalenteri</string>
+    <string name="calendar_month">Kuukausi</string>
+    <string name="calendar_agenda">Ohjelma</string>
+    <string name="calendar_description">Kirjastosi sarjojen jaksojen julkaisupäivät.</string>
+    <string name="calendar_empty">Ei ajastettuja jaksoja.</string>
+    <string name="calendar_empty_day">Ei jaksoja tälle päivälle.</string>
+    <string name="calendar_load_failed">Jaksojen aikataulua ei voitu ladata.</string>
+    <string name="calendar_partial">Joitakin aikatauluja ei voitu ladata.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalenda</string>
+    <string name="calendar_month">Mwezi</string>
+    <string name="calendar_agenda">Ratiba</string>
+    <string name="calendar_description">Tarehe za kutolewa kwa vipindi vya mfululizo katika maktaba yako.</string>
+    <string name="calendar_empty">Hakuna vipindi vilivyopangwa.</string>
+    <string name="calendar_empty_day">Hakuna vipindi tarehe hii.</string>
+    <string name="calendar_load_failed">Imeshindwa kupakia ratiba za vipindi.</string>
+    <string name="calendar_partial">Baadhi ya ratiba hazikupakiwa.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Lịch</string>
+    <string name="calendar_month">Tháng</string>
+    <string name="calendar_agenda">Lịch trình</string>
+    <string name="calendar_description">Ngày phát hành các tập của bộ phim trong thư viện của bạn.</string>
+    <string name="calendar_empty">Không có tập nào được lên lịch.</string>
+    <string name="calendar_empty_day">Không có tập nào vào ngày này.</string>
+    <string name="calendar_load_failed">Không thể tải lịch phát hành tập phim.</string>
+    <string name="calendar_partial">Không thể tải một số lịch phát hành.</string>
+</resources>

@@ -108,7 +108,14 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             ?.takeIf { it.isNotBlank() }
         val wasFullscreenOnLastExit = remember { DesktopWindowModeStorage.loadWasFullscreen() }
         val wasMaximizedOnLastExit = remember { DesktopWindowModeStorage.loadWasMaximized() }
-        val savedGeometry = remember { DesktopWindowModeStorage.loadWindowedGeometry() }
+        val savedGeometry = remember {
+            val screens = runCatching {
+                java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices
+                    .map { it.defaultConfiguration.bounds }
+            }.getOrNull()
+            DesktopWindowModeStorage.loadWindowedGeometry()
+                ?.takeIf { screens == null || it.isVisibleOn(screens) }
+        }
         val restoresMaximizedWindowPlacement = DesktopHostOs.current != DesktopHostOs.MACOS
         val initialPlacement = when {
             wasFullscreenOnLastExit && DesktopHostOs.current != DesktopHostOs.WINDOWS -> {
@@ -207,11 +214,11 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             LaunchedEffect(window, appIconState.selected) {
                 val backgroundSuffix = "-transparent"
                 val iconPath = "icons/app-icon-${appIconState.selected.key}$backgroundSuffix.png"
-                Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
-                    ImageIO.read(stream)?.let { image ->
-                        window.iconImages = listOf(image)
+                runCatching {
+                    Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
+                        ImageIO.read(stream)
                     }
-                }
+                }.getOrNull()?.let { image -> window.iconImages = listOf(image) }
             }
 
             LaunchedEffect(window) {

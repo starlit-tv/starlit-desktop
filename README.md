@@ -29,6 +29,7 @@ Made by [Beelzebub2](https://github.com/Beelzebub2) · Based on [Nuvio](https://
 - **A player built on mpv**, with a side panel for subtitle tracks, style and timing, and intro, recap and credits skipping from IntroDB.
 - **Streams from your add-ons and plugins**, cloud playback through Premiumize and TorBox, and torrent streaming through bundled Starlit Engine (next release).
 - **Continue Watching, Watch Later and collections.** Middle-click any title card to save it for later, and keep separate libraries per profile.
+- **Episode calendar.** See dated releases for saved series in your profile in month and agenda views. [Calendar behavior and limits](docs/EPISODE-CALENDAR.md).
 
 ### Anime
 

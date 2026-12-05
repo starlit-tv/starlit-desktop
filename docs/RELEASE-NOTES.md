@@ -6,6 +6,7 @@
 - Keep native playback, offline downloads, tracking and all existing desktop features.
 - Replace the bundled desktop torrent runtime with Starlit Engine, including verified playback and download ranges, bounded cache reads, and native package integrity checks.
 - Correct local Windows playback timeline seeking and keep the TV installer on its independent developer-preview release channel.
+- Add Library → Calendar, with month and agenda views of episode release dates for saved series.
 
 ## Starlit 1.34.0
 

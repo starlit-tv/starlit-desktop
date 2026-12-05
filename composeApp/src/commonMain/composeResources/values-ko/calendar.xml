@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">캘린더</string>
+    <string name="calendar_month">월</string>
+    <string name="calendar_agenda">일정</string>
+    <string name="calendar_description">라이브러리에 있는 시리즈의 에피소드 공개일입니다.</string>
+    <string name="calendar_empty">예정된 에피소드가 없습니다.</string>
+    <string name="calendar_empty_day">이 날짜에 에피소드가 없습니다.</string>
+    <string name="calendar_load_failed">에피소드 일정을 불러오지 못했습니다.</string>
+    <string name="calendar_partial">일부 일정을 불러오지 못했습니다.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">ক্যালেন্ডার</string>
+    <string name="calendar_month">মাস</string>
+    <string name="calendar_agenda">সময়সূচি</string>
+    <string name="calendar_description">আপনার লাইব্রেরির সিরিজগুলোর পর্ব প্রকাশের তারিখ।</string>
+    <string name="calendar_empty">কোনো নির্ধারিত পর্ব নেই।</string>
+    <string name="calendar_empty_day">এই তারিখে কোনো পর্ব নেই।</string>
+    <string name="calendar_load_failed">পর্বের সময়সূচি লোড করা যায়নি।</string>
+    <string name="calendar_partial">কিছু সময়সূচি লোড করা যায়নি।</string>
+</resources>

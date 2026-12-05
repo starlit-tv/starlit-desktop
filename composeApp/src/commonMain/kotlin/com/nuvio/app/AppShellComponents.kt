@@ -287,6 +287,8 @@ internal fun AppTabHost(
                             onSelect = { view ->
                                 if (view == com.nuvio.app.features.watchlater.LibraryView.WatchLater) {
                                     actions.onTabSelected(AppScreenTab.WatchLater)
+                                } else if (view == com.nuvio.app.features.watchlater.LibraryView.Calendar) {
+                                    actions.onTabSelected(AppScreenTab.Calendar)
                                 }
                             },
                         )
@@ -301,6 +303,17 @@ internal fun AppTabHost(
                     modifier = Modifier.fillMaxSize(),
                     topChromePadding = state.topChromePadding,
                     onShowLibrary = { actions.onTabSelected(AppScreenTab.Library) },
+                    onShowCalendar = { actions.onTabSelected(AppScreenTab.Calendar) },
+                )
+            }
+
+            AppScreenTab.Calendar -> {
+                com.nuvio.app.features.calendar.CalendarScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    topChromePadding = state.topChromePadding,
+                    onShowLibrary = { actions.onTabSelected(AppScreenTab.Library) },
+                    onShowWatchLater = { actions.onTabSelected(AppScreenTab.WatchLater) },
+                    onShowDetails = { actions.onPosterClick?.invoke(it) },
                 )
             }
 
@@ -881,7 +894,7 @@ internal fun DesktopHoverSidebar(
                 }
                 DesktopSidebarItem(
                     label = stringResource(Res.string.compose_nav_library),
-                    selected = selectedTab == AppScreenTab.Library || selectedTab == AppScreenTab.WatchLater,
+                    selected = selectedTab.isLibraryDestination(),
                     expanded = sidebarExpanded,
                     onClick = { selectTab(AppScreenTab.Library) },
                 ) { color ->

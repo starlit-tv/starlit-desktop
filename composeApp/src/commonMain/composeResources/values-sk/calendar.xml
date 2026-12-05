@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalendár</string>
+    <string name="calendar_month">Mesiac</string>
+    <string name="calendar_agenda">Prehľad</string>
+    <string name="calendar_description">Dátumy vydania epizód seriálov vo vašej knižnici.</string>
+    <string name="calendar_empty">Žiadne naplánované epizódy.</string>
+    <string name="calendar_empty_day">V tento deň nie sú žiadne epizódy.</string>
+    <string name="calendar_load_failed">Nepodarilo sa načítať plán epizód.</string>
+    <string name="calendar_partial">Niektoré plány sa nepodarilo načítať.</string>
+</resources>
