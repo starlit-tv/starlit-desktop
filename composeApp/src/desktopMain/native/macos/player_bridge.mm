@@ -11,6 +11,7 @@
 #include <jni.h>
 #include <mpv/client.h>
 #include "../playback_diagnostics.h"
+#include "../mpv_load_error.h"
 #include <mpv/render.h>
 #include <mpv/render_gl.h>
 
@@ -1564,6 +1565,7 @@ static void setMpvOptionString(mpv_handle *mpv, const char *name, const char *va
         NSString *reason = [NSString stringWithFormat:@"mpv_initialize failed: %s", mpv_error_string(initResult)];
         @throw [NSException exceptionWithName:@"PlayerBridgeError" reason:reason userInfo:nil];
     }
+    mpv_request_log_messages(_mpv, "warn");
     [self startMpvEventDrain];
 
     NSString *renderError = nil;
@@ -1986,6 +1988,17 @@ static void nuvioMpvWakeup(void *ctx) {
         mpv_event *event = mpv_wait_event(mpv, 0);
         if (!event || event->event_id == MPV_EVENT_NONE) break;
         switch (event->event_id) {
+            case MPV_EVENT_LOG_MESSAGE: {
+                const auto *msg = static_cast<const mpv_event_log_message *>(event->data);
+                if (msg && msg->prefix && msg->text) {
+                    const int status = starlit::mpvHttpStatus(msg->prefix, msg->text);
+                    if (status) [self sendPlayerEvent:@"mpvHttpStatus" value:status];
+                }
+                break;
+            }
+            case MPV_EVENT_FILE_LOADED:
+                [self sendPlayerEvent:@"mpvFileLoaded" value:0];
+                break;
             case MPV_EVENT_END_FILE: {
                 const auto *end = static_cast<const mpv_event_end_file *>(event->data);
                 if (end && end->reason == MPV_END_FILE_REASON_ERROR) {

@@ -14,6 +14,7 @@
 #include <jni.h>
 #include <mpv/client.h>
 #include "../playback_diagnostics.h"
+#include "../mpv_load_error.h"
 
 #include <gtk/gtk.h>
 #include <gdk/gdkx.h>
@@ -1492,6 +1493,25 @@ gboolean warmupOnGtk(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
+// The event thread is joined before its sink is deleted. Attach only for the
+// callback and detach again, rather than leaving a native worker attached.
+void sendMpvEvent(Player *player, const char *type, double value) {
+    if (!gVm || !player->eventSink || !player->eventMethod) return;
+    JNIEnv *env = nullptr;
+    bool attached = false;
+    if (gVm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK) {
+        if (gVm->AttachCurrentThread(reinterpret_cast<void **>(&env), nullptr) != JNI_OK) return;
+        attached = true;
+    }
+    jstring name = env->NewStringUTF(type);
+    if (name) {
+        env->CallVoidMethod(player->eventSink, player->eventMethod, name, static_cast<jdouble>(value));
+        env->DeleteLocalRef(name);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    if (attached) gVm->DetachCurrentThread();
+}
+
 // Drains the mpv event queue so the core keeps running and tracks EOF.
 void runEventLoop(Player *player) {
     while (player->running.load()) {
@@ -1500,13 +1520,22 @@ void runEventLoop(Player *player) {
         switch (event->event_id) {
             case MPV_EVENT_LOG_MESSAGE: {
                 auto *msg = static_cast<mpv_event_log_message *>(event->data);
-                if (msg) NUVIO_LOG("mpv[%s] %s: %s", msg->level, msg->prefix, msg->text);
+                if (msg && msg->prefix && msg->text) {
+                    const int status = starlit::mpvHttpStatus(msg->prefix, msg->text);
+                    if (status) sendMpvEvent(player, "mpvHttpStatus", status);
+                }
                 break;
             }
+            case MPV_EVENT_FILE_LOADED:
+                sendMpvEvent(player, "mpvFileLoaded", 0);
+                break;
             case MPV_EVENT_END_FILE: {
                 auto *end = static_cast<mpv_event_end_file *>(event->data);
                 if (end && end->reason == MPV_END_FILE_REASON_EOF) {
                     player->ended.store(true);
+                }
+                if (end && end->reason == MPV_END_FILE_REASON_ERROR) {
+                    sendMpvEvent(player, "mpvEndFileError", end->error);
                 }
                 break;
             }
@@ -1608,7 +1637,7 @@ JNIEXPORT jlong JNICALL NP(create)(
 
     auto configure = [&](mpv_handle *m, const char *gpuCtx, const char *hwdec) {
         // Surface mpv's own diagnostics (drained by the event thread).
-        mpv_request_log_messages(m, nuvioDebug() ? "v" : "no");
+        mpv_request_log_messages(m, "warn");
         // Embed into the host AWT Canvas's X11 window.
         if (!wid.empty()) mpv_set_option_string(m, "wid", wid.c_str());
 
@@ -1757,7 +1786,8 @@ JNIEXPORT jlong JNICALL NP(create)(
     player->eventThread = std::thread(runEventLoop, player);
 
     const char *cmd[] = {"loadfile", playbackUrl.c_str(), nullptr};
-    mpv_command(player->mpv, cmd);
+    const int loadResult = mpv_command(player->mpv, cmd);
+    if (loadResult < 0) sendMpvEvent(player, "mpvEndFileError", loadResult);
 
     // Bring up the WebKitGTK controls overlay now so it can render the loading
     // screen (poster + title + spinner) over mpv's black frame while the stream
