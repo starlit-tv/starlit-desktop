@@ -2197,6 +2197,7 @@
     <string name="p2p_consent_enable">Активирай P2P</string>
     <string name="p2p_consent_cancel">Отказ</string>
     <string name="p2p_error_unknown">Неизвестна грешка в торента</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 не е наличен. Опитайте друг източник.</string>
     <string name="settings_p2p_title">P2P излъчване</string>
     <string name="settings_playback_section_p2p">P2P ИЗЛЪЧВАНЕ</string>
     <string name="settings_p2p_subtitle">Разрешете peer-to-peer (торент) източници</string>

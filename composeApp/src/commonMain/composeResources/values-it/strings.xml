@@ -1935,6 +1935,7 @@
   <string name="p2p_consent_enable">Abilita P2P</string>
   <string name="p2p_consent_cancel">Annulla</string>
   <string name="p2p_error_unknown">Errore torrent sconosciuto</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 non è disponibile. Prova un’altra fonte.</string>
   <string name="player_torrent_peer_info">%1$d seed · %2$d peer</string>
   <string name="player_torrent_buffered_status">%1$s nel buffer · %2$s · %3$s</string>
   <string name="player_torrent_status">%1$s · %2$s</string>

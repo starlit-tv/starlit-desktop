@@ -2301,6 +2301,7 @@
     <string name="p2p_consent_enable">Aktifkan P2P</string>
     <string name="p2p_consent_title">P2P Streaming</string>
     <string name="p2p_error_unknown">Kesalahan torrent tidak diketahui</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 tidak tersedia. Coba sumber lain.</string>
     <string name="person_detail_biography">Biografi</string>
     <string name="person_detail_born">Lahir</string>
     <string name="person_detail_credits">Kredit</string>

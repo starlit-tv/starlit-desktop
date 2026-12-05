@@ -3,11 +3,14 @@ package com.nuvio.app.features.p2p
 import com.sun.net.httpserver.HttpServer
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicBoolean
@@ -15,7 +18,11 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** A generated, private test torrent with one loopback tracker and one real BT wire peer. */
 internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable {
     private val executor = Executors.newCachedThreadPool { Thread(it, "local-torrent-seed").apply { isDaemon = true } }
-    private val connected = AtomicBoolean()
+    private val closed = AtomicBoolean()
+    private val activePorts = ConcurrentHashMap.newKeySet<Int>()
+    private val announcedPorts = ConcurrentHashMap.newKeySet<Int>()
+    private val connectionAttempts = AtomicInteger()
+    private val handshakes = AtomicInteger()
     private val sockets = CopyOnWriteArrayList<Socket>()
     val blocksServed = AtomicInteger()
     val failure = AtomicReference<Throwable?>()
@@ -40,36 +47,82 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
             exchange.responseBody.use { it.write(torrent) }
         }
         http.createContext("/announce") { exchange ->
-            val port = exchange.requestURI.rawQuery.orEmpty().split('&')
-                .firstOrNull { it.startsWith("port=") }?.substringAfter('=')?.toIntOrNull()
+            val query = exchange.requestURI.rawQuery.orEmpty().split('&')
+            val port = query.firstOrNull { it.startsWith("port=") }
+                ?.substringAfter('=')?.toIntOrNull()
+            val stopped = query.any { it == "event=stopped" }
             val response = "d8:intervali60e5:peers0:e".toByteArray()
             exchange.sendResponseHeaders(200, response.size.toLong())
             exchange.responseBody.use { it.write(response) }
-            if (connected.compareAndSet(false, true)) {
-                executor.execute {
-                    val socket = Socket()
-                    sockets += socket
-                    try {
-                        require(port != null && port in 1..65535) { "Tracker announce has no valid peer port" }
-                        // The bundled client initiates MSE and will not fall back after
-                        // an unsupported encrypted handshake. Instead our test seed
-                        // initiates plaintext; ForceEncrypt=false accepts that normally.
-                        socket.connect(InetSocketAddress("127.0.0.1", port), 3_000)
-                        serve(socket, hash)
-                    }
-                    catch (error: IllegalArgumentException) { failure.compareAndSet(null, error) }
-                    catch (error: java.io.IOException) {
-                        if (blocksServed.get() == 0) failure.compareAndSet(null, error)
-                    }
-                    finally { socket.close(); sockets -= socket }
+            if (port != null && port in 1..65535) {
+                if (stopped) announcedPorts.remove(port)
+                else {
+                    announcedPorts.add(port)
+                    connect(port, hash)
                 }
             }
         }
         http.start()
     }
 
-    private fun serve(socket: Socket, hash: ByteArray) = socket.use {
-        socket.soTimeout = 15_000
+    // Multiple listen sockets may announce independently. An unreachable
+    // endpoint must not prevent a later reachable one from supplying data.
+    private fun connect(port: Int, hash: ByteArray) {
+        if (closed.get() || !activePorts.add(port)) return
+        try {
+            executor.execute {
+                try {
+                    connectWithRetry(port, hash)
+                } finally {
+                    activePorts.remove(port)
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            activePorts.remove(port)
+        }
+    }
+
+    private fun connectWithRetry(port: Int, hash: ByteArray) {
+        repeat(8) {
+            if (closed.get() || port !in announcedPorts) return
+            val socket = Socket()
+            sockets += socket
+            var handshaken = false
+            try {
+                if (closed.get()) return
+                connectionAttempts.incrementAndGet()
+                socket.soTimeout = 3_000
+                // Initiate plaintext; the client's incoming policy accepts it.
+                socket.connect(InetSocketAddress("127.0.0.1", port), 1_000)
+                socket.tcpNoDelay = true
+                serve(socket, hash) { handshaken = true }
+                return
+            } catch (error: IllegalArgumentException) {
+                failure.set(error)
+                return
+            } catch (error: IOException) {
+                if (closed.get() || port !in announcedPorts) return
+                // Retry a failed initial connection or handshake. A handshaken
+                // connection may be retired normally; await a new announce.
+                if (handshaken) return
+                failure.set(error)
+            } finally {
+                socket.close()
+                sockets -= socket
+            }
+            try {
+                Thread.sleep(250)
+            } catch (_: InterruptedException) {
+                return
+            }
+        }
+    }
+
+    fun diagnostics(): String =
+        "announcedPorts=${announcedPorts.sorted()} attempts=${connectionAttempts.get()} " +
+            "handshakes=${handshakes.get()} blocks=${blocksServed.get()} lastFailure=${failure.get()}"
+
+    private fun serve(socket: Socket, hash: ByteArray, onHandshake: () -> Unit) {
         val input = DataInputStream(socket.getInputStream())
         val output = DataOutputStream(socket.getOutputStream())
         output.writeByte(19)
@@ -91,6 +144,10 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
         output.writeInt(1)
         output.writeByte(1) // unchoke
         output.flush()
+        handshakes.incrementAndGet()
+        onHandshake()
+        // The peer may be idle between seeks. Teardown owns and closes it.
+        socket.soTimeout = 0
         while (!socket.isClosed) {
             val length = input.readInt()
             if (length == 0) continue
@@ -118,9 +175,11 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
     }
 
     override fun close() {
-        sockets.forEach { runCatching { it.close() } }
+        if (!closed.compareAndSet(false, true)) return
         http.stop(0)
+        sockets.forEach { runCatching { it.close() } }
         executor.shutdownNow()
+        check(executor.awaitTermination(5, TimeUnit.SECONDS)) { "Loopback seed workers did not stop" }
     }
 
     private fun bencode(value: String) = bencode(value.toByteArray())

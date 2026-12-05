@@ -55,6 +55,8 @@ class DesktopP2pSessionTest {
         val requests = mutableListOf<String>()
         private var callsSinceStart = 0
         val dropped = mutableListOf<String>()
+        val closedRoutes = mutableListOf<String>()
+        override suspend fun closeStream(url: String) { closedRoutes += url }
         private var preparedSettings: P2pSettingsUiState? = null
         override suspend fun prepare(settings: P2pSettingsUiState) { if (!running || preparedSettings != settings) restart(settings) }
         override suspend fun dropTorrent(hash: String) { dropped += hash }
@@ -192,6 +194,8 @@ class DesktopP2pSessionTest {
             assertTrue(firstUrl.endsWith("index=1"))
             assertTrue(nextUrl.endsWith("index=2"))
             assertNotEquals(firstUrl, nextUrl)
+            assertEquals(listOf(firstUrl), backend.closedRoutes)
+            assertEquals(1, assertIs<P2pStreamingState.Streaming>(engine.state.value).selectedFileIndex)
             runtime.applyP2pRecoveryState(assertIs<P2pStreamingState.Streaming>(engine.state.value))
             assertEquals(nextUrl, runtime.p2pResolvedSourceUrl)
         } finally {

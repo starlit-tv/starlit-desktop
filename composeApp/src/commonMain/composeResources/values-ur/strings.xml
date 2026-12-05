@@ -2285,6 +2285,7 @@
     <string name="p2p_consent_enable">P2P فعال کریں</string>
     <string name="p2p_consent_cancel">منسوخ کریں</string>
     <string name="p2p_error_unknown">نامعلوم Torrent error</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 دستیاب نہیں۔ کوئی دوسرا ذریعہ آزمائیں۔</string>
     <string name="settings_p2p_title">P2P اسٹریمنگ</string>
     <string name="settings_playback_section_p2p">P2P اسٹریمنگ</string>
     <string name="settings_p2p_subtitle">Peer-to-peer (Torrent) streams کی اجازت دیں</string>

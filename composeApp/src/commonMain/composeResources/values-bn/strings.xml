@@ -2295,6 +2295,7 @@
     <string name="p2p_consent_enable">P2P চালু করুন</string>
     <string name="p2p_consent_cancel">বাতিল</string>
     <string name="p2p_error_unknown">অজানা টরেন্ট এরর</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 উপলব্ধ নয়। অন্য উৎস চেষ্টা করুন।</string>
     <string name="settings_p2p_title">P2P স্ট্রিমিং</string>
     <string name="settings_playback_section_p2p">P2P স্ট্রিমিং</string>
     <string name="settings_p2p_subtitle">পিয়ার-টু-পিয়ার (টরেন্ট) স্ট্রিমসমূহকে অনুমতি দিন</string>

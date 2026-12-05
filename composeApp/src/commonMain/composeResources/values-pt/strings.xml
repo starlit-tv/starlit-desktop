@@ -3060,6 +3060,7 @@
     <string name="library_simkl_title">Lista para ver do Simkl</string>
     <string name="cloud_library_no_matches_title">Nenhum ficheiro correspondente</string>
     <string name="p2p_error_unknown">Erro de torrent desconhecido</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 indisponível. Experimenta outra fonte.</string>
     <string name="player_torrent_connecting_status">%1$s · %2$s · %3$s</string>
     <string name="player_torrent_loading_status">%1$s transferidos · %2$s · %3$s</string>
     <string name="person_detail_born">Nascimento</string>

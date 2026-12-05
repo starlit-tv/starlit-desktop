@@ -22,7 +22,103 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
 import java.util.UUID
+import java.util.zip.ZipFile
+import java.security.MessageDigest
 import javax.inject.Inject
+
+// A typed verification task is configuration-cache safe. Do not capture the build
+// script from a Jar.doLast closure: Gradle cannot serialize that script instance.
+abstract class VerifyStarlitEngineJarTask : DefaultTask() {
+    @get:InputFile
+    abstract val archive: RegularFileProperty
+
+    @get:InputFile
+    abstract val pinnedRevision: RegularFileProperty
+
+    @get:Input
+    abstract val platform: Property<String>
+
+    @get:Input
+    abstract val libraryName: Property<String>
+
+    @get:Input
+    abstract val requireLibrary: Property<Boolean>
+
+    @get:Input
+    @get:Optional
+    abstract val macSigningIdentity: Property<String>
+
+    @TaskAction
+    fun verify() {
+        val relative = "starlit-engine/${platform.get()}/"
+        ZipFile(archive.get().asFile).use { jar ->
+            check(jar.entries().asSequence().none { it.name.startsWith("torrserver/") }) {
+                "Legacy torrent engine was included in the application JAR"
+            }
+            val macos = platform.get().startsWith("macos-")
+            val binary = jar.getEntry(relative + libraryName.get())
+            if (macos) {
+                check(jar.getEntry(relative + "libnuvio_engine.dylib") == null) {
+                    "macOS engine must retain its pre-signed payload bytes"
+                }
+            }
+            if (binary == null && !requireLibrary.get()) return
+            check(binary != null && binary.size > 0) { "Build the pinned Starlit Engine before packaging" }
+            fun read(name: String): String = jar.getInputStream(checkNotNull(jar.getEntry(name)))
+                .bufferedReader().use { it.readText().trim() }
+            val revision = pinnedRevision.get().asFile.readText().trim()
+            check(read(relative + "REVISION") == revision && read("starlit-engine/PINNED_REVISION") == revision) {
+                "Bundled torrent engine revision mismatch"
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            jar.getInputStream(binary).use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            check(digest.digest().joinToString("") { "%02x".format(it) } == read(relative + "SHA256")) {
+                "Bundled torrent engine checksum mismatch"
+            }
+            if (macos) verifyMacSignature(jar, binary)
+            for (notice in listOf("STARLIT-ENGINE-LICENSE.txt", "THIRD_PARTY_NOTICES.md", "LIBTORRENT-LICENSE.txt",
+                "LIBTORRENT-COPYING.txt", "TRY_SIGNAL-LICENSE.txt", "BOOST-LICENSE-1.0.txt", "OPENSSL-NOTICE.txt")) {
+                check((jar.getEntry(relative + "licenses/" + notice)?.size ?: 0) > 0) { "Missing engine notice: $notice" }
+            }
+        }
+    }
+
+    private fun verifyMacSignature(jar: ZipFile, entry: java.util.zip.ZipEntry) {
+        val library = File.createTempFile("starlit-engine-", ".dylib", temporaryDir)
+        try {
+            jar.getInputStream(entry).use { input -> library.outputStream().use { input.copyTo(it) } }
+            val identity = macSigningIdentity.orNull
+            val requirement = if (identity != null) listOf("-R", "anchor apple generic") else emptyList()
+            runCodesign(listOf("--verify", "--strict") + requirement + library.absolutePath)
+            if (identity != null) {
+                val expected = if (identity.startsWith("Developer ID Application: ")) identity
+                    else "Developer ID Application: $identity"
+                val authority = runCodesign(listOf("-d", "--verbose=4", library.absolutePath))
+                    .lineSequence().firstOrNull { it.startsWith("Authority=") }?.substringAfter("Authority=")
+                check(authority != null && (authority == expected ||
+                    (authority.startsWith("$expected (") && authority.endsWith(")")))) {
+                    "Set NUVIO_MACOS_SIGNING_IDENTITY to the app signing identity and restage the native engine"
+                }
+            }
+        } finally {
+            library.delete()
+        }
+    }
+
+    private fun runCodesign(args: List<String>): String {
+        val process = ProcessBuilder(listOf("/usr/bin/codesign") + args).redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        check(process.waitFor() == 0) { "macOS native engine signature verification failed: $output" }
+        return output
+    }
+}
 
 abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:OutputDirectory
@@ -379,59 +475,6 @@ abstract class NotarizeMacosDmgWithKeychainTask @Inject constructor(
     }
 }
 
-abstract class PrepareMacosTorrServerResourcesTask @Inject constructor(
-    private val execOperations: ExecOperations,
-) : DefaultTask() {
-    @get:InputDirectory
-    abstract val sourceDir: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @get:Input
-    abstract val signingIdentity: Property<String>
-
-    @TaskAction
-    fun prepare() {
-        val sourceRoot = sourceDir.get().asFile
-        val outputRoot = outputDir.get().asFile
-        val resourceRoot = outputRoot.resolve("torrserver")
-
-        outputRoot.deleteRecursively()
-        resourceRoot.mkdirs()
-
-        sourceRoot.walkTopDown()
-            .filter(File::isFile)
-            .forEach { sourceFile ->
-                val relativePath = sourceFile.relativeTo(sourceRoot)
-                val outputFile = resourceRoot.resolve(relativePath.path)
-                outputFile.parentFile.mkdirs()
-                sourceFile.copyTo(outputFile, overwrite = true)
-                outputFile.setExecutable(sourceFile.canExecute())
-            }
-
-        val identity = signingIdentity.get().trim()
-        if (identity.isNotEmpty()) {
-            resourceRoot.walkTopDown()
-                .filter(File::isFile)
-                .forEach { binary ->
-                    execOperations.exec {
-                        commandLine(
-                            "codesign",
-                            "--force",
-                            "--options",
-                            "runtime",
-                            "--timestamp",
-                            "--sign",
-                            identity,
-                            binary.absolutePath,
-                        )
-                    }
-                }
-        }
-    }
-}
-
 fun shellQuote(value: String): String = "'${value.replace("'", "'\"'\"'")}'"
 
 fun cmdQuote(value: String): String = "\"${value.replace("\"", "\"\"")}\""
@@ -639,12 +682,6 @@ if (fingerprintQualificationArchive != null) {
     tasks.matching { it.name == "prepareAppResources" }.configureEach {
         dependsOn(prepareWindowsFingerprintRuntime)
     }
-}
-val prepareMacosTorrServerResources = tasks.register<PrepareMacosTorrServerResourcesTask>("prepareMacosTorrServerResources") {
-    enabled = isMacHost
-    sourceDir.set(layout.projectDirectory.dir("src/desktopMain/torrserver"))
-    outputDir.set(layout.buildDirectory.dir("generated/signed-macos-torrserver-resources"))
-    signingIdentity.set(macosSigningIdentity.orEmpty())
 }
 val macosPlayerBridgeSource = layout.projectDirectory.file("src/desktopMain/native/macos/player_bridge.mm")
 val macosLibmpvHeaders = layout.projectDirectory.dir("src/desktopMain/native/macos/include")
@@ -1209,13 +1246,6 @@ tasks.withType<Jar>().configureEach {
         from(linuxPlayerBridgeOutput) {
             into("native/linux")
         }
-        // TorrServer ships as a classpath resource so P2P streaming works from
-        // any working directory and in packaged builds (macOS does the same via
-        // prepareMacosTorrServerResources; Linux needs no signing pass).
-        from(layout.projectDirectory.dir("src/desktopMain/torrserver")) {
-            include("linux-amd64/**")
-            into("torrserver")
-        }
     }
 }
 
@@ -1225,15 +1255,36 @@ tasks.matching { it.name == "prepareAppResources" }.configureEach {
     }
 }
 
-tasks.withType<ProcessResources>().matching { it.name == "desktopProcessResources" }.configureEach {
-    if (!isWindowsHost) {
-        exclude("torrserver/windows-amd64/**")
-    }
-    if (isMacHost) {
-        dependsOn(prepareMacosTorrServerResources)
-        from(prepareMacosTorrServerResources.map { it.outputDir })
-    }
+// The pinned native library is built once outside Gradle and reused by packages.
+val starlitEngineResources = rootProject.file(
+    providers.environmentVariable("STARLIT_ENGINE_RESOURCES_DIR").orNull ?: "build/starlit-engine/resources"
+)
+val starlitEngineArch = if (System.getProperty("os.arch").lowercase() in setOf("aarch64", "arm64")) "arm64" else "x64"
+val starlitEnginePlatform = when {
+    isWindowsHost -> "windows-x64"
+    isLinuxHost -> "linux-x64"
+    isMacHost -> "macos-$starlitEngineArch"
+    else -> "unsupported"
 }
+val starlitEngineFilename = when {
+    isWindowsHost -> "nuvio_engine.dll"
+    isMacHost -> "libnuvio_engine.dylib"
+    else -> "libnuvio_engine.so"
+}
+// Compose re-signs .dylib and .jnilib entries in JARs, invalidating the
+// checksum (and removing signatures on unsigned Intel builds). Keep the
+// explicitly signed library as a resource and restore its native name at load.
+val starlitEngineResourceName = if (isMacHost) "$starlitEngineFilename.payload" else starlitEngineFilename
+val starlitEngineRevision = rootProject.file("vendor/starlit-engine/REVISION")
+tasks.withType<ProcessResources>().matching { it.name == "desktopProcessResources" }.configureEach {
+    exclude("torrserver/**")
+    from(starlitEngineResources) {
+        include("starlit-engine/$starlitEnginePlatform/**")
+        if (isMacHost) rename { if (it == starlitEngineFilename) starlitEngineResourceName else it }
+    }
+    from(starlitEngineRevision) { into("starlit-engine"); rename { "PINNED_REVISION" } }
+}
+
 
 if (isWindowsHost) {
     val desktopNativePlayerTasks = setOf(
@@ -1361,6 +1412,32 @@ kotlin {
         }
     }
 }
+
+// Resolve the actual JVM JAR after the multiplatform target is declared. The
+// optional test verifier runs even for an up-to-date JAR, while package/run
+// tasks must pass a required verifier before consuming the artifact.
+val starlitDesktopJar = tasks.named<Jar>("desktopJar")
+fun registerEngineJarVerification(name: String, required: Boolean) =
+    tasks.register<VerifyStarlitEngineJarTask>(name) {
+        archive.set(starlitDesktopJar.flatMap { it.archiveFile })
+        pinnedRevision.set(starlitEngineRevision)
+        platform.set(starlitEnginePlatform)
+        libraryName.set(starlitEngineResourceName)
+        if (isMacHost) {
+            macSigningIdentity.set(macosSigningIdentity
+                ?: providers.gradleProperty("compose.desktop.mac.signing.identity").orNull)
+        }
+        requireLibrary.set(required)
+    }
+val verifyOptionalStarlitEngineJar = registerEngineJarVerification("verifyOptionalStarlitEngineJar", false)
+val verifyStarlitEngineJar = registerEngineJarVerification("verifyStarlitEngineJar", true)
+starlitDesktopJar.configure { finalizedBy(verifyOptionalStarlitEngineJar) }
+tasks.withType<AbstractJPackageTask>().configureEach { dependsOn(verifyStarlitEngineJar) }
+tasks.matching {
+    it.name in setOf("run", "runRelease", "desktopRun", "desktopRunHot", "hotRunDesktop", "hotRunDesktopAsync",
+        "hotDevDesktop", "hotDevDesktopAsync", "runDistributable", "runReleaseDistributable",
+        "createDistributable", "createReleaseDistributable", "packageUberJarForCurrentOS", "packageReleaseUberJarForCurrentOS")
+}.configureEach { dependsOn(verifyStarlitEngineJar) }
 
 // Keep the installed changelog in sync with the release workflow's single source of notes.
 val bundleReleaseNotes = tasks.register<Sync>("bundleReleaseNotes") {

@@ -2644,6 +2644,7 @@
     <string name="p2p_consent_enable">Aktivera P2P</string>
     <string name="p2p_consent_cancel">Avbryt</string>
     <string name="p2p_error_unknown">Okänt torrentfel</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 är inte tillgängligt. Prova en annan källa.</string>
     <string name="settings_p2p_title">P2P Streaming</string>
     <string name="settings_playback_section_p2p">P2P STREAMING</string>
     <string name="settings_p2p_subtitle">Tillåt peer-to-peer-strömmar (torrent).</string>

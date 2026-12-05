@@ -415,6 +415,9 @@ internal data class TorrServerStats(
     val loadedSize: Long,
     val torrentSize: Long,
     val files: List<TorrServerFile>,
+    val verifiedBytes: Long = 0,
+    val deliveredBytes: Long = 0,
+    val protectedBytes: Long = 0,
 )
 
 private class TorrServerApi(

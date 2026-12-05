@@ -2668,6 +2668,7 @@
     <string name="p2p_consent_enable">启用 P2P</string>
     <string name="p2p_consent_cancel">取消</string>
     <string name="p2p_error_unknown">未知的 torrent 错误</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 不可用，请尝试其他来源。</string>
     <string name="settings_p2p_title">P2P 流媒体</string>
     <string name="settings_playback_section_p2p">P2P 流媒体</string>
     <string name="settings_p2p_subtitle">允许点对点（torrent）流</string>

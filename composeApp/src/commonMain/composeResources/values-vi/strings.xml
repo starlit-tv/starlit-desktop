@@ -2289,6 +2289,7 @@
     <string name="p2p_consent_enable">Bật P2P</string>
     <string name="p2p_consent_cancel">Huỷ</string>
     <string name="p2p_error_unknown">Lỗi torrent không xác định</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 không khả dụng. Hãy thử nguồn khác.</string>
     <string name="settings_p2p_title">Phát luồng P2P</string>
     <string name="settings_playback_section_p2p">PHÁT LUỒNG P2P</string>
     <string name="settings_p2p_subtitle">Cho phép phát trực tuyến ngang hàng (torrent)</string>

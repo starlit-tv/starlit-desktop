@@ -2644,6 +2644,7 @@
     <string name="p2p_consent_enable">Washa P2P</string>
     <string name="p2p_consent_cancel">Ghairi</string>
     <string name="p2p_error_unknown">Hitilafu isiyojulikana ya mkondo</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 haipatikani. Jaribu chanzo kingine.</string>
     <string name="settings_p2p_title">P2P Utiririshaji</string>
     <string name="settings_playback_section_p2p">P2P KUTEMBEZA</string>
     <string name="settings_p2p_subtitle">Ruhusu mitiririko ya rika-kwa-rika (torrent).</string>

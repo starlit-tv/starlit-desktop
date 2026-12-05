@@ -2216,6 +2216,7 @@
     <string name="p2p_consent_enable">P2P inschakelen</string>
     <string name="p2p_consent_cancel">Annuleren</string>
     <string name="p2p_error_unknown">Onbekende torrentfout</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 is niet beschikbaar. Probeer een andere bron.</string>
     <string name="settings_p2p_title">P2P-streaming</string>
     <string name="settings_playback_section_p2p">P2P-STREAMING</string>
     <string name="settings_p2p_subtitle">Peer-to-peerstreams (torrents) toestaan</string>

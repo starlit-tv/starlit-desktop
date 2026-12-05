@@ -3142,6 +3142,7 @@
     <string name="external_player_android_system">Leitor do sistema Android</string>
     <string name="p2p_consent_body">Esta transmissão utiliza tecnologia ponto a ponto (P2P). Ao ativar o P2P, você reconhece e concorda que:\n\n• Seu endereço IP ficará visível para outros participantes da rede\n• Você é o único responsável pelo conteúdo que acessar\n• Você confirma que tem o direito legal de transmitir este conteúdo na sua jurisdição\n• O Starlit não hospeda, distribui nem controla qualquer conteúdo P2P\n• O Starlit não assume responsabilidade por consequências legais decorrentes do uso da transmissão P2P\n\nVocê utiliza este recurso inteiramente por sua conta e risco. O P2P pode ser desativado a qualquer momento em Configurações.</string>
     <string name="p2p_error_unknown">Erro de torrent desconhecido</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 indisponível. Tente outra fonte.</string>
     <string name="settings_playback_section_p2p">STREAMING P2P</string>
     <string name="settings_p2p_cache_2_gb">2 GB</string>
     <string name="settings_p2p_cache_5_gb">5 GB</string>
