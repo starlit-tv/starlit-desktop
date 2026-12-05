@@ -448,7 +448,7 @@ internal fun MainAppContent(
                 searchScrollToTopRequests.tryEmit(Unit)
             }
             AppScreenTab.Library -> libraryScrollToTopRequests.tryEmit(Unit)
-            AppScreenTab.WatchLater -> Unit
+            AppScreenTab.WatchLater, AppScreenTab.Calendar -> Unit
             AppScreenTab.MyAnimeList -> Unit
             AppScreenTab.Settings -> settingsRootActionRequests.tryEmit(Unit)
         }

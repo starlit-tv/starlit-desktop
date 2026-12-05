@@ -48,7 +48,8 @@ internal interface DesktopTorrentBackend {
     suspend fun addTorrent(magnetLink: String): String
     suspend fun getTorrentStats(hash: String): TorrServerStats
     suspend fun isHealthy(): Boolean
-    fun getStreamUrl(magnetLink: String, fileIdx: Int): String
+    suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String
+    suspend fun closeStream(url: String) {}
 }
 
 internal class DesktopTorrentEngineUnavailable(
@@ -138,7 +139,7 @@ internal class TorrServerBackend(
     override suspend fun addTorrent(magnetLink: String): String = api.addTorrent(magnetLink)
     override suspend fun getTorrentStats(hash: String): TorrServerStats = api.getTorrentStats(hash)
     override suspend fun isHealthy(): Boolean = binary.processId != null && binary.isRunning()
-    override fun getStreamUrl(magnetLink: String, fileIdx: Int): String = api.getStreamUrl(magnetLink, fileIdx)
+    override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String = api.getStreamUrl(magnetLink, fileIdx)
 }
 
 private class TorrServerBinary(

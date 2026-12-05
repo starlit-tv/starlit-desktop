@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">日历</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_agenda">日程</string>
+    <string name="calendar_description">媒体库中剧集的各集发布日期。</string>
+    <string name="calendar_empty">没有已安排的剧集。</string>
+    <string name="calendar_empty_day">此日期没有剧集。</string>
+    <string name="calendar_load_failed">无法加载剧集日程。</string>
+    <string name="calendar_partial">部分日程无法加载。</string>
+</resources>

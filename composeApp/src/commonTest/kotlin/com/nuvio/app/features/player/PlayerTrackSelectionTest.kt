@@ -179,6 +179,22 @@ class PlayerTrackSelectionTest {
     }
 
     @Test
+    fun emptySubtitleTargetsNeverSelectAnArbitraryTrack() {
+        val plan = assertNotNull(resolveSubtitleAutoSelectionPlan(
+            selectedAudioTrack = audioTrack(language = "ja"),
+            preferredAudioTargets = listOf("en"),
+            preferredSubtitleTargets = emptyList(),
+            useForcedSubtitles = false,
+        ))
+        assertEquals(emptyList(), plan.targets)
+        assertEquals(-1, findPreferredSubtitleTrackIndex(
+            tracks = listOf(subtitleTrack(index = 0, language = "en", isForced = false)),
+            targets = plan.targets,
+            mode = plan.mode,
+        ))
+    }
+
+    @Test
     fun resolvesSelectedAudioLanguageFromTrackLabel() {
         val target = resolveAudioTrackLanguageTarget(
             AudioTrack(

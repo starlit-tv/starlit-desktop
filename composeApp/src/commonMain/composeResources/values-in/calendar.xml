@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_month">Bulan</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Tanggal rilis episode serial di pustaka Anda.</string>
+    <string name="calendar_empty">Tidak ada episode terjadwal.</string>
+    <string name="calendar_empty_day">Tidak ada episode pada tanggal ini.</string>
+    <string name="calendar_load_failed">Jadwal episode gagal dimuat.</string>
+    <string name="calendar_partial">Beberapa jadwal gagal dimuat.</string>
+</resources>

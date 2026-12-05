@@ -65,7 +65,10 @@ internal object DesktopStorage {
     }
 
     val cacheDir: Path by lazy {
-        (System.getProperty("nuvio.dataDir")?.let { Paths.get(it).resolve("Cache") } ?: resolveCacheDir()).also { Files.createDirectories(it) }
+        resolveWritableDesktopCache(
+            dataDirOverride = System.getProperty("nuvio.dataDir"),
+            defaultCache = ::resolveCacheDir,
+        )
     }
 
     fun store(name: String): Store = synchronized(stores) {

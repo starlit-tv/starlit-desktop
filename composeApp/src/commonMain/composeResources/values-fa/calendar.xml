@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">تقویم</string>
+    <string name="calendar_month">ماه</string>
+    <string name="calendar_agenda">برنامه</string>
+    <string name="calendar_description">تاریخ انتشار قسمت‌های سریال‌های کتابخانه شما.</string>
+    <string name="calendar_empty">هیچ قسمت زمان‌بندی‌شده‌ای وجود ندارد.</string>
+    <string name="calendar_empty_day">در این تاریخ قسمتی وجود ندارد.</string>
+    <string name="calendar_load_failed">برنامه انتشار قسمت‌ها بارگیری نشد.</string>
+    <string name="calendar_partial">برخی برنامه‌ها بارگیری نشدند.</string>
+</resources>

@@ -51,7 +51,7 @@ private data class SetActivityCommand(
     val args: SetActivityArgs,
 )
 
-private interface DiscordPipe : Closeable {
+internal interface DiscordPipe : Closeable {
     fun write(bytes: ByteArray)
     fun readFully(buffer: ByteArray)
 }
@@ -134,14 +134,19 @@ private fun readFrame(pipe: DiscordPipe): Pair<Int, String> {
     return opcode to payloadBytes.toString(Charsets.UTF_8)
 }
 
-internal class DiscordIpcClient(private val clientId: String) {
+internal enum class SetActivityResult { Applied, Rejected, Disconnected }
+
+internal class DiscordIpcClient(
+    private val clientId: String,
+    private val transportFactory: () -> DiscordPipe? = ::openTransport,
+) {
     private val log = Logger.withTag("DiscordIpcClient")
     private val pid = ProcessHandle.current().pid().toInt()
     private var pipe: DiscordPipe? = null
 
     suspend fun connect(): Boolean = withContext(Dispatchers.IO) {
         if (pipe != null) return@withContext true
-        val opened = openTransport() ?: return@withContext false
+        val opened = transportFactory() ?: return@withContext false
         try {
             writeFrame(opened, OpcodeHandshake, discordIpcJson.encodeToString(HandshakePayload(clientId = clientId)))
             val (opcode, payload) = readFrame(opened)
@@ -159,8 +164,8 @@ internal class DiscordIpcClient(private val clientId: String) {
         }
     }
 
-    suspend fun setActivity(activity: DiscordActivity?): Boolean = withContext(Dispatchers.IO) {
-        val currentPipe = pipe ?: return@withContext false
+    suspend fun setActivity(activity: DiscordActivity?): SetActivityResult = withContext(Dispatchers.IO) {
+        val currentPipe = pipe ?: return@withContext SetActivityResult.Disconnected
         try {
             val command = SetActivityCommand(
                 cmd = "SET_ACTIVITY",
@@ -178,13 +183,14 @@ internal class DiscordIpcClient(private val clientId: String) {
             check(responseCommand == "SET_ACTIVITY" && responseNonce == command.nonce) {
                 "unexpected Discord response cmd=$responseCommand evt=$responseEvent nonce=$responseNonce"
             }
-            true
+            // Discord acknowledges refused commands with the matching nonce and evt=ERROR.
+            if (responseEvent == "ERROR") SetActivityResult.Rejected else SetActivityResult.Applied
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log.d { "setActivity failed: ${e.message}" }
             disconnect()
-            false
+            SetActivityResult.Disconnected
         }
     }
 
