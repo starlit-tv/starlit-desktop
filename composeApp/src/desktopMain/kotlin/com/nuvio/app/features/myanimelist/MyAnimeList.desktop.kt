@@ -18,6 +18,8 @@ import com.nuvio.app.features.lists.rememberListsTabServices
 import com.nuvio.app.features.lists.MalTitleHooks
 import com.nuvio.app.features.profiles.ProfileRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
@@ -37,18 +39,16 @@ import org.jetbrains.compose.resources.stringResource
 internal actual fun myAnimeListPlaybackUpdateThresholdPercent(): Int =
     MyAnimeListRepository.playbackUpdateThresholdPercent()
 
-internal actual suspend fun markMyAnimeListRewatchOnPlayback(
+internal actual suspend fun openMyAnimeListRewatchPlayback(
     meta: MetaDetails,
     playbackProfileId: Int,
-    positionMs: Long,
-    durationMs: Long,
     seasonNumber: Int?,
     episodeNumber: Int?,
-    completionReached: Boolean,
-): Boolean {
-    return MyAnimeListRepository.markRewatchingIfCompleted(
-        meta, playbackProfileId, positionMs, durationMs, seasonNumber, episodeNumber, completionReached,
-    )
+): MalRewatchPlaybackSession? = withContext(Dispatchers.IO) {
+    val session = MyAnimeListRepository.openRewatchPlayback(meta, playbackProfileId, seasonNumber, episodeNumber)
+    session?.let { active -> MalRewatchPlaybackSession { evidence ->
+        withContext(Dispatchers.IO) { active.checkpoint(evidence) }
+    } }
 }
 
 @Composable internal actual fun MyAnimeListSettingsCard() {
@@ -80,17 +80,16 @@ internal actual suspend fun markMyAnimeListRewatchOnPlayback(
                 Text(stringResource(Res.string.mal_tv_sync_description), style = MaterialTheme.typography.bodySmall)
                 tvSyncMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
-            Text("Automatic MAL update: ${connection.playbackUpdateThresholdPercent}%", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.mal_rewatch_completion_threshold, connection.playbackUpdateThresholdPercent), style = MaterialTheme.typography.bodyMedium)
             Slider(
                 value = connection.playbackUpdateThresholdPercent.toFloat(),
                 onValueChange = { MyAnimeListRepository.setPlaybackUpdateThresholdPercent(it.roundToInt()) },
                 valueRange = MinimumMalPlaybackUpdateThresholdPercent.toFloat()..MaximumMalPlaybackUpdateThresholdPercent.toFloat(),
-                steps = 7,
+                steps = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "A completed title is marked Rewatching only when playback reaches this percentage of an episode. " +
-                    "Short playback sessions do not update MAL. Episode counts are still edited manually.",
+                stringResource(Res.string.mal_rewatch_completion_description),
                 style = MaterialTheme.typography.bodySmall,
             )
             if (connection.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -121,6 +120,7 @@ internal actual suspend fun markMyAnimeListRewatchOnPlayback(
         onConnect = { setup = true },
         onChooseEntry = { search = true },
         revision = connection.revision,
+        listRevision = connection.listRevision,
     )
     key(meta.type, meta.id, connection.profileId) { content(hooks) }
     if (setup) MalSetupDialog(connection, onDismiss = { setup = false })

@@ -3548,4 +3548,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Súbežné sťahovania</string>
     <string name="downloads_desktop_choose_folder">Vyberte priečinok na sťahovanie</string>
+    <string name="mal_rewatch_completion_threshold">Dokončenie opätovného sledovania: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Opätovné sledovanie sa začne automaticky pri prehrávaní. Epizóda sa započíta, keď sa priblížite ku koncu a pozriete si aspoň toto percento.</string>
 </resources>

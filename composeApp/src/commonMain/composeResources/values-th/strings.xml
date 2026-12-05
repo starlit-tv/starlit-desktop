@@ -3508,4 +3508,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">ดาวน์โหลดพร้อมกัน</string>
     <string name="downloads_desktop_choose_folder">เลือกโฟลเดอร์ดาวน์โหลด</string>
+    <string name="mal_rewatch_completion_threshold">การดูซ้ำเสร็จสิ้น: %1$d%</string>
+    <string name="mal_rewatch_completion_description">เริ่มดูซ้ำโดยอัตโนมัติเมื่อเริ่มเล่น ตอนจะถูกนับเมื่อดูถึงช่วงใกล้จบและรับชมอย่างน้อยตามเปอร์เซ็นต์นี้</string>
 </resources>

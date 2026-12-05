@@ -3500,4 +3500,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Transferências em simultâneo</string>
     <string name="downloads_desktop_choose_folder">Escolher pasta de transferências</string>
+    <string name="mal_rewatch_completion_threshold">Conclusão da revisão: %1$d%</string>
+    <string name="mal_rewatch_completion_description">A revisão começa automaticamente ao iniciar a reprodução. Um episódio é contabilizado ao chegar perto do fim e ver pelo menos esta percentagem.</string>
 </resources>

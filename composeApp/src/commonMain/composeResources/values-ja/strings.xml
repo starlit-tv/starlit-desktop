@@ -3513,4 +3513,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">同時ダウンロード</string>
     <string name="downloads_desktop_choose_folder">ダウンロード先を選択</string>
+    <string name="mal_rewatch_completion_threshold">再視聴の完了：%1$d%</string>
+    <string name="mal_rewatch_completion_description">再生を開始すると自動的に再視聴が始まります。エピソードの終盤まで到達し、この割合以上を視聴するとカウントされます。</string>
 </resources>

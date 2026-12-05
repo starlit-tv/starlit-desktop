@@ -8,9 +8,20 @@ import kotlinx.serialization.Serializable
 internal data class MalRewatchProgress(
     val baseline: Int,
     val completedEpisodes: Set<Int> = emptySet(),
+    val attemptId: String = "",
+    val evidence: Map<Int, MalPlaybackEvidence> = emptyMap(),
 ) {
-    fun record(episode: Int) = copy(completedEpisodes = completedEpisodes + episode)
-    fun complete(totalEpisodes: Int) = totalEpisodes > 0 && completedEpisodes.size == totalEpisodes
+    fun record(episode: Int) = copy(completedEpisodes = completedEpisodes + episode, evidence = evidence - episode)
+
+    fun checkpoint(episode: Int, observed: MalPlaybackEvidence, threshold: Int): MalRewatchProgress {
+        if (episode in completedEpisodes) return this
+        val merged = evidence[episode]?.merge(observed) ?: observed
+        return if (merged.qualifiesForCompletion(threshold)) record(episode)
+        else copy(evidence = evidence + (episode to merged))
+    }
+
+    fun complete(totalEpisodes: Int) =
+        totalEpisodes in 1..MAX_MAL_EPISODES && (1..totalEpisodes).all { it in completedEpisodes }
 }
 
 /**

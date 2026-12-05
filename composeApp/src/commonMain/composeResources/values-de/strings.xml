@@ -3493,4 +3493,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Gleichzeitige Downloads</string>
     <string name="downloads_desktop_choose_folder">Downloadordner auswählen</string>
+    <string name="mal_rewatch_completion_threshold">Erneutes Ansehen abschließen: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Erneutes Ansehen beginnt automatisch bei der Wiedergabe. Eine Folge zählt, wenn du fast am Ende bist und mindestens diesen Anteil angesehen hast.</string>
 </resources>
