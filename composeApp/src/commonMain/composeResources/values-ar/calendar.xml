@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">التقويم</string>
+    <string name="calendar_month">الشهر</string>
+    <string name="calendar_agenda">جدول المواعيد</string>
+    <string name="calendar_description">مواعيد صدور حلقات المسلسلات في مكتبتك.</string>
+    <string name="calendar_empty">لا توجد حلقات مجدولة.</string>
+    <string name="calendar_empty_day">لا توجد حلقات في هذا التاريخ.</string>
+    <string name="calendar_load_failed">تعذر تحميل مواعيد الحلقات.</string>
+    <string name="calendar_partial">تعذر تحميل بعض المواعيد.</string>
+</resources>

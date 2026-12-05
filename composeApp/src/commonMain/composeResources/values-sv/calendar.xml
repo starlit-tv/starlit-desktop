@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_month">Månad</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Premiärdatum för avsnitt i serierna i ditt bibliotek.</string>
+    <string name="calendar_empty">Inga planerade avsnitt.</string>
+    <string name="calendar_empty_day">Inga avsnitt på detta datum.</string>
+    <string name="calendar_load_failed">Det gick inte att läsa in avsnittens schema.</string>
+    <string name="calendar_partial">Vissa scheman kunde inte läsas in.</string>
+</resources>

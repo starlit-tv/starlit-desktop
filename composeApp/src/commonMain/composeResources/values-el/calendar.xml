@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Ημερολόγιο</string>
+    <string name="calendar_month">Μήνας</string>
+    <string name="calendar_agenda">Πρόγραμμα</string>
+    <string name="calendar_description">Ημερομηνίες κυκλοφορίας επεισοδίων σειρών στη βιβλιοθήκη σας.</string>
+    <string name="calendar_empty">Δεν υπάρχουν προγραμματισμένα επεισόδια.</string>
+    <string name="calendar_empty_day">Δεν υπάρχουν επεισόδια αυτή την ημερομηνία.</string>
+    <string name="calendar_load_failed">Δεν ήταν δυνατή η φόρτωση του προγράμματος επεισοδίων.</string>
+    <string name="calendar_partial">Ορισμένα προγράμματα δεν φορτώθηκαν.</string>
+</resources>

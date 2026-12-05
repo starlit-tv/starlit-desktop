@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_month">Month</string>
+    <string name="calendar_agenda">Agenda</string>
+    <string name="calendar_description">Episode release dates for series in your library.</string>
+    <string name="calendar_empty">No scheduled episodes.</string>
+    <string name="calendar_empty_day">No episodes on this date.</string>
+    <string name="calendar_load_failed">Could not load episode schedules.</string>
+    <string name="calendar_partial">Some schedules could not be loaded.</string>
+</resources>
