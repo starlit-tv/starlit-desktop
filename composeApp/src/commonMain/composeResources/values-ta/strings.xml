@@ -3493,4 +3493,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">ஒரே நேரத்தில் பதிவிறக்கங்கள்</string>
     <string name="downloads_desktop_choose_folder">பதிவிறக்கக் கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="mal_rewatch_completion_threshold">மீண்டும் பார்த்து முடித்தல்: %1$d%</string>
+    <string name="mal_rewatch_completion_description">இயக்கம் தொடங்கும்போது மீண்டும் பார்ப்பது தானாகத் தொடங்கும். இறுதிக்கு அருகில் சென்று குறைந்தபட்சம் இந்தச் சதவீதத்தைப் பார்த்தால் அத்தியாயம் கணக்கிடப்படும்.</string>
 </resources>

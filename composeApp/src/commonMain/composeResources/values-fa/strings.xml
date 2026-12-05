@@ -3490,4 +3490,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">بارگیری‌های هم‌زمان</string>
     <string name="downloads_desktop_choose_folder">پوشهٔ بارگیری‌ها را انتخاب کنید</string>
+    <string name="mal_rewatch_completion_threshold">تکمیل تماشای دوباره: %1$d%</string>
+    <string name="mal_rewatch_completion_description">تماشای دوباره با شروع پخش به‌طور خودکار آغاز می‌شود. زمانی که به نزدیکی پایان قسمت برسید و دست‌کم این درصد را تماشا کنید، قسمت محاسبه می‌شود.</string>
 </resources>

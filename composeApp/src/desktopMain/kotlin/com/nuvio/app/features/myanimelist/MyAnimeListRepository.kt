@@ -18,13 +18,15 @@ import java.util.concurrent.ConcurrentHashMap
 internal data class MalConnectionState(val profileId: Int = -1, val connected: Boolean = false,
     val username: String = "", val clientId: String = "", val busy: Boolean = false,
     val connecting: Boolean = false, val revision: Long = 0, val error: String? = null,
-    val playbackUpdateThresholdPercent: Int = DefaultMalPlaybackUpdateThresholdPercent)
+    val playbackUpdateThresholdPercent: Int = DefaultMalPlaybackUpdateThresholdPercent,
+    val listRevision: Long = 0)
 
 internal object MyAnimeListRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val store = DesktopStorage.store("myanimelist")
     private val json = Json { ignoreUnknownKeys = true }
     private val client = MalClient()
+    private val rewatchLifecycle = MalRewatchLifecycle(store::getString, store::putString, client, json)
     private val mutex = Mutex()
     private val inferredMappingCache = ConcurrentHashMap<String, Int>()
     private val mutableState = MutableStateFlow(MalConnectionState())
@@ -181,13 +183,16 @@ internal object MyAnimeListRepository {
         }
     }
 
-    private suspend fun <T> authorized(expectedProfileId: Int? = null, action: suspend (String) -> T): T {
+    private suspend fun <T> authorized(
+        expectedProfileId: Int? = null, expectedGeneration: Long? = null, action: suspend (String) -> T,
+    ): T {
         val (profile, expected, loading) = synchronized(this) {
             ensureLoaded()
             check(!mutableState.value.connecting) { "Wait for MyAnimeList sign-in to finish." }
             Triple(ProfileRepository.activeProfileId, generation, loadJob)
         }
-        check(expectedProfileId == null || profile == expectedProfileId) {
+        check((expectedProfileId == null || profile == expectedProfileId) &&
+            (expectedGeneration == null || expected == expectedGeneration)) {
             "Account changed; retry from the current profile."
         }
         loading?.join()
@@ -224,15 +229,20 @@ internal object MyAnimeListRepository {
         id: Int, status: MalStatus? = null, score: Int? = null, isRewatching: Boolean? = null,
         watchedEpisodes: Int? = null, numTimesRewatched: Int? = null,
     ) = authorized { token ->
+        val progressKey = rewatchProgressKey(ProfileRepository.activeProfileId, id)
         val updated = client.update(id, token, status, score, isRewatching, watchedEpisodes, numTimesRewatched)
-        if (isRewatching != null || numTimesRewatched != null) {
-            store.remove(rewatchProgressKey(ProfileRepository.activeProfileId, id))
+        if (status != null || isRewatching != null || numTimesRewatched != null || watchedEpisodes != null) {
+            store.remove(progressKey)
         }
         updated
     }
     suspend fun update(id: Int, patch: MalListPatch) =
         update(id, patch.status, patch.score, patch.isRewatching, patch.watchedEpisodes, patch.numTimesRewatched)
-    suspend fun remove(id: Int) = authorized { client.remove(id, it) }
+    suspend fun remove(id: Int) = authorized {
+        val progressKey = rewatchProgressKey(ProfileRepository.activeProfileId, id)
+        client.remove(id, it)
+        store.remove(progressKey)
+    }
     suspend fun animeStatistics() = authorized { client.animeStatistics(it) }
     suspend fun animeList(status: MalStatus? = null, offset: Int = 0, sort: MalListSort = MalListSort.UPDATED) =
         authorized { client.animeList(it, status, offset, sort = sort) }
@@ -244,68 +254,58 @@ internal object MyAnimeListRepository {
 
     /** Complete an active MAL rewatch once; never count an interrupted/cancelled rewatch. */
     suspend fun finishRewatch(id: Int): MalListStatus = authorized { token ->
+        val progressKey = rewatchProgressKey(ProfileRepository.activeProfileId, id)
         val current = client.listStatus(id, token) ?: error("This title is not on your MyAnimeList.")
         val completed = current.withCompletedRewatch()
         if (completed == current) return@authorized current
         val updated = client.update(
             id, token, isRewatching = false, numTimesRewatched = completed.numTimesRewatched,
         )
-        store.remove(rewatchProgressKey(ProfileRepository.activeProfileId, id))
+        store.remove(progressKey)
         updated
     }
 
-    /** True only after a resolved MAL entry was checked, even if no patch was necessary. */
-    suspend fun markRewatchingIfCompleted(
-        meta: MetaDetails,
-        playbackProfileId: Int,
-        positionMs: Long,
-        durationMs: Long,
-        seasonNumber: Int?,
-        episodeNumber: Int?,
-        completionReached: Boolean,
-    ): Boolean {
-        if (ProfileRepository.activeProfileId != playbackProfileId) return false
-        if (!shouldUpdateMalAfterPlayback(positionMs, durationMs, true, false, playbackUpdateThresholdPercent())) return false
+    /** Start once for real playback; subsequent checkpoints are bound to that attempt. */
+    suspend fun openRewatchPlayback(
+        meta: MetaDetails, playbackProfileId: Int, seasonNumber: Int?, episodeNumber: Int?,
+    ): MalRewatchPlaybackSession? {
+        if (ProfileRepository.activeProfileId != playbackProfileId) return null
         ensureLoaded()
         synchronized(this) { loadJob }?.join()
-        if (ProfileRepository.activeProfileId != playbackProfileId || !state.value.connected) return false
-        val id = resolveId(meta) ?: return false
-        // Keep the status lookup and conditional PATCH inside the same profile auth lock.
-        return authorized(expectedProfileId = playbackProfileId) { token ->
-            val snapshot = if (completionReached) client.animeRewatchSnapshot(id, token) else null
-            var existing = snapshot?.listStatus ?: if (completionReached) null else client.listStatus(id, token)
-            val progressKey = rewatchProgressKey(playbackProfileId, id)
-            if (shouldMarkMalRewatch(existing)) {
-                // Any progress from an interrupted or externally cancelled pass belongs to an
-                // older attempt and must never contribute to the next rewatch.
-                store.remove(progressKey)
-                val started = client.update(id, token, isRewatching = true)
-                existing = started.copy(numTimesRewatched = existing!!.numTimesRewatched)
+        val expected = generation
+        if (!isCurrent(playbackProfileId, expected) || !state.value.connected) return null
+        val id = resolveId(meta) ?: return null
+        val current = { isCurrent(playbackProfileId, expected) }
+        val changed = { invalidateRewatchList(playbackProfileId, expected) }
+        val attempt = authorized(playbackProfileId, expected) { token ->
+            rewatchLifecycle.begin(id, rewatchProgressKey(playbackProfileId, id), token, meta,
+                seasonNumber, episodeNumber, current, changed)
+        } ?: return null
+        return MalRewatchPlaybackSession { evidence ->
+            checkpointRewatch(playbackProfileId, expected, attempt, evidence)
+        }
+    }
+
+    private suspend fun checkpointRewatch(
+        profile: Int, expected: Long, attempt: MalRewatchAttempt, evidence: MalPlaybackEvidence,
+    ): Boolean {
+        val current = { isCurrent(profile, expected) }
+        val result = mutex.withLock {
+            if (!current()) return true
+            rewatchLifecycle.checkpoint(attempt, evidence, state.value.playbackUpdateThresholdPercent)
+        }
+        return when (result) {
+            MalCheckpointResult.CONTINUE -> false
+            MalCheckpointResult.STOP -> true
+            MalCheckpointResult.FINISH -> authorized(profile, expected) { token ->
+                rewatchLifecycle.finish(attempt, token, current) { invalidateRewatchList(profile, expected) }
             }
-            if (completionReached && existing?.status == MalStatus.COMPLETED && existing.isRewatching &&
-                existing.numTimesRewatched < MAX_MAL_REWATCHES
-            ) {
-                val episode = matchedMalRewatchEpisode(meta, snapshot?.totalEpisodes ?: 0, seasonNumber, episodeNumber)
-                if (episode != null) {
-                    val saved = store.getString(progressKey)?.let { encoded ->
-                        runCatching { json.decodeFromString<MalRewatchProgress>(encoded) }.getOrNull()
-                    }?.takeIf { it.baseline == existing.numTimesRewatched }
-                        ?: MalRewatchProgress(baseline = existing.numTimesRewatched)
-                    val progress = saved.record(episode)
-                    if (progress.complete(snapshot!!.totalEpisodes)) {
-                        // Preserve MAL score, status and watched-episode count. Both fields in one
-                        // PATCH make repeated callbacks or resume requests harmless.
-                        client.update(
-                            id, token, isRewatching = false,
-                            numTimesRewatched = existing.numTimesRewatched + 1,
-                        )
-                        store.remove(progressKey)
-                    } else {
-                        store.putString(progressKey, json.encodeToString(progress))
-                    }
-                }
-            }
-            true
+        }
+    }
+
+    @Synchronized private fun invalidateRewatchList(profile: Int, expected: Long) {
+        if (isCurrent(profile, expected)) {
+            mutableState.value = mutableState.value.copy(listRevision = mutableState.value.listRevision + 1)
         }
     }
 

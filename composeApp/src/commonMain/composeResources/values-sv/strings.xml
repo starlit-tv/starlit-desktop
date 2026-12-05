@@ -3494,4 +3494,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Samtidiga nedladdningar</string>
     <string name="downloads_desktop_choose_folder">Välj nedladdningsmapp</string>
+    <string name="mal_rewatch_completion_threshold">Slutför omtittning: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Omtittning startar automatiskt vid uppspelning. Ett avsnitt räknas när du närmar dig slutet och har sett minst den här andelen.</string>
 </resources>

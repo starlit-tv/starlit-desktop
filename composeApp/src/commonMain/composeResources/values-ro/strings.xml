@@ -3505,4 +3505,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Descărcări simultane</string>
     <string name="downloads_desktop_choose_folder">Alege folderul de descărcări</string>
+    <string name="mal_rewatch_completion_threshold">Finalizarea revizionării: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Revizionarea începe automat la redare. Un episod este contabilizat când ajungi aproape de final și vizionezi cel puțin acest procent.</string>
 </resources>
