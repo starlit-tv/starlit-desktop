@@ -3487,4 +3487,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Samanaikaiset lataukset</string>
     <string name="downloads_desktop_choose_folder">Valitse latauskansio</string>
+    <string name="mal_rewatch_completion_threshold">Uudelleenkatselun valmistuminen: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Uudelleenkatselu alkaa automaattisesti toiston alkaessa. Jakso lasketaan, kun olet lähellä loppua ja katsonut vähintään tämän osuuden.</string>
 </resources>

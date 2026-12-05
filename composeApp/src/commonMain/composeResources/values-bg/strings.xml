@@ -3526,4 +3526,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Едновременни изтегляния</string>
     <string name="downloads_desktop_choose_folder">Изберете папка за изтегляния</string>
+    <string name="mal_rewatch_completion_threshold">Завършване на повторно гледане: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Повторното гледане започва автоматично при пускане. Епизодът се зачита, когато стигнете близо до края и изгледате поне този процент.</string>
 </resources>

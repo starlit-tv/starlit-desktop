@@ -3481,4 +3481,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Unduhan serentak</string>
     <string name="downloads_desktop_choose_folder">Pilih folder unduhan</string>
+    <string name="mal_rewatch_completion_threshold">Penyelesaian tonton ulang: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Tonton ulang dimulai otomatis saat pemutaran dimulai. Episode dihitung saat Anda mendekati akhir dan telah menonton setidaknya persentase ini.</string>
 </resources>

@@ -3475,4 +3475,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">بیک وقت ڈاؤن لوڈز</string>
     <string name="downloads_desktop_choose_folder">ڈاؤن لوڈز کا فولڈر منتخب کریں</string>
+    <string name="mal_rewatch_completion_threshold">دوبارہ دیکھنے کی تکمیل: %1$d%</string>
+    <string name="mal_rewatch_completion_description">پلے بیک شروع ہونے پر دوبارہ دیکھنا خود بخود شروع ہو جاتا ہے۔ جب آپ اختتام کے قریب پہنچیں اور کم از کم یہ فیصد دیکھیں تو قسط شمار ہوتی ہے۔</string>
 </resources>

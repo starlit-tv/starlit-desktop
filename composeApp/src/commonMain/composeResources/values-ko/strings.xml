@@ -3482,4 +3482,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">동시 다운로드</string>
     <string name="downloads_desktop_choose_folder">다운로드 폴더 선택</string>
+    <string name="mal_rewatch_completion_threshold">다시 보기 완료: %1$d%</string>
+    <string name="mal_rewatch_completion_description">재생이 시작되면 자동으로 다시 보기가 시작됩니다. 에피소드 끝부분에 도달하고 이 비율 이상을 시청하면 완료로 계산됩니다.</string>
 </resources>

@@ -3491,4 +3491,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">ఒకేసారి డౌన్‌లోడ్‌లు</string>
     <string name="downloads_desktop_choose_folder">డౌన్‌లోడ్ ఫోల్డర్‌ను ఎంచుకోండి</string>
+    <string name="mal_rewatch_completion_threshold">మళ్లీ చూడటం పూర్తి: %1$d%</string>
+    <string name="mal_rewatch_completion_description">ప్లేబ్యాక్ ప్రారంభమైనప్పుడు మళ్లీ చూడటం స్వయంచాలకంగా మొదలవుతుంది. ఎపిసోడ్ చివరికి దగ్గరగా చేరి కనీసం ఈ శాతం చూసినప్పుడు అది లెక్కించబడుతుంది.</string>
 </resources>

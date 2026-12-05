@@ -3534,4 +3534,6 @@ Bu özelliği tamamen kendi sorumluluğunuzda kullanırsınız. P2P istediğiniz
     </plurals>
     <string name="downloads_desktop_parallel_title">Eşzamanlı indirmeler</string>
     <string name="downloads_desktop_choose_folder">İndirme klasörünü seçin</string>
+    <string name="mal_rewatch_completion_threshold">Yeniden izleme tamamlama: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Yeniden izleme, oynatma başladığında otomatik olarak başlar. Bir bölüm, sona yaklaşıp en az bu yüzdeyi izlediğinizde tamamlanmış sayılır.</string>
 </resources>

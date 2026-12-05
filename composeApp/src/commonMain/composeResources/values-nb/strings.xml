@@ -3502,4 +3502,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     </plurals>
     <string name="downloads_desktop_parallel_title">Samtidige nedlastinger</string>
     <string name="downloads_desktop_choose_folder">Velg nedlastingsmappe</string>
+    <string name="mal_rewatch_completion_threshold">Fullføring av gjensyn: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Gjensyn starter automatisk ved avspilling. En episode telles når du nærmer deg slutten og har sett minst denne andelen.</string>
 </resources>

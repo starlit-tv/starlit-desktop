@@ -3497,4 +3497,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Egyidejű letöltések</string>
     <string name="downloads_desktop_choose_folder">Válassz letöltési mappát</string>
+    <string name="mal_rewatch_completion_threshold">Újranézés befejezése: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Az újranézés a lejátszás kezdetekor automatikusan elindul. Az epizód akkor számít, ha közel ér a végéhez, és legalább ennyit megnézett.</string>
 </resources>

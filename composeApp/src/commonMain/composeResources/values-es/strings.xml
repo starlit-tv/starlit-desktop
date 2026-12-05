@@ -3507,4 +3507,6 @@ Utilizas esta función bajo tu propia responsabilidad. P2P se puede desactivar e
     </plurals>
     <string name="downloads_desktop_parallel_title">Descargas simultáneas</string>
     <string name="downloads_desktop_choose_folder">Elige la carpeta de descargas</string>
+    <string name="mal_rewatch_completion_threshold">Finalización del revisionado: %1$d%</string>
+    <string name="mal_rewatch_completion_description">El revisionado comienza automáticamente al reproducir. Un episodio cuenta cuando llegas cerca del final y has visto al menos este porcentaje.</string>
 </resources>

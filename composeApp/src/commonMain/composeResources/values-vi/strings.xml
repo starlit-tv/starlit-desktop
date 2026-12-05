@@ -3523,4 +3523,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Tải xuống đồng thời</string>
     <string name="downloads_desktop_choose_folder">Chọn thư mục tải xuống</string>
+    <string name="mal_rewatch_completion_threshold">Hoàn tất xem lại: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Việc xem lại tự động bắt đầu khi phát. Một tập được tính khi bạn xem đến gần cuối và đã xem ít nhất tỷ lệ này.</string>
 </resources>

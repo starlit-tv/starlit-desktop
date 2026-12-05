@@ -3513,4 +3513,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Download simultanei</string>
     <string name="downloads_desktop_choose_folder">Scegli la cartella dei download</string>
+    <string name="mal_rewatch_completion_threshold">Completamento nuova visione: %1$d%</string>
+    <string name="mal_rewatch_completion_description">La nuova visione inizia automaticamente con la riproduzione. Un episodio viene conteggiato quando arrivi quasi alla fine e ne guardi almeno questa percentuale.</string>
 </resources>

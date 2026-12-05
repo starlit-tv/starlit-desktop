@@ -3485,4 +3485,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">একসঙ্গে ডাউনলোড</string>
     <string name="downloads_desktop_choose_folder">ডাউনলোডের ফোল্ডার বেছে নিন</string>
+    <string name="mal_rewatch_completion_threshold">পুনরায় দেখার সমাপ্তি: %1$d%</string>
+    <string name="mal_rewatch_completion_description">প্লেব্যাক শুরু হলে পুনরায় দেখা স্বয়ংক্রিয়ভাবে শুরু হয়। পর্বের শেষের কাছাকাছি পৌঁছে অন্তত এই শতাংশ দেখলে পর্বটি গণনা করা হয়।</string>
 </resources>

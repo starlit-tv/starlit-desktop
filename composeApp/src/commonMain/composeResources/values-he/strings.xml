@@ -3503,4 +3503,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">הורדות במקביל</string>
     <string name="downloads_desktop_choose_folder">בחירת תיקייה להורדות</string>
+    <string name="mal_rewatch_completion_threshold">השלמת צפייה חוזרת: %1$d%</string>
+    <string name="mal_rewatch_completion_description">צפייה חוזרת מתחילה אוטומטית עם תחילת הניגון. פרק נספר כאשר מגיעים קרוב לסופו וצופים לפחות באחוז זה.</string>
 </resources>

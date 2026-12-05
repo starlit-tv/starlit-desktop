@@ -3524,4 +3524,6 @@ Had permintaan</string>
     </plurals>
     <string name="downloads_desktop_parallel_title">Muat turun serentak</string>
     <string name="downloads_desktop_choose_folder">Pilih folder muat turun</string>
+    <string name="mal_rewatch_completion_threshold">Penyelesaian tontonan semula: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Tontonan semula bermula secara automatik apabila main balik bermula. Episod dikira apabila anda hampir sampai ke penghujung dan menonton sekurang-kurangnya peratusan ini.</string>
 </resources>

@@ -3549,4 +3549,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Одночасні завантаження</string>
     <string name="downloads_desktop_choose_folder">Виберіть папку для завантажень</string>
+    <string name="mal_rewatch_completion_threshold">Завершення повторного перегляду: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Повторний перегляд починається автоматично з відтворенням. Епізод зараховується, коли ви майже дійшли до кінця й переглянули щонайменше цю частку.</string>
 </resources>

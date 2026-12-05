@@ -3526,4 +3526,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Gelijktijdige downloads</string>
     <string name="downloads_desktop_choose_folder">Kies een downloadmap</string>
+    <string name="mal_rewatch_completion_threshold">Opnieuw kijken voltooien: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Opnieuw kijken begint automatisch bij het afspelen. Een aflevering telt wanneer je bijna aan het einde bent en minstens dit percentage hebt bekeken.</string>
 </resources>

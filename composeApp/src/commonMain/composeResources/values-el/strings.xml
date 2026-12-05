@@ -3495,4 +3495,6 @@
     </plurals>
     <string name="downloads_desktop_parallel_title">Ταυτόχρονες λήψεις</string>
     <string name="downloads_desktop_choose_folder">Επιλέξτε φάκελο λήψεων</string>
+    <string name="mal_rewatch_completion_threshold">Ολοκλήρωση επαναπροβολής: %1$d%</string>
+    <string name="mal_rewatch_completion_description">Η επαναπροβολή αρχίζει αυτόματα με την αναπαραγωγή. Ένα επεισόδιο μετρά όταν φτάσετε κοντά στο τέλος και δείτε τουλάχιστον αυτό το ποσοστό.</string>
 </resources>

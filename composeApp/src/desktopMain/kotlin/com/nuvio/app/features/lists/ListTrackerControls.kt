@@ -53,6 +53,7 @@ internal class MalTitleHooks(
     val onChooseEntry: () -> Unit,
     /** MAL connection generation; a reconnect resolves the id again. */
     val revision: Long = 0,
+    val listRevision: Long = 0,
 )
 
 /** Desktop detail-hero tracker for the title: the user's first candidate list service, switchable per page view. */
@@ -205,7 +206,7 @@ internal fun newListEntryFor(service: ListServiceId, meta: MetaDetails, kind: Li
     val updatedText = stringResource(Res.string.lists_updated, service.id.displayName)
 
     // Only MyAnimeList's entry depends on the MAL id; other services must not reload when it arrives.
-    LaunchedEffect(if (isMal) malId else null, waitingForMal, reload) {
+    LaunchedEffect(if (isMal) malId else null, waitingForMal, reload, if (isMal) mal.listRevision else 0L) {
         if (waitingForMal) return@LaunchedEffect
         if (!linked) {
             entry = null
