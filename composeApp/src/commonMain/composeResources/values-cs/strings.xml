@@ -1923,6 +1923,7 @@
     <string name="p2p_consent_enable">Povolit P2P</string>
     <string name="p2p_consent_cancel">Zrušit</string>
     <string name="p2p_error_unknown">Neznámá chyba torrentu</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 není dostupný. Zkuste jiný zdroj.</string>
     <string name="settings_p2p_title">P2P Streamování</string>
     <string name="settings_playback_section_p2p">P2P STREAMOVÁNÍ</string>
     <string name="settings_p2p_subtitle">Povolit peer-to-peer (torrent) streamy</string>

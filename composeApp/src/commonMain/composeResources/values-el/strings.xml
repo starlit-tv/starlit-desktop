@@ -1751,6 +1751,7 @@
     <string name="p2p_consent_enable">Ενεργοποίηση P2P</string>
     <string name="p2p_consent_title">Ροή P2P</string>
     <string name="p2p_error_unknown">Άγνωστο σφάλμα torrent</string>
+    <string name="p2p_error_v2_unavailable">Το Torrent v2 δεν είναι διαθέσιμο. Δοκιμάστε άλλη πηγή.</string>
     <string name="parental_alcohol">Αλκοόλ/Ναρκωτικά</string>
     <string name="parental_frightening">Τρομακτικό περιεχόμενο</string>
     <string name="parental_nudity">Γυμνό</string>

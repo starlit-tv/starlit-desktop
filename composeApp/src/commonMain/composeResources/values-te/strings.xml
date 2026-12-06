@@ -2647,6 +2647,7 @@
     <string name="p2p_consent_enable">ప్రారంభించు P2P</string>
     <string name="p2p_consent_cancel">రద్దు</string>
     <string name="p2p_error_unknown">తెలియని టొరెంట్ లోపం</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 అందుబాటులో లేదు. మరో మూలాన్ని ప్రయత్నించండి.</string>
     <string name="settings_p2p_title">P2P స్ట్రీమింగ్</string>
     <string name="settings_playback_section_p2p">P2P స్ట్రీమింగ్</string>
     <string name="settings_p2p_subtitle">పీర్-టు-పీర్ (టొరెంట్) స్ట్రీమ్‌లను అనుమతించండి</string>

@@ -135,7 +135,7 @@ private suspend fun detectStream(
 ): List<SkipInterval> {
     val source = try {
         if (request.torrentHash != null) {
-            CachedTorrentFingerprintSource.open(request.sourceUri, request.torrentHash)
+            StarlitCachedFingerprintSource.open(request.sourceUri, request.torrentHash)
         } else {
             DirectFingerprintRangeSource.open(request.sourceUri, request.sourceHeaders)
         }

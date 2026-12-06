@@ -2683,6 +2683,7 @@ Nabigo ang kahilingan ng</string>
     <string name="p2p_consent_enable">Paganahin ang P2P</string>
     <string name="p2p_consent_cancel">Kanselahin</string>
     <string name="p2p_error_unknown">Hindi kilalang torrent error</string>
+    <string name="p2p_error_v2_unavailable">Hindi available ang Torrent v2. Sumubok ng ibang source.</string>
     <string name="settings_p2p_title">P2P Streaming</string>
     <string name="settings_playback_section_p2p">P2P NAG-STREAM</string>
     <string name="settings_p2p_subtitle">Payagan ang mga peer-to-peer (torrent) na stream</string>

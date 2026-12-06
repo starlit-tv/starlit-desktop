@@ -1632,8 +1632,8 @@ JNIEXPORT jlong JNICALL NP(create)(
     }
 
     const std::string playbackUrl = jstringToUtf8(env, sourceUrl);
-    const bool isTorrServerStream = playbackUrl.rfind("http://127.0.0.1:", 0) == 0 &&
-                                   playbackUrl.find("/stream?") != std::string::npos;
+    const bool isTorrentStream = playbackUrl.rfind("http://127.0.0.1:", 0) == 0 &&
+                                   (playbackUrl.find("/stream?") != std::string::npos || playbackUrl.find("/stream/") != std::string::npos);
 
     auto configure = [&](mpv_handle *m, const char *gpuCtx, const char *hwdec) {
         // Surface mpv's own diagnostics (drained by the event thread).
@@ -1665,7 +1665,7 @@ JNIEXPORT jlong JNICALL NP(create)(
         // X11 embedding composites correctly inside the Nuvio window.
         mpv_set_option_string(m, "gpu-context", gpuCtx);
         mpv_set_option_string(m, "force-seekable", "yes");
-        if (isTorrServerStream) {
+        if (isTorrentStream) {
             // Keep a bounded local demuxer cushion for the bursty torrent HTTP
             // reader; only enable the startup/rebuffer wait for P2P, not CDN files.
             mpv_set_option_string(m, "cache", "yes");

@@ -41,6 +41,8 @@ scripts/*
 !scripts/fingerprint-runtime/prepare-windows.ps1
 !scripts/sign-ios-device-app.py
 !scripts/probe-torrent-stream.mjs
+!scripts/verify-installed-starlit-engine.py
+!scripts/test_verify_installed_starlit_engine.py
 iosApp/Configuration/DeviceSigning.local.json
 
 # Local MPVKit iOS build environment (sparse APFS image, see MPVKit docs)

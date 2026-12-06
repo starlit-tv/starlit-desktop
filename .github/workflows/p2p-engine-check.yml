@@ -9,6 +9,12 @@ on:
       - 'composeApp/build.gradle.kts'
       - 'vendor/starlit-engine/**'
       - 'scripts/prepare-starlit-engine.py'
+      - 'scripts/verify-macos-player-runtime.py'
+      - 'scripts/verify-installed-starlit-engine.py'
+      - 'scripts/test_verify_installed_starlit_engine.py'
+      - 'scripts/build-macos-release-dmgs.sh'
+      - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/skip/StarlitCachedFingerprintSource.kt'
+      - 'composeApp/src/desktopTest/kotlin/com/nuvio/app/features/player/skip/StarlitCachedFingerprintSourceTest.kt'
       - '.github/workflows/p2p-engine-check.yml'
   workflow_dispatch:
 
@@ -51,18 +57,19 @@ jobs:
         shell: pwsh
         timeout-minutes: 28
         run: |
-          python -B scripts/prepare-starlit-engine.py --workers 3
+          python -B scripts/prepare-starlit-engine.py --workers 3 --stage-resources build/starlit-engine/resources
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $revision = (Get-Content vendor/starlit-engine/REVISION -Raw).Trim()
           $library = (Resolve-Path "build/starlit-engine/$revision/native/Release/nuvio_engine.dll").Path
           "STARLIT_ENGINE_TEST_LIBRARY=$library" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "NUVIO_TORRSERVER_BINARY=$((Resolve-Path composeApp/src/desktopMain/resources/torrserver/windows-amd64/TorrServer.exe).Path)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test lifecycle, resources and local torrent ranges
         shell: pwsh
         run: >-
           ./gradlew.bat :composeApp:desktopTest
           "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT"
           --tests 'com.nuvio.app.features.p2p.*'
-          --tests '*DesktopDownloadsTest*' --tests '*DownloadTorrentResourcesTest*'
+          --tests '*DesktopDownloadsTest*' --tests '*DownloadTorrentResourcesTest*' --tests '*StarlitCachedFingerprintSourceTest*'
           '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8'
           '-Pkotlin.daemon.jvmargs=-Xmx3072m'
           --max-workers=2 --no-configuration-cache --no-daemon --console=plain
@@ -70,5 +77,77 @@ jobs:
         if: always()
         with:
           name: p2p-engine-test-results
+          path: composeApp/build/test-results/desktopTest/
+          if-no-files-found: warn
+
+  macos-p2p:
+    name: macOS native engine and DMG (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Check package verifier regressions
+        run: python3 -B -m unittest discover -s scripts -p 'test_verify_installed_starlit_engine.py'
+      - name: Materialize and verify pinned macOS player runtime
+        run: |
+          arch='${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}'
+          runtime="composeApp/src/desktopMain/native/macos/runtime/$arch"
+          git lfs fetch origin HEAD --include="$runtime/*.dylib" --exclude=''
+          git lfs checkout "$runtime/*.dylib"
+          python3 -B scripts/verify-macos-player-runtime.py "$arch"
+          lipo "$runtime/libmpv.2.dylib" -verify_arch "$arch"
+      - name: Confirm native toolchain and OpenSSL SDK
+        run: |
+          command -v cmake
+          command -v ninja
+          openssl_root="$(brew --prefix openssl@3)"
+          test -f "$openssl_root/lib/libcrypto.a"
+          echo "OPENSSL_ROOT_DIR=$openssl_root" >> "$GITHUB_ENV"
+      - name: Build and verify pinned native engine
+        run: |
+          python3 -B scripts/prepare-starlit-engine.py --workers 2 --arch '${{ matrix.arch }}' --stage-resources build/starlit-engine/resources
+          library="$PWD/build/starlit-engine/resources/starlit-engine/macos-${{ matrix.arch }}/libnuvio_engine.dylib"
+          echo "STARLIT_ENGINE_TEST_LIBRARY=$library" >> "$GITHUB_ENV"
+          lipo "$library" -verify_arch '${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}'
+          codesign --verify --strict "$library"
+      - name: Test the packaged native binding and build the DMG
+        run: >-
+          ./gradlew :composeApp:desktopTest --tests '*StarlitEngineBackendTest*'
+          --tests '*StarlitCachedFingerprintSourceTest*' --tests '*LocalTorrentSeedTest*'
+          --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*'
+          :composeApp:packageReleaseDmg -Pcompose.desktop.packaging.checkJdkVendor=false
+          '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8'
+          -Pkotlin.compiler.execution.strategy=in-process
+          --max-workers=1 --no-configuration-cache --no-daemon --console=plain
+      - name: Verify the DMG contains the pinned engine JAR
+        run: |
+          set -euo pipefail
+          dmgs=(composeApp/build/compose/release-dmgs/*.dmg)
+          test "${#dmgs[@]}" = 1
+          mount="$RUNNER_TEMP/starlit-dmg-check"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "${dmgs[0]}"
+          trap 'hdiutil detach "$mount"' EXIT
+          python3 -B scripts/verify-installed-starlit-engine.py "$mount" "macos-${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-p2p-test-results-${{ matrix.arch }}
           path: composeApp/build/test-results/desktopTest/
           if-no-files-found: warn

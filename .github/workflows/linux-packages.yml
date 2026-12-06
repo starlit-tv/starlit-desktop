@@ -6,11 +6,18 @@ on:
       - '.github/workflows/linux-packages.yml'
       - '.github/workflows/windows-release.yml'
       - 'scripts/linux/**'
+      - 'scripts/prepare-starlit-engine.py'
+      - 'scripts/verify-installed-starlit-engine.py'
+      - 'scripts/test_verify_installed_starlit_engine.py'
+      - 'vendor/starlit-engine/**'
       - 'composeApp/build.gradle.kts'
       - 'composeApp/src/commonMain/**'
       - 'composeApp/src/jvmSharedMain/**'
       - 'composeApp/src/fullCommonMain/**'
       - 'composeApp/src/desktopMain/native/linux/**'
+      - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/p2p/**'
+      - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/downloads/**'
+      - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/skip/**'
       - 'composeApp/src/desktopMain/kotlin/com/nuvio/app/features/player/desktop/**'
       - 'gradle/**'
       - 'settings.gradle.kts'
@@ -37,7 +44,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  native-engine:
+    name: Linux native Starlit Engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+      - name: Install native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libssl-dev
+      - name: Test package verification policy
+        run: python3 -B scripts/test_verify_installed_starlit_engine.py
+      - name: Build and qualify pinned native engine
+        run: python3 -B scripts/prepare-starlit-engine.py --workers 3 --stage-resources build/starlit-engine/resources
+      - uses: actions/upload-artifact@v7
+        with:
+          name: starlit-linux-native-engine
+          path: build/starlit-engine/resources/
+          if-no-files-found: error
+          retention-days: 3
   package:
+    needs: native-engine
     name: Linux x86_64 (${{ matrix.format }})
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -56,6 +84,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: starlit-linux-native-engine
+          path: build/starlit-engine/resources/
+      - name: Verify native engine artifact
+        run: python3 -B scripts/prepare-starlit-engine.py --verify-resources build/starlit-engine/resources
       - name: Require all tracking providers in release packages
         if: github.event_name != 'pull_request'
         run: node .github/tracking-provider-config.mjs --require-release
@@ -91,6 +125,11 @@ jobs:
         if: matrix.format == 'deb'
         shell: bash
         run: bash scripts/linux/test-linux-deb-tools.sh
+      - name: Qualify native JVM playback and download ranges on Linux
+        if: matrix.format == 'deb'
+        run: |
+          export STARLIT_ENGINE_TEST_LIBRARY="$PWD/build/starlit-engine/resources/starlit-engine/linux-x64/libnuvio_engine.so"
+          ./gradlew :composeApp:desktopTest --tests '*StarlitEngineBackendTest*' --tests '*LocalTorrentSeedTest*' --tests '*StarlitCachedFingerprintSourceTest*' --tests '*DownloadTorrentResourcesTest*' --tests '*DesktopP2pSessionTest*' --tests '*DesktopDownloadsTest*' --max-workers=2 --no-daemon --no-configuration-cache --console=plain '-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'
       - name: Build and verify Linux package
         shell: bash
         run: bash scripts/linux/build-starlit-package.sh "${{ matrix.format }}" "$RELEASE_VERSION"

@@ -1,60 +1,23 @@
-# P2P engine behavior and verification
+# Desktop P2P engine
 
-Desktop playback and offline downloads use the bundled TorrServer MatriX.142.
+The next desktop release uses [Starlit Engine](https://github.com/starlit-tv/starlit-engine) for playback and offline torrent downloads. Both consume verified byte ranges; legacy TorrServer binaries remain test fixtures and are excluded from packaged application resources.
 
-See [Starlit Engine migration qualification](STARLIT-ENGINE-MIGRATION.md) for the native adapter work; it does not change the released backend yet.
-Android and iOS Full use Nuvio Engine; the iOS App Store distribution keeps P2P disabled.
+## Build and packaging
 
-## Desktop startup and discovery
+The engine source revision in `vendor/starlit-engine/REVISION` pins both the JVM binding and native library. With Python 3.11+, CMake, Git, an OpenSSL development SDK, and the platform C++ build tools installed, run:
 
-New app-owned runtime directories receive the final cache/upload/profile settings
-before TorrServer starts. The seed retains the bundled engine's nonzero defaults;
-existing JSON preferences, unknown fields and database-backed settings are preserved.
-Invalid JSON is still quarantined without replacing the original bytes.
-
-The running settings comparison is idempotent. Unsupported `EnableBonjour` is only
-sent when the engine reports that field. Previously, MatriX.142 discarded it, so
-every comparison requested a client rebuild. That rebuild closes peer sockets and
-includes an upstream two-second delay. Loopback API clients explicitly use HTTP/1.1.
-
-The app supplies its explicit fallback trackers alongside provider trackers for
-both playback and downloads. `RetrackersMode=0` avoids the bundled engine's
-synchronous, unbounded remote tracker-list fetch during torrent addition. DHT,
-PEX, upload consent and profile connection/cache budgets retain their existing behavior.
-
-During metadata discovery, peer counts and rates reach the Connecting state.
-Polling uses 250 ms intervals for the first five seconds, then one-second intervals.
-Replacing an obsolete metadata request reuses a fully prepared process and its
-swarm. Caller cancellation, explicit stop and incomplete process startup still clean up.
-
-`PreloadCache` is a percentage of the engine cache, not the media file. The app's
-`/stream?...&play` route does not request TorrServer's explicit `preload` operation;
-that setting alone is not evidence of a contiguous startup buffer. Selected-file
-buffer/verified/delivered counters remain unknown on desktop; the player measures
-its own demuxer buffer. Do not treat torrent-wide cache occupancy as playable bytes.
-
-## Mobile request lifecycle
-
-Android and iOS Full cancel obsolete starts before those requests wait behind
-native-engine mutexes. Stop/shutdown also revoke queued requests. Cleanup for an
-older request cannot clear the cancellation handle of its replacement. Native
-stream selection, cache budgets and the engine's piece scheduler are unchanged.
-
-## Validation
-
-On Windows with JDK 21:
-
-```powershell
-./gradlew.bat :composeApp:desktopTest --tests 'com.nuvio.app.features.p2p.*' --tests '*DesktopDownloadsTest*' --tests '*DownloadTorrentResourcesTest*'
+```sh
+python -B scripts/prepare-starlit-engine.py --stage-resources build/starlit-engine/resources
 ```
 
-The bundled-engine integration fixture generates its own private torrent and
-serves pieces through a loopback BitTorrent peer and tracker. It verifies exact
-HTTP range bytes for the beginning, tail, middle seek and rewind. Fixture DHT,
-PEX, LPD and port forwarding are disabled. This validates engine/protocol
-integration; it does not measure internet swarm throughput or actual video decode.
+Windows uses Visual Studio 2022 x64. Linux uses Ninja and the system OpenSSL development package. macOS uses Ninja, Xcode and architecture-matched OpenSSL 3. The native build probes C++20 cancellation support and enables Xcode 16’s libc++ feature flag only if needed; `scripts/build-macos-release-dmgs.sh` stages each architecture before packaging. The resource checksum is computed after macOS signing. macOS packages retain the signed bytes in a `.dylib.payload` JAR resource so Compose cannot re-sign the library after hashing; the loader restores its native filename only after verifying the SHA-256. For Developer ID builds, export `NUVIO_MACOS_SIGNING_IDENTITY` with the app's signing identity before staging the native engine. The package task verifies the native signature and rejects a different signing identity. The mounted DMG check verifies the extracted payload's signature and checksum again. Set `OPENSSL_ROOT_DIR` for a non-default SDK path. The app JAR rejects legacy runtime entries and verifies the bundled native revision and SHA-256. The runtime verifies both before loading the library. Source and third-party notices accompany each platform binary. CI builds the Linux native library once for all four package formats. It inspects the installed Windows app, extracted Linux packages (and the Flatpak app image), and mounted macOS DMGs for the pinned native library. macOS CI covers both Intel and Apple Silicon without production signing credentials. Before building, each macOS worker materializes the matching Git LFS player runtime and checks every library against the committed size and SHA-256. A bounded in-process Kotlin compiler heap avoids running two competing compiler JVMs. Worker simulations exercise episode selection and route retirement, same-torrent serialization and cancellation, and byte-exact download resumption through a replacement URL.
 
-PR CI runs the Windows tests with the checksum-pinned bundled executable, Android
-Full/Play Store checks, and both iOS App Store and Full Kotlin compilations. Physical
-phone testing, long playback under memory pressure, real NAT/VPN transitions and
-public-swarm bitrate/seek latency still require device/network measurements.
+## Playback and downloads
+
+Playback keeps a single selected file route in an isolated leased cache generation. Memory-only and disk modes, user upload preferences, profiles and cache limits are forwarded to the native engine. Downloads use separate leased sessions with a maximum of five live engines; disk and memory allowances and peer caps are divided using the existing download resource policy. Multiple requests for one infohash are serialized because the engine maintains one selected route per torrent. Different infohashes can download concurrently.
+
+A recovered download requests a fresh tokenized URL only after revalidating the selected file identity. A mismatched legacy partial-file proof is not reused. Completed files are not changed. Closing or switching playback retires its old route, and idle retirement stops the native session. Cache cleanup deletes only a verified generation owned by this app instance. Old unmarked TorrServer cache data is deliberately preserved rather than deleted without ownership evidence.
+
+## Local fingerprinting
+
+The active loopback route exposes a bounded `/cache` endpoint that serves only already hash-verified pieces. It does not create new peer requests or modify scheduling. Unavailable cache ranges stop opportunistic scanning; the existing player buffering and download integrity checks remain in place.

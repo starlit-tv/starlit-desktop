@@ -978,7 +978,7 @@ class DesktopDownloadsTest {
             }
             assertContentEquals(media, copied.readBytes())
             assertEquals(3, adds.get(), "One initial add, one missing-metadata recovery and one stream recovery")
-            assertEquals(2, stats.get())
+            assertEquals(3, stats.get())
         } finally { scope.cancel(); root.deleteRecursively() }
     }
 
@@ -1010,21 +1010,32 @@ class DesktopDownloadsTest {
         val restores = AtomicInteger()
         val root = Files.createTempDirectory("download-torrent-stream-404").toFile()
         val http = server { exchange ->
-            if (calls.incrementAndGet() == 1) {
+            calls.incrementAndGet()
+            if (exchange.requestURI.path != "/renewed.mp4") {
                 exchange.sendResponseHeaders(404, -1)
                 exchange.close()
             } else {
                 exchange.responseHeaders.add("Content-Type", "video/mp4")
-                exchange.sendResponseHeaders(200, media.size.toLong())
-                exchange.responseBody.use { it.write(media) }
+                exchange.responseHeaders.add("Content-Range", "bytes 4-15/16")
+                check(exchange.requestHeaders.getFirst("Range") == "bytes=4-")
+                exchange.sendResponseHeaders(206, 12)
+                exchange.responseBody.use { it.write(media, 4, 12) }
             }
         }
         val io = DownloadIo()
         try {
             val download = item(root, url = "").copy(torrentHash = "a".repeat(40))
             val selected = TorrServerFile(3, "Episode.mp4", media.size.toLong())
+            val file = downloadPath(download)
+            file.parentFile.mkdirs()
+            File(file.parentFile, ".starlit-owner").writeText(download.id)
+            File(file.path + ".part").writeBytes(media.copyOfRange(0, 4))
+            writeDesktopDownloadProof(file, DesktopDownloadProof(download.id, download.fileName,
+                downloadSourceFingerprint(download, http.url(), selected), "-", "", selected.length))
             val completed = copyDesktopDownload(download, http.url(), io, { _, _ -> },
-                selected.length, selected, onRecoverMissingTorrent = { restores.incrementAndGet(); Unit })
+                selected.length, selected, onRecoverMissingTorrent = {
+                    restores.incrementAndGet(); "http://127.0.0.1:${http.address.port}/renewed.mp4"
+                }, onRetryDelay = {})
             assertContentEquals(media, completed.readBytes())
             assertEquals(2, calls.get())
             assertEquals(1, restores.get())

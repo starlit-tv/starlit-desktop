@@ -2682,6 +2682,7 @@ Permintaan</string>
     <string name="p2p_consent_enable">Dayakan P2P</string>
     <string name="p2p_consent_cancel">Batal</string>
     <string name="p2p_error_unknown">Ralat torrent tidak diketahui</string>
+    <string name="p2p_error_v2_unavailable">Torrent v2 tidak tersedia. Cuba sumber lain.</string>
     <string name="settings_p2p_title">P2P Penstriman</string>
     <string name="settings_playback_section_p2p">P2P PENYIARAN</string>
     <string name="settings_p2p_subtitle">Benarkan strim peer-to-peer (torrent).</string>
