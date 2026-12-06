@@ -177,9 +177,14 @@ class ListTrackerBarUiTest {
         }
     }
 
-    private fun malHooks(id: Int?, connected: Boolean = true) = MalTitleHooks(
+    private fun malHooks(
+        id: Int?,
+        connected: Boolean = true,
+        revision: Long = 0,
+        removeEntry: (suspend (ListEntry) -> Unit)? = null,
+    ) = MalTitleHooks(
         connected = connected, busy = false, linkRevision = 0,
-        resolveId = { id }, onConnect = {}, onChooseEntry = {},
+        resolveId = { id }, onConnect = {}, onChooseEntry = {}, revision = revision, removeEntry = removeEntry,
     )
 
     private fun ComposeUiTest.capture(name: String) {
@@ -248,6 +253,63 @@ class ListTrackerBarUiTest {
         capture("rating-menu")
         onNodeWithText("Clear rating").performClick()
         assertEquals(ListChange.SetScore(0), changes.last())
+    }
+
+    @Test
+    fun malRemovalRequiresConfirmationAndClearsTheTracker() = runDesktopComposeUiTest(width = 900, height = 760) {
+        val listed = entry(ListStatus.WATCHING, score = 8, watched = 7)
+        val mal = FakeListService(ListServiceId.MYANIMELIST, caps = malCaps, entry = listed)
+        val removed = mutableListOf<ListEntry>()
+        val hooks = malHooks(21, removeEntry = { removed += it; mal.entry = null })
+        setContent { Hero { ListTrackerControls(animeMeta, hooks, listOf(mal), allOnTitlePages) } }
+        onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
+        capture("mal-status-removal-menu")
+        onNodeWithText("Remove from MyAnimeList").performClick()
+        onNodeWithText("Remove from MyAnimeList?").assertExists()
+        capture("mal-status-removal-confirmation")
+        assertTrue(removed.isEmpty())
+        onNodeWithText("Cancel").performClick()
+        assertTrue(removed.isEmpty())
+        onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
+        onNodeWithText("Remove from MyAnimeList").performClick()
+        onNodeWithText("Remove").performClick()
+        waitUntil(5_000) { onAllNodesWithContentDescription("MyAnimeList status: Set status").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf(listed), removed)
+        assertTrue(mal.applied.isEmpty())
+        onAllNodesWithText("Rewatches: 0").assertCountEquals(0)
+        onNodeWithContentDescription("MyAnimeList status: Set status").performClick()
+        onAllNodesWithText("Remove from MyAnimeList").assertCountEquals(0)
+        onNodeWithText("Plan to Watch").performClick()
+        waitForIdle()
+        assertEquals(listOf<ListChange>(ListChange.SetStatus(ListStatus.PLAN_TO_WATCH)), mal.applied)
+    }
+
+    @Test
+    fun failedMalRemovalKeepsTheEntryAndReportsTheFailure() = runDesktopComposeUiTest(width = 900, height = 760) {
+        val mal = FakeListService(ListServiceId.MYANIMELIST, caps = malCaps, entry = entry(ListStatus.WATCHING))
+        val hooks = malHooks(21, removeEntry = { error("Removal failed") })
+        setContent { Hero { ListTrackerControls(animeMeta, hooks, listOf(mal), allOnTitlePages) } }
+        onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
+        onNodeWithText("Remove from MyAnimeList").performClick()
+        onNodeWithText("Remove").performClick()
+        waitUntil(5_000) { onAllNodesWithText("Removal failed").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("MyAnimeList status: Watching").assertExists()
+        assertTrue(mal.applied.isEmpty())
+    }
+
+    @Test
+    fun malReconnectDismissesPendingRemoval() = runDesktopComposeUiTest(width = 900, height = 760) {
+        val mal = FakeListService(ListServiceId.MYANIMELIST, caps = malCaps, entry = entry(ListStatus.WATCHING))
+        val removed = mutableListOf<ListEntry>()
+        var hooks by mutableStateOf(malHooks(21, removeEntry = { removed += it }))
+        setContent { Hero { ListTrackerControls(animeMeta, hooks, listOf(mal), allOnTitlePages) } }
+        onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
+        onNodeWithText("Remove from MyAnimeList").performClick()
+        onNodeWithText("Remove from MyAnimeList?").assertExists()
+        runOnIdle { hooks = malHooks(21, revision = 1, removeEntry = { removed += it }) }
+        waitForIdle()
+        onAllNodesWithText("Remove from MyAnimeList?").assertCountEquals(0)
+        assertTrue(removed.isEmpty())
     }
 
     @Test

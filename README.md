@@ -34,7 +34,7 @@ Made by [Beelzebub2](https://github.com/Beelzebub2) · Based on [Nuvio](https://
 ### Anime
 
 - **Airing Now, built in.** Today's and upcoming episodes from AniList, Sub and Dub schedules from Tsuzuki, your own time zone, and a filter for adult titles.
-- **Tracking** with MyAnimeList, Trakt, Simkl and MDBList, right from the details page.
+- **Tracking** with MyAnimeList, Trakt, Simkl and MDBList, right from the details page. The MyAnimeList status menu also supports removing an existing list entry after confirmation.
 - **Correct anime episode numbering**, using Fribb's anime ID mappings so seasons from other databases don't scramble it.
 
 ### Offline

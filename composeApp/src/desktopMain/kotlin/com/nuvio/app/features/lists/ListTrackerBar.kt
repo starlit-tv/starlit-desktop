@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -130,6 +131,7 @@ import org.jetbrains.compose.resources.stringResource
     onChooseEntry: (() -> Unit)?,
     onRetry: () -> Unit,
     linked: Boolean = true,
+    onRemoveEntry: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
         ListBarPill(working = working) {
@@ -143,7 +145,7 @@ import org.jetbrains.compose.resources.stringResource
                 }
             } else {
                 val canEdit = !working && linked
-                ListStatusSegment(service, capabilities, entry, canEdit, onChange)
+                ListStatusSegment(service, capabilities, entry, canEdit, onChange, onRemoveEntry)
                 if (capabilities.score) {
                     ListBarDivider()
                     ListScoreSegment(service, entry?.score?.takeIf { it > 0 }, canEdit, onChange)
@@ -278,6 +280,7 @@ internal fun pickerStatuses(capabilities: ListCapabilities, entry: ListEntry?): 
     entry: ListEntry?,
     enabled: Boolean,
     onChange: (ListChange) -> Unit,
+    onRemoveEntry: (() -> Unit)?,
 ) {
     val current = entry?.status
     var menu by remember { mutableStateOf(false) }
@@ -305,7 +308,15 @@ internal fun pickerStatuses(capabilities: ListCapabilities, entry: ListEntry?): 
                     },
                 )
             }
-            if (current != null && current in capabilities.leavableStatuses) {
+            if (current != null && onRemoveEntry != null) {
+                HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.borderSubtle)
+                ListMenuItem(
+                    text = stringResource(Res.string.lists_remove_from, service.displayName),
+                    selected = false,
+                    leading = { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(18.dp), tint = colors.danger) },
+                    onClick = { menu = false; onRemoveEntry() },
+                )
+            } else if (current != null && current in capabilities.leavableStatuses) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp), color = colors.borderSubtle)
                 ListMenuItem(
                     text = stringResource(Res.string.lists_remove_from, listStatusLabel(current)),

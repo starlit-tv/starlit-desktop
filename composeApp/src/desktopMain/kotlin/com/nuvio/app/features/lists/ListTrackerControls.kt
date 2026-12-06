@@ -26,6 +26,7 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.simkl.SimklAuthRepository
 import com.nuvio.app.features.trakt.TraktAuthRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -37,6 +38,9 @@ import nuvio.composeapp.generated.resources.lists_confirm_dropped_hides
 import nuvio.composeapp.generated.resources.lists_confirm_episodes
 import nuvio.composeapp.generated.resources.lists_confirm_title
 import nuvio.composeapp.generated.resources.lists_updated
+import nuvio.composeapp.generated.resources.lists_remove_entry_title
+import nuvio.composeapp.generated.resources.lists_remove_entry_message
+import nuvio.composeapp.generated.resources.lists_removed_from
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -54,6 +58,7 @@ internal class MalTitleHooks(
     /** MAL connection generation; a reconnect resolves the id again. */
     val revision: Long = 0,
     val listRevision: Long = 0,
+    val removeEntry: (suspend (ListEntry) -> Unit)? = null,
 )
 
 /** Desktop detail-hero tracker for the title: the user's first candidate list service, switchable per page view. */
@@ -83,8 +88,8 @@ internal fun ensureListServicesLoaded() {
 ) {
     // Subscribe to every service's connection so a sign-out elsewhere re-picks the candidates.
     services.forEach { it.connected.collectAsState().value }
-    var malId by remember(meta.type, meta.id) { mutableStateOf<Int?>(null) }
-    var malResolving by remember(meta.type, meta.id) { mutableStateOf(true) }
+    var malId by remember(meta.type, meta.id, mal.linkRevision, mal.revision) { mutableStateOf<Int?>(null) }
+    var malResolving by remember(meta.type, meta.id, mal.linkRevision, mal.revision) { mutableStateOf(true) }
     LaunchedEffect(meta.type, meta.id, mal.linkRevision, mal.revision) {
         malResolving = true
         malId = try { mal.resolveId(meta) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
@@ -116,7 +121,9 @@ internal fun ensureListServicesLoaded() {
         if (kind.anime && !mal.connected) ListConnectPrompt(ListServiceId.MYANIMELIST, mal.onConnect, enabled = !mal.busy)
         return
     }
-    key(meta.type, meta.id, current.id) {
+    val malRevision = if (current.id == ListServiceId.MYANIMELIST) mal.revision else 0L
+    val malLinkRevision = if (current.id == ListServiceId.MYANIMELIST) mal.linkRevision else 0
+    key(meta.type, meta.id, current.id, malRevision, malLinkRevision) {
         ListServiceTracker(
             meta = meta,
             kind = kind,
@@ -202,8 +209,11 @@ internal fun newListEntryFor(service: ListServiceId, meta: MetaDetails, kind: Li
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<PendingChange?>(null) }
+    var removing by remember { mutableStateOf<ListEntry?>(null) }
+    val removeEntry = mal.removeEntry.takeIf { isMal }
     var reload by remember { mutableIntStateOf(0) }
     val updatedText = stringResource(Res.string.lists_updated, service.id.displayName)
+    val removedText = stringResource(Res.string.lists_removed_from, service.id.displayName)
 
     // Only MyAnimeList's entry depends on the MAL id; other services must not reload when it arrives.
     LaunchedEffect(if (isMal) malId else null, waitingForMal, reload, if (isMal) mal.listRevision else 0L) {
@@ -235,9 +245,9 @@ internal fun newListEntryFor(service: ListServiceId, meta: MetaDetails, kind: Li
         NuvioToastController.show(updatedText)
     }
 
-    fun run(block: suspend () -> Unit) {
+    fun run(start: CoroutineStart = CoroutineStart.DEFAULT, block: suspend () -> Unit) {
         if (busy) return
-        scope.launch {
+        scope.launch(start = start) {
             busy = true
             error = null
             try {
@@ -274,7 +284,26 @@ internal fun newListEntryFor(service: ListServiceId, meta: MetaDetails, kind: Li
         onChooseEntry = if (service.capabilities(kind.type).changeEntry) mal.onChooseEntry else null,
         onRetry = { error = null; reload++ },
         linked = linked,
+        onRemoveEntry = if (removeEntry != null && entry?.status != null) ({ removing = entry }) else null,
     )
+
+    if (removeEntry != null) removing?.let { target ->
+        ListsConfirmDialog(
+            title = stringResource(Res.string.lists_remove_entry_title, service.id.displayName),
+            message = stringResource(Res.string.lists_remove_entry_message, target.title),
+            onDismiss = { removing = null },
+            onConfirm = {
+                removing = null
+                if (!working && entry?.key == target.key) run(start = CoroutineStart.UNDISPATCHED) {
+                    detachedListWrite(onAbandoned = { failure ->
+                        NuvioToastController.show(failure?.readableMessage() ?: removedText)
+                    }) { removeEntry(target) }
+                    entry = null
+                    NuvioToastController.show(removedText)
+                }
+            },
+        )
+    }
 
     pending?.let { confirm ->
         ListChangeConfirmation(

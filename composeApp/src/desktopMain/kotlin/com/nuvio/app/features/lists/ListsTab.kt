@@ -869,7 +869,7 @@ internal fun historyEntryCount(entry: ListEntry): Int =
     }
 }
 
-@Composable private fun ListsConfirmDialog(title: String, message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+@Composable internal fun ListsConfirmDialog(title: String, message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     DialogSurface(onDismissRequest = onDismiss, title = title, message = message) {
         DialogButtons {
             DialogButton(text = stringResource(Res.string.action_cancel), onClick = onDismiss)
