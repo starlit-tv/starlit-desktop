@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Cài đặt tải xuống</string>
+    <string name="downloads_desktop_queue">Hàng đợi</string>
+    <string name="downloads_desktop_downloading">Đang tải xuống</string>
+    <string name="downloads_desktop_queued">Đang chờ</string>
+    <string name="downloads_desktop_verifying">Đang xác minh</string>
+    <string name="downloads_desktop_finding_source">Đang tìm nguồn</string>
+    <string name="downloads_desktop_ready_to_watch">Sẵn sàng xem</string>
+    <string name="downloads_desktop_at_once">Đồng thời</string>
+    <string name="downloads_desktop_download_speed">Tốc độ tải xuống</string>
+    <string name="downloads_desktop_idle">Không hoạt động</string>
+    <string name="downloads_desktop_nothing_transferring">Không có lượt truyền đang chạy</string>
+    <string name="downloads_desktop_on_disk">Trên đĩa</string>
+    <string name="downloads_desktop_saving_to">Đang lưu vào %1$s</string>
+    <string name="downloads_desktop_offline_hint">Phát từ đĩa, kể cả khi ngoại tuyến</string>
+    <string name="downloads_desktop_empty_filter">Không có mục tải xuống phù hợp bộ lọc</string>
+    <string name="downloads_desktop_copy_magnet">Sao chép liên kết magnet</string>
+    <string name="downloads_desktop_time_left_format">Còn %1$s</string>
+    <string name="downloads_desktop_queue_position">Vị trí %1$d trong hàng đợi</string>
+    <string name="downloads_desktop_under_minute">Chưa đến một phút</string>
+    <string name="downloads_desktop_details_menu">Chi tiết, peer và tệp</string>
+    <string name="downloads_desktop_episode_number">Tập %1$d</string>
+    <string name="downloads_desktop_seasons_range">Mùa %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

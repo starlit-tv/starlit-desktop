@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Τοποθεσία αποθήκευσης</string>
+    <string name="downloads_settings_location_hint">Οι νέες λήψεις αποθηκεύονται εδώ. Τα προηγούμενα αρχεία παραμένουν εκεί όπου είχαν αποθηκευτεί.</string>
+    <string name="downloads_settings_choosing_folder">Επιλογή σε εξέλιξη…</string>
+    <string name="downloads_settings_change_folder">Αλλαγή φακέλου</string>
+    <string name="downloads_settings_recovered">Επαληθευμένες λήψεις εκτός σύνδεσης που ανακτήθηκαν: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Δεν βρέθηκαν άλλες επαληθευμένες λήψεις του Starlit σε αυτόν τον φάκελο.</string>
+    <string name="downloads_settings_parallel_hint">Μερικές ταυτόχρονες λήψεις αξιοποιούν καλύτερα τη σύνδεσή σας όταν μια πηγή επιβραδύνεται.</string>
+    <string name="downloads_settings_save_failed">Δεν ήταν δυνατή η αποθήκευση της ρύθμισης λήψεων.</string>
+    <string name="downloads_settings_folder_failed">Δεν ολοκληρώθηκε η επιλογή φακέλου. Βεβαιωθείτε ότι είναι διαθέσιμος και επιτρέπει εγγραφή.</string>
+    <string name="downloads_settings_cleanup_removing">Αφαίρεση επιλεγμένων επαληθευμένων αντιγράφων εκτός σύνδεσης…</string>
+    <string name="downloads_settings_cleanup_removed">Επαληθευμένα αντίγραφα εκτός σύνδεσης που αφαιρέθηκαν: %1$d (επιλέχθηκαν %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Επαληθευμένα αντίγραφα εκτός σύνδεσης που αφαιρέθηκαν: %1$d. Τα τροποποιημένα, μη διαθέσιμα ή μη ανήκοντα στο Starlit στοιχεία διατηρήθηκαν.</string>
+</resources>

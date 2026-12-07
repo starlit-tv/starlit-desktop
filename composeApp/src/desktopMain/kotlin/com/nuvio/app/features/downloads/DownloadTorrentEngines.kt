@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.nuvio.app.features.p2p.DesktopTorrentBackend
 import com.nuvio.app.features.p2p.MAX_DOWNLOAD_TORRENT_ENGINES
 import com.nuvio.app.features.p2p.P2pSettingsUiState
+import com.nuvio.app.features.p2p.TorrServerStats
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -43,6 +44,8 @@ internal class DownloadTorrentEngines(
         var idle: Job? = null
         var idleSince = 0L
         var evictionScheduled = false
+        /** The engine's own ID for this hash's torrent, recorded when it was added. */
+        @Volatile var torrentId: String? = null
         /** Acquisitions wait for cleanup rather than racing a new backend into the same cache. */
         var retiring: CompletableDeferred<Unit>? = null
     }
@@ -58,6 +61,40 @@ internal class DownloadTorrentEngines(
 
     /** Number of hashes currently waiting for a freed process slot. */
     internal fun waitingForProcessSlot(): Int = pendingPermits.get()
+
+    /** Remembers the ID the backend gave [hash]'s torrent, so [liveStats] can ask about it later. */
+    fun noteTorrentId(hash: String, torrentId: String) {
+        engines[hash.lowercase()]?.torrentId = torrentId
+    }
+
+    /**
+     * Live figures for [hash] from a backend that is already transferring it. Never starts, wakes
+     * or keeps a backend alive; null when nothing is running for it or the backend can't answer.
+     */
+    suspend fun liveStats(hash: String): TorrServerStats? {
+        val key = hash.lowercase()
+        val engine = engines[key] ?: return null
+        // Observations must not queue behind preparation or prolong a warm idle session.
+        if (!engine.setup.tryLock()) return null
+        try {
+            val snapshot = lock.withLock {
+                if (engines[key] !== engine || engine.users == 0 || !engine.running || engine.retiring != null) {
+                    null
+                } else {
+                    engine.backend?.let { backend -> engine.torrentId?.let { backend to it } }
+                }
+            } ?: return null
+            return try {
+                snapshot.first.getTorrentStats(snapshot.second)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        } finally {
+            engine.setup.unlock()
+        }
+    }
 
     suspend fun <T> use(hash: String, settings: P2pSettingsUiState, block: suspend (DesktopTorrentBackend) -> T): T {
         val key = hash.lowercase()
@@ -94,6 +131,7 @@ internal class DownloadTorrentEngines(
                 val prepared = engine.backend ?: create(key).also { engine.backend = it }
                 // A prior PID is unsafe if prepare restarts a dead/unhealthy child: a crash
                 // before onPrepared would otherwise make its new cache look orphaned.
+                engine.torrentId = null
                 onPreparing(key)
                 prepared.prepare(settings)
                 onPrepared(key, prepared)
@@ -202,6 +240,7 @@ internal class DownloadTorrentEngines(
                     if (stoppedSafely) {
                         engine.running = false
                         engine.backend = null
+                        engine.torrentId = null
                         if (engine.hasPermit) {
                             engine.hasPermit = false
                             slots.release()

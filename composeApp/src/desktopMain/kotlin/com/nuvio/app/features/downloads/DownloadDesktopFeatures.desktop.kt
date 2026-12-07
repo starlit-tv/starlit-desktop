@@ -10,19 +10,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,24 +39,11 @@ import com.nuvio.app.features.streams.streamAddonInstanceId
 import com.nuvio.app.features.streams.supportsStream
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import kotlinx.coroutines.*
-import nuvio.composeapp.generated.resources.Res
-import nuvio.composeapp.generated.resources.downloads_auto_watch_later_description
-import nuvio.composeapp.generated.resources.downloads_auto_watch_later_title
-import nuvio.composeapp.generated.resources.downloads_desktop_choose_folder
-import nuvio.composeapp.generated.resources.downloads_desktop_parallel_title
-import nuvio.composeapp.generated.resources.downloads_mobile_parallel
-import nuvio.composeapp.generated.resources.downloads_mobile_pause_all
-import nuvio.composeapp.generated.resources.downloads_mobile_resume_all
-import nuvio.composeapp.generated.resources.downloads_open_directory
-import nuvio.composeapp.generated.resources.downloads_open_directory_failed
+import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import com.nuvio.app.core.ui.DesktopFileDialogs
-
-/** Choices for how many episodes download at once; a few keep the connection busy when one source slows. */
-internal val ParallelDownloadChoices = 1..5
-internal const val DefaultParallelDownloads = 3
 
 internal actual object DownloadDesktopFeatures {
     actual fun verificationDispatcher(): CoroutineDispatcher = Dispatchers.IO
@@ -132,7 +113,7 @@ internal actual object DownloadDesktopFeatures {
         removeVerifiedDesktopDownload(item, expectedProfileId)
 
     actual fun parallelDownloads(): Int = store.getInt("parallel")?.takeIf { it in ParallelDownloadChoices } ?: DefaultParallelDownloads
-    internal fun setParallelDownloads(count: Int) {
+    actual fun setParallelDownloads(count: Int) {
         require(count in ParallelDownloadChoices)
         store.putInt("parallel", count)
         DownloadsRepository.onParallelLimitChanged()
@@ -159,6 +140,7 @@ internal actual object DownloadDesktopFeatures {
     }
 }
 
+/** The body of the Download settings dialog: where files go, how many run at once, and Watch Later downloads. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal actual fun DownloadManagementControls() {
     val tokens = MaterialTheme.nuvio
@@ -167,117 +149,62 @@ internal actual object DownloadDesktopFeatures {
     val profileId = state.profileId ?: ProfileRepository.activeProfileId
     var autoWatchLater by remember(profileId) { mutableStateOf(DownloadDesktopFeatures.autoDownloadWatchLater(profileId)) }
     var folder by remember { mutableStateOf(DownloadDesktopFeatures.directory().orEmpty()) }
-    var parallel by remember { mutableStateOf(DownloadDesktopFeatures.parallelDownloads()) }
     var picking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var recoveredNotice by remember { mutableStateOf<String?>(null) }
-    val items = state.items
-    val transferring = items.count { it.status == DownloadStatus.Downloading }
-    val paused = items.count { it.status == DownloadStatus.Paused }
-    val failed = items.count { it.status == DownloadStatus.Failed }
-    val ready = items.count { it.status == DownloadStatus.Completed }
-    val queueButtons: @Composable () -> Unit = {
-        DownloadsPillButton(stringResource(Res.string.downloads_mobile_pause_all), Icons.Rounded.Pause, DownloadsRepository::pauseActiveDownloads, enabled = transferring > 0)
-        DownloadsPillButton(stringResource(Res.string.downloads_mobile_resume_all), Icons.Rounded.PlayArrow, DownloadsRepository::resumeAll, enabled = paused > 0)
-    }
-    val folderButtons: @Composable () -> Unit = {
-        DownloadsPillButton(if (picking) "Choosing…" else "Change folder", null, enabled = !picking, onClick = {
-            picking = true
-            scope.launch {
-                try {
-                    val selected = chooseDownloadFolder(folder)
-                    if (selected != null) {
-                        val recovered = withContext(Dispatchers.IO) {
-                            DownloadDesktopFeatures.setDirectory(selected)
-                            DownloadsRepository.recoverFromSelectedFolder()
-                        }
-                        recoveredNotice = if (recovered > 0)
-                            "Recovered $recovered verified offline ${if (recovered == 1) "download" else "downloads"}."
-                        else "No additional verified Starlit downloads were found in this folder."
-                    }
-                    folder = DownloadDesktopFeatures.directory().orEmpty()
-                    error = null
-                } catch (e: Exception) { if (e is CancellationException) throw e; error = e.message }
-                finally { picking = false }
-            }
-        })
-        val openDirectoryError = stringResource(Res.string.downloads_open_directory_failed)
-        DownloadsPillButton(stringResource(Res.string.downloads_open_directory), null, onClick = { scope.launch(Dispatchers.IO) {
-            if (!openDownloadDirectory(File(folder))) withContext(Dispatchers.Main) { error = openDirectoryError }
-        } })
-    }
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(tokens.shapes.compactCard)
-            .background(tokens.colors.textPrimary.copy(alpha = 0.04f))
-            .border(1.dp, tokens.colors.borderSubtle, tokens.shapes.compactCard)
-            .padding(20.dp),
-    ) {
-    // Narrow windows put the buttons under their text instead of beside it.
-    val narrow = maxWidth < 680.dp
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(tokens.colors.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.DownloadForOffline, null, tint = tokens.colors.accent, modifier = Modifier.size(26.dp))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = if (items.isEmpty()) "Nothing downloaded yet"
-                        else "$ready ready to watch  ·  ${formatDownloadBytes(items.sumOf { it.fileSize })} on disk",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = listOfNotNull(
-                        transferring.takeIf { it > 0 }?.let { "$it in the queue" },
-                        paused.takeIf { it > 0 }?.let { "$it paused" },
-                        failed.takeIf { it > 0 }?.let { "$it failed" },
-                    ).joinToString("  ·  ").ifEmpty {
-                        if (items.isEmpty()) "Queue whole seasons from any series page and watch them here offline." else "Nothing in the queue"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.colors.textMuted,
-                )
-            }
-            if (!narrow) queueButtons()
-        }
-        if (narrow) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { queueButtons() }
-        HorizontalDivider(color = tokens.colors.borderSubtle)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Folder, null, tint = tokens.colors.textSecondary, modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(File(folder).name.ifBlank { folder }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    File(folder).parent?.let {
-                        Text(compactFolderPath(it, maxLength = 48), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+    val openDirectoryError = stringResource(Res.string.downloads_open_directory_failed)
+    val changeFolderError = stringResource(Res.string.downloads_settings_folder_failed)
+    val saveSettingError = stringResource(Res.string.downloads_settings_save_failed)
+    Column(Modifier.fillMaxWidth()) {
+        DownloadSettingsRow(Icons.Rounded.Folder, stringResource(Res.string.downloads_settings_save_location),
+            stringResource(Res.string.downloads_settings_location_hint)) {
+            val pathShape = RoundedCornerShape(12.dp)
+            Column(
+                Modifier.fillMaxWidth().clip(pathShape).background(tokens.colors.textPrimary.copy(alpha = 0.05f))
+                    .border(1.dp, tokens.colors.borderSubtle, pathShape).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(File(folder).name.ifBlank { folder }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                File(folder).parent?.let {
+                    Text(compactFolderPath(it, maxLength = 52), style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text("New downloads are saved here. Earlier files stay where they were saved.", style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
             }
-            if (!narrow) folderButtons()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DownloadsPillButton(stringResource(if (picking) Res.string.downloads_settings_choosing_folder else Res.string.downloads_settings_change_folder), null, enabled = !picking, onClick = {
+                    picking = true
+                    scope.launch {
+                        try {
+                            val selected = chooseDownloadFolder(folder)
+                            if (selected != null) {
+                                val recovered = withContext(Dispatchers.IO) {
+                                    DownloadDesktopFeatures.setDirectory(selected)
+                                    DownloadsRepository.recoverFromSelectedFolder()
+                                }
+                                recoveredNotice = if (recovered > 0)
+                                    getString(Res.string.downloads_settings_recovered, recovered)
+                                else getString(Res.string.downloads_settings_recovered_none)
+                            }
+                            folder = DownloadDesktopFeatures.directory().orEmpty()
+                            error = null
+                        } catch (e: Exception) { if (e is CancellationException) throw e; error = changeFolderError }
+                        finally { picking = false }
+                    }
+                })
+                DownloadsPillButton(stringResource(Res.string.downloads_open_directory), null, onClick = { scope.launch(Dispatchers.IO) {
+                    if (!openDownloadDirectory(File(folder))) withContext(Dispatchers.Main) { error = openDirectoryError }
+                } })
+            }
         }
-        if (narrow) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { folderButtons() }
         HorizontalDivider(color = tokens.colors.borderSubtle)
-        val picker: @Composable () -> Unit = {
-            ParallelDownloadsPicker(parallel) { count ->
-                DownloadDesktopFeatures.setParallelDownloads(count)
-                parallel = count
-            }
+        DownloadSettingsRow(Icons.Rounded.Speed, stringResource(Res.string.downloads_desktop_parallel_title),
+            stringResource(Res.string.downloads_settings_parallel_hint)) {
+            ParallelDownloadsControl()
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Speed, null, tint = tokens.colors.textSecondary, modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.downloads_desktop_parallel_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("Running a few together keeps your connection busy when one source slows down.",
-                    style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
-            }
-            if (!narrow) picker()
-        }
-        if (narrow) picker()
         HorizontalDivider(color = tokens.colors.borderSubtle)
         Row(
-            modifier = Modifier.fillMaxWidth().toggleable(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(
                 value = autoWatchLater,
                 role = Role.Switch,
                 onValueChange = { enabled ->
@@ -285,49 +212,47 @@ internal actual object DownloadDesktopFeatures {
                         DownloadDesktopFeatures.setAutoDownloadWatchLater(enabled, profileId)
                         autoWatchLater = enabled
                         error = null
-                    } catch (e: Exception) { error = e.message ?: "Couldn't save download setting" }
+                    } catch (e: Exception) { error = saveSettingError }
                 },
-            ),
+            ).padding(vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.DownloadForOffline, null, tint = tokens.colors.textSecondary, modifier = Modifier.size(22.dp))
+            DownloadSettingsIcon(Icons.Rounded.DownloadForOffline)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(Res.string.downloads_auto_watch_later_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.downloads_auto_watch_later_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(Res.string.downloads_auto_watch_later_description),
                     style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
             }
             Switch(checked = autoWatchLater, onCheckedChange = null, colors = nuvioSwitchColors())
         }
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.danger) }
-        recoveredNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted) }
-    }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.danger, modifier = Modifier.padding(top = 4.dp)) }
+        recoveredNotice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted, modifier = Modifier.padding(top = 4.dp)) }
     }
 }
-/** A segmented 1–5 choice; lowering it lets transfers already running finish. */
+
+/** One setting: an icon, its name and a hint, with its control underneath. */
 @Composable
-private fun ParallelDownloadsPicker(value: Int, onSelect: (Int) -> Unit) {
+private fun DownloadSettingsRow(icon: ImageVector, title: String, hint: String, content: @Composable ColumnScope.() -> Unit) {
     val tokens = MaterialTheme.nuvio
-    Row(
-        modifier = Modifier.clip(CircleShape).background(tokens.colors.textPrimary.copy(alpha = 0.08f)).padding(3.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        ParallelDownloadChoices.forEach { count ->
-            val selected = count == value
-            val optionDescription = stringResource(Res.string.downloads_mobile_parallel, count)
-            Box(
-                modifier = Modifier
-                    .size(width = 40.dp, height = 32.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) tokens.colors.accent else Color.Transparent)
-                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(count) })
-                    .semantics { contentDescription = optionDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("$count", style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) tokens.colors.onAccent else tokens.colors.textPrimary)
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        DownloadSettingsIcon(icon)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textMuted)
             }
+            content()
         }
+    }
+}
+
+@Composable
+private fun DownloadSettingsIcon(icon: ImageVector) {
+    val tokens = MaterialTheme.nuvio
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(tokens.colors.textPrimary.copy(alpha = 0.07f)),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tokens.colors.textSecondary, modifier = Modifier.size(20.dp))
     }
 }
 

@@ -32,12 +32,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class DownloadTorrentResourcesTest {
     private class FakeBackend(private val onStart: () -> Unit = {}, private val onStop: () -> Unit = {}) : DesktopTorrentBackend {
         @Volatile var running = false
         val healthChecks = AtomicInteger()
+        val statsCalls = AtomicInteger()
+        var lastStatsId: String? = null
         override suspend fun prepare(settings: P2pSettingsUiState) {
             assertFalse(running)
             running = true
@@ -53,8 +57,34 @@ class DownloadTorrentResourcesTest {
         }
         override suspend fun isHealthy(): Boolean { healthChecks.incrementAndGet(); return running }
         override suspend fun addTorrent(magnetLink: String) = "fixture"
-        override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 0, emptyList())
+        override suspend fun getTorrentStats(hash: String): TorrServerStats {
+            lastStatsId = hash
+            statsCalls.incrementAndGet()
+            return TorrServerStats(0, 0, 0, 0, 0, 0, 0, emptyList())
+        }
         override suspend fun getStreamUrl(magnetLink: String, fileIdx: Int) = "http://127.0.0.1/fixture"
+    }
+
+    @Test fun liveStatsNeverCreatesOrWakesAnIdleEngine() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val backend = FakeBackend()
+        val created = AtomicInteger()
+        val hash = "a".repeat(40)
+        val manager = DownloadTorrentEngines(create = { created.incrementAndGet(); backend },
+            scope = scope, idleMs = 90_000)
+        try {
+            assertNull(manager.liveStats(hash))
+            assertEquals(0, created.get())
+            manager.use(hash, P2pSettingsUiState()) {
+                assertNull(manager.liveStats(hash))
+                manager.noteTorrentId(hash, it.addTorrent("fixture"))
+                assertNotNull(manager.liveStats(hash.uppercase()))
+                assertEquals("fixture", backend.lastStatsId)
+            }
+            assertNull(manager.liveStats(hash))
+            assertEquals(1, backend.statsCalls.get())
+            assertEquals(1, created.get())
+        } finally { scope.cancel() }
     }
 
     @Test fun sameHashSharesLivePeersAndExpiredEnginesAreActuallyEvicted() = runBlocking {

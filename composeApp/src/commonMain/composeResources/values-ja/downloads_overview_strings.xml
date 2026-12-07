@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">ダウンロード設定</string>
+    <string name="downloads_desktop_queue">キュー</string>
+    <string name="downloads_desktop_downloading">ダウンロード中</string>
+    <string name="downloads_desktop_queued">待機中</string>
+    <string name="downloads_desktop_verifying">検証中</string>
+    <string name="downloads_desktop_finding_source">ソースを検索中</string>
+    <string name="downloads_desktop_ready_to_watch">視聴可能</string>
+    <string name="downloads_desktop_at_once">同時実行</string>
+    <string name="downloads_desktop_download_speed">ダウンロード速度</string>
+    <string name="downloads_desktop_idle">待機</string>
+    <string name="downloads_desktop_nothing_transferring">転送中の項目はありません</string>
+    <string name="downloads_desktop_on_disk">ディスク上</string>
+    <string name="downloads_desktop_saving_to">%1$s に保存中</string>
+    <string name="downloads_desktop_offline_hint">オフラインでもディスクから再生できます</string>
+    <string name="downloads_desktop_empty_filter">このフィルターに一致するダウンロードはありません</string>
+    <string name="downloads_desktop_copy_magnet">マグネットリンクをコピー</string>
+    <string name="downloads_desktop_time_left_format">残り %1$s</string>
+    <string name="downloads_desktop_queue_position">キューの %1$d 番目</string>
+    <string name="downloads_desktop_under_minute">1分未満</string>
+    <string name="downloads_desktop_details_menu">詳細・ピア・ファイル</string>
+    <string name="downloads_desktop_episode_number">第%1$d話</string>
+    <string name="downloads_desktop_seasons_range">シーズン %1$d〜%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

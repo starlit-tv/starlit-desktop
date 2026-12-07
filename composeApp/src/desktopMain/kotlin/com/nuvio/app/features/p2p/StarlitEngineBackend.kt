@@ -180,6 +180,9 @@ internal class StarlitEngineBackend(
                 verifiedBytes = selected?.verifiedFileBytes ?: 0L,
                 deliveredBytes = selected?.deliveredBytes ?: 0L,
                 protectedBytes = stats.diskCacheProtectedBytes,
+                knownPeers = stats.knownPeers,
+                downloadingPeers = stats.downloadingPeers,
+                uploadedBytes = stats.totalPayloadUploadBytes,
             )
         }
     }

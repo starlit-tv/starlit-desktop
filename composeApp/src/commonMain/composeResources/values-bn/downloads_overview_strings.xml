@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">ডাউনলোড সেটিংস</string>
+    <string name="downloads_desktop_queue">সারি</string>
+    <string name="downloads_desktop_downloading">ডাউনলোড হচ্ছে</string>
+    <string name="downloads_desktop_queued">সারিতে আছে</string>
+    <string name="downloads_desktop_verifying">যাচাই হচ্ছে</string>
+    <string name="downloads_desktop_finding_source">উৎস খোঁজা হচ্ছে</string>
+    <string name="downloads_desktop_ready_to_watch">দেখার জন্য প্রস্তুত</string>
+    <string name="downloads_desktop_at_once">একসঙ্গে</string>
+    <string name="downloads_desktop_download_speed">ডাউনলোডের গতি</string>
+    <string name="downloads_desktop_idle">নিষ্ক্রিয়</string>
+    <string name="downloads_desktop_nothing_transferring">কোনো স্থানান্তর চলছে না</string>
+    <string name="downloads_desktop_on_disk">ডিস্কে</string>
+    <string name="downloads_desktop_saving_to">%1$s-এ সংরক্ষণ হচ্ছে</string>
+    <string name="downloads_desktop_offline_hint">অফলাইনেও ডিস্ক থেকে চালানো যায়</string>
+    <string name="downloads_desktop_empty_filter">এই ফিল্টারে কোনো ডাউনলোড নেই</string>
+    <string name="downloads_desktop_copy_magnet">ম্যাগনেট লিঙ্ক কপি করুন</string>
+    <string name="downloads_desktop_time_left_format">%1$s বাকি</string>
+    <string name="downloads_desktop_queue_position">সারিতে %1$d নম্বর</string>
+    <string name="downloads_desktop_under_minute">এক মিনিটের কম</string>
+    <string name="downloads_desktop_details_menu">বিবরণ, পিয়ার ও ফাইল</string>
+    <string name="downloads_desktop_episode_number">পর্ব %1$d</string>
+    <string name="downloads_desktop_seasons_range">সিজন %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

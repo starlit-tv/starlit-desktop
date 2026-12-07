@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Місце збереження</string>
+    <string name="downloads_settings_location_hint">Нові завантаження зберігаються тут. Попередні файли залишаються в місці їх збереження.</string>
+    <string name="downloads_settings_choosing_folder">Вибір…</string>
+    <string name="downloads_settings_change_folder">Змінити папку</string>
+    <string name="downloads_settings_recovered">Кількість відновлених перевірених офлайн-завантажень: %1$d.</string>
+    <string name="downloads_settings_recovered_none">У цій папці не знайдено інших перевірених завантажень Starlit.</string>
+    <string name="downloads_settings_parallel_hint">Кілька одночасних завантажень дають змогу краще використовувати з’єднання, коли одне джерело сповільнюється.</string>
+    <string name="downloads_settings_save_failed">Не вдалося зберегти налаштування завантаження.</string>
+    <string name="downloads_settings_folder_failed">Не вдалося завершити вибір папки. Перевірте, чи вона доступна та чи дозволено в неї записувати.</string>
+    <string name="downloads_settings_cleanup_removing">Видалення вибраних перевірених офлайн-копій…</string>
+    <string name="downloads_settings_cleanup_removed">Кількість видалених перевірених офлайн-копій: %1$d (вибрано %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Кількість видалених перевірених офлайн-копій: %1$d. Змінені, недоступні та ті, що не належать Starlit, елементи збережено.</string>
+</resources>

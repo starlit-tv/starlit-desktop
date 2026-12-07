@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Настройки за изтегляне</string>
+    <string name="downloads_desktop_queue">Опашка</string>
+    <string name="downloads_desktop_downloading">Изтегляне</string>
+    <string name="downloads_desktop_queued">На опашка</string>
+    <string name="downloads_desktop_verifying">Проверка</string>
+    <string name="downloads_desktop_finding_source">Търсене на източник</string>
+    <string name="downloads_desktop_ready_to_watch">Готово за гледане</string>
+    <string name="downloads_desktop_at_once">Едновременно</string>
+    <string name="downloads_desktop_download_speed">Скорост на изтегляне</string>
+    <string name="downloads_desktop_idle">В покой</string>
+    <string name="downloads_desktop_nothing_transferring">Няма активни прехвърляния</string>
+    <string name="downloads_desktop_on_disk">На диска</string>
+    <string name="downloads_desktop_saving_to">Записване в %1$s</string>
+    <string name="downloads_desktop_offline_hint">Възпроизвежда се от диска и офлайн</string>
+    <string name="downloads_desktop_empty_filter">Няма изтегляния, отговарящи на филтъра</string>
+    <string name="downloads_desktop_copy_magnet">Копиране на magnet връзката</string>
+    <string name="downloads_desktop_time_left_format">Остават %1$s</string>
+    <string name="downloads_desktop_queue_position">№ %1$d на опашката</string>
+    <string name="downloads_desktop_under_minute">Под една минута</string>
+    <string name="downloads_desktop_details_menu">Подробности, пиъри и файлове</string>
+    <string name="downloads_desktop_episode_number">Епизод %1$d</string>
+    <string name="downloads_desktop_seasons_range">Сезони %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

@@ -19,6 +19,12 @@ internal expect object DownloadDesktopFeatures {
     suspend fun removeVerified(item: DownloadItem, expectedProfileId: Int): Boolean
     /** How many queued downloads may transfer at the same time. */
     fun parallelDownloads(): Int
+    /** Changes [parallelDownloads]; lowering it lets transfers already running finish. */
+    fun setParallelDownloads(count: Int)
 }
+
+/** Choices for how many episodes download at once; a few keep the connection busy when one source slows. */
+internal val ParallelDownloadChoices = 1..5
+internal const val DefaultParallelDownloads = 3
 @Composable internal expect fun DownloadManagementControls()
 @Composable internal expect fun BatchDownloadAction(meta: MetaDetails, initialSeason: Int)

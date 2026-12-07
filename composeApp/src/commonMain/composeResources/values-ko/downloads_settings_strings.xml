@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">저장 위치</string>
+    <string name="downloads_settings_location_hint">새 다운로드는 여기에 저장됩니다. 이전 파일은 원래 저장 위치에 남습니다.</string>
+    <string name="downloads_settings_choosing_folder">선택 중…</string>
+    <string name="downloads_settings_change_folder">폴더 변경</string>
+    <string name="downloads_settings_recovered">복구된 검증된 오프라인 다운로드 수: %1$d.</string>
+    <string name="downloads_settings_recovered_none">이 폴더에서 추가로 검증된 Starlit 다운로드를 찾지 못했습니다.</string>
+    <string name="downloads_settings_parallel_hint">여러 다운로드를 동시에 실행하면 한 소스가 느려져도 연결을 더 효율적으로 사용할 수 있습니다.</string>
+    <string name="downloads_settings_save_failed">다운로드 설정을 저장하지 못했습니다.</string>
+    <string name="downloads_settings_folder_failed">폴더 선택을 완료하지 못했습니다. 폴더를 사용할 수 있고 쓰기 가능한지 확인하세요.</string>
+    <string name="downloads_settings_cleanup_removing">선택한 검증된 오프라인 사본을 제거하는 중…</string>
+    <string name="downloads_settings_cleanup_removed">제거된 검증된 오프라인 사본 수: %1$d (선택한 용량: %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">제거된 검증된 오프라인 사본 수: %1$d. 변경되었거나 사용할 수 없거나 Starlit 소유가 아닌 항목은 보존되었습니다.</string>
+</resources>

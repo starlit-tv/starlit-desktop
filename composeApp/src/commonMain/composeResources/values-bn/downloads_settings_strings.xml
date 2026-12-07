@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">সংরক্ষণের স্থান</string>
+    <string name="downloads_settings_location_hint">নতুন ডাউনলোড এখানে সংরক্ষিত হবে। আগের ফাইল যেখানে সংরক্ষিত হয়েছিল সেখানেই থাকবে।</string>
+    <string name="downloads_settings_choosing_folder">নির্বাচন করা হচ্ছে…</string>
+    <string name="downloads_settings_change_folder">ফোল্ডার পরিবর্তন করুন</string>
+    <string name="downloads_settings_recovered">পুনরুদ্ধার করা যাচাইকৃত অফলাইন ডাউনলোডের সংখ্যা: %1$d।</string>
+    <string name="downloads_settings_recovered_none">এই ফোল্ডারে Starlit-এর আর কোনো যাচাইকৃত ডাউনলোড পাওয়া যায়নি।</string>
+    <string name="downloads_settings_parallel_hint">একসঙ্গে কয়েকটি ডাউনলোড চালালে কোনো উৎস ধীর হয়ে গেলেও সংযোগের সদ্ব্যবহার হয়।</string>
+    <string name="downloads_settings_save_failed">ডাউনলোড সেটিং সংরক্ষণ করা যায়নি।</string>
+    <string name="downloads_settings_folder_failed">ফোল্ডার নির্বাচন সম্পন্ন করা যায়নি। ফোল্ডারটি উপলভ্য ও লেখার উপযোগী কি না দেখুন।</string>
+    <string name="downloads_settings_cleanup_removing">নির্বাচিত যাচাইকৃত অফলাইন কপি সরানো হচ্ছে…</string>
+    <string name="downloads_settings_cleanup_removed">সরানো যাচাইকৃত অফলাইন কপির সংখ্যা: %1$d (%2$s নির্বাচিত)।</string>
+    <string name="downloads_settings_cleanup_partial">সরানো যাচাইকৃত অফলাইন কপির সংখ্যা: %1$d। পরিবর্তিত, অনুপলভ্য বা Starlit-এর মালিকানাধীন নয় এমন আইটেম রাখা হয়েছে।</string>
+</resources>

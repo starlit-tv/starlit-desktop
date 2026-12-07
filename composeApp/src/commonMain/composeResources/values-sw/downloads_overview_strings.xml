@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Mipangilio ya upakuaji</string>
+    <string name="downloads_desktop_queue">Foleni</string>
+    <string name="downloads_desktop_downloading">Inapakua</string>
+    <string name="downloads_desktop_queued">Iko kwenye foleni</string>
+    <string name="downloads_desktop_verifying">Inathibitisha</string>
+    <string name="downloads_desktop_finding_source">Inatafuta chanzo</string>
+    <string name="downloads_desktop_ready_to_watch">Tayari kutazamwa</string>
+    <string name="downloads_desktop_at_once">Kwa wakati mmoja</string>
+    <string name="downloads_desktop_download_speed">Kasi ya upakuaji</string>
+    <string name="downloads_desktop_idle">Haitumiki</string>
+    <string name="downloads_desktop_nothing_transferring">Hakuna uhamishaji unaoendelea</string>
+    <string name="downloads_desktop_on_disk">Kwenye diski</string>
+    <string name="downloads_desktop_saving_to">Inahifadhi kwenye %1$s</string>
+    <string name="downloads_desktop_offline_hint">Inachezwa kutoka kwenye diski hata bila intaneti</string>
+    <string name="downloads_desktop_empty_filter">Hakuna vipakuliwa vinavyolingana na kichujio hiki</string>
+    <string name="downloads_desktop_copy_magnet">Nakili kiungo cha magnet</string>
+    <string name="downloads_desktop_time_left_format">Zimesalia %1$s</string>
+    <string name="downloads_desktop_queue_position">Nafasi ya %1$d kwenye foleni</string>
+    <string name="downloads_desktop_under_minute">Chini ya dakika moja</string>
+    <string name="downloads_desktop_details_menu">Maelezo, washiriki na faili</string>
+    <string name="downloads_desktop_episode_number">Kipindi cha %1$d</string>
+    <string name="downloads_desktop_seasons_range">Misimu %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

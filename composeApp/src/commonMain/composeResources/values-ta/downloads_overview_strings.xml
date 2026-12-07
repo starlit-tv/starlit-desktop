@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">பதிவிறக்க அமைப்புகள்</string>
+    <string name="downloads_desktop_queue">வரிசை</string>
+    <string name="downloads_desktop_downloading">பதிவிறக்குகிறது</string>
+    <string name="downloads_desktop_queued">வரிசையில் உள்ளது</string>
+    <string name="downloads_desktop_verifying">சரிபார்க்கிறது</string>
+    <string name="downloads_desktop_finding_source">மூலத்தைத் தேடுகிறது</string>
+    <string name="downloads_desktop_ready_to_watch">பார்க்கத் தயார்</string>
+    <string name="downloads_desktop_at_once">ஒரே நேரத்தில்</string>
+    <string name="downloads_desktop_download_speed">பதிவிறக்க வேகம்</string>
+    <string name="downloads_desktop_idle">செயலற்றது</string>
+    <string name="downloads_desktop_nothing_transferring">செயலில் பரிமாற்றங்கள் இல்லை</string>
+    <string name="downloads_desktop_on_disk">வட்டில்</string>
+    <string name="downloads_desktop_saving_to">%1$s இல் சேமிக்கிறது</string>
+    <string name="downloads_desktop_offline_hint">இணையமின்றியும் வட்டிலிருந்து இயக்கலாம்</string>
+    <string name="downloads_desktop_empty_filter">இந்த வடிகட்டிக்குப் பொருந்தும் பதிவிறக்கங்கள் இல்லை</string>
+    <string name="downloads_desktop_copy_magnet">மேக்னெட் இணைப்பை நகலெடு</string>
+    <string name="downloads_desktop_time_left_format">%1$s மீதம்</string>
+    <string name="downloads_desktop_queue_position">வரிசையில் %1$d ஆம் இடம்</string>
+    <string name="downloads_desktop_under_minute">ஒரு நிமிடத்திற்கும் குறைவு</string>
+    <string name="downloads_desktop_details_menu">விவரங்கள், பியர்கள் மற்றும் கோப்புகள்</string>
+    <string name="downloads_desktop_episode_number">அத்தியாயம் %1$d</string>
+    <string name="downloads_desktop_seasons_range">பருவங்கள் %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

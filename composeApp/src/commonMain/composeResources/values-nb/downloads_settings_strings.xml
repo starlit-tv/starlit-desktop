@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Lagringssted</string>
+    <string name="downloads_settings_location_hint">Nye nedlastinger lagres her. Tidligere filer blir værende der de ble lagret.</string>
+    <string name="downloads_settings_choosing_folder">Velger…</string>
+    <string name="downloads_settings_change_folder">Endre mappe</string>
+    <string name="downloads_settings_recovered">Gjenopprettede, verifiserte frakoblede nedlastinger: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Ingen flere verifiserte Starlit-nedlastinger ble funnet i denne mappen.</string>
+    <string name="downloads_settings_parallel_hint">Flere samtidige nedlastinger utnytter forbindelsen bedre når én kilde blir treg.</string>
+    <string name="downloads_settings_save_failed">Kunne ikke lagre nedlastingsinnstillingen.</string>
+    <string name="downloads_settings_folder_failed">Kunne ikke fullføre mappevalget. Kontroller at mappen er tilgjengelig og skrivbar.</string>
+    <string name="downloads_settings_cleanup_removing">Fjerner valgte, verifiserte frakoblede kopier…</string>
+    <string name="downloads_settings_cleanup_removed">Fjernede, verifiserte frakoblede kopier: %1$d (%2$s valgt).</string>
+    <string name="downloads_settings_cleanup_partial">Fjernede, verifiserte frakoblede kopier: %1$d. Endrede, utilgjengelige eller ikke Starlit-eide elementer ble beholdt.</string>
+</resources>

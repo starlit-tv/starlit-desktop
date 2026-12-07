@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Download settings</string>
+    <string name="downloads_desktop_queue">Queue</string>
+    <string name="downloads_desktop_downloading">Downloading</string>
+    <string name="downloads_desktop_queued">Queued</string>
+    <string name="downloads_desktop_verifying">Verifying</string>
+    <string name="downloads_desktop_finding_source">Finding source</string>
+    <string name="downloads_desktop_ready_to_watch">Ready to watch</string>
+    <string name="downloads_desktop_at_once">At once</string>
+    <string name="downloads_desktop_download_speed">Download speed</string>
+    <string name="downloads_desktop_idle">Idle</string>
+    <string name="downloads_desktop_nothing_transferring">Nothing transferring</string>
+    <string name="downloads_desktop_on_disk">On disk</string>
+    <string name="downloads_desktop_saving_to">Saving to %1$s</string>
+    <string name="downloads_desktop_offline_hint">Plays from disk, even offline</string>
+    <string name="downloads_desktop_empty_filter">No downloads match this filter</string>
+    <string name="downloads_desktop_copy_magnet">Copy magnet link</string>
+    <string name="downloads_desktop_time_left_format">%1$s left</string>
+    <string name="downloads_desktop_queue_position">#%1$d in line</string>
+    <string name="downloads_desktop_under_minute">Under a minute</string>
+    <string name="downloads_desktop_details_menu">Details, peers and files</string>
+    <string name="downloads_desktop_episode_number">Episode %1$d</string>
+    <string name="downloads_desktop_seasons_range">Seasons %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

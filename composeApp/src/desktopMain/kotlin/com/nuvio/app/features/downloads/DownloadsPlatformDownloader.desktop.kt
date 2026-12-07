@@ -67,6 +67,24 @@ private val shutdownHook by lazy {
 }
 internal val legacyDownloadsDirectory: File get() = DesktopStorage.rootDir.resolve("downloads").toFile()
 
+internal actual object DownloadTransferInspector {
+    actual suspend fun stats(item: DownloadItem): DownloadTransferStats? {
+        if (item.sourceUrl.isNotBlank()) return null
+        val hash = item.torrentHash?.let { runCatching { canonicalDownloadTorrentHash(it) }.getOrNull() } ?: return null
+        val stats = torrentEngines.liveStats(hash) ?: return null
+        return DownloadTransferStats(
+            downloadBytesPerSecond = stats.downloadSpeed,
+            uploadBytesPerSecond = stats.uploadSpeed,
+            connectedPeers = stats.peers,
+            seeds = stats.seeds,
+            sendingPeers = stats.downloadingPeers,
+            knownPeers = stats.knownPeers,
+            uploadedBytes = stats.uploadedBytes,
+            files = stats.files.map { DownloadTransferFile(it.id, it.path, it.length) },
+        )
+    }
+}
+
 internal actual object DownloadsPlatformDownloader {
     actual val supportsTorrentDownloads: Boolean = true
     actual fun pauseForAccountCleanup() {}
@@ -734,7 +752,8 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
                 e, e.httpStatusCode)
             throw e
         }
-        val restore = suspend { backend.addTorrent(magnet); Unit }
+        engines.noteTorrentId(hash, added)
+        val restore = suspend { engines.noteTorrentId(hash, backend.addTorrent(magnet)) }
         val files = awaitDownloadTorrentMetadata(backend, added, item = item, restoreMissingTorrent = restore)
         val chosen = selectDownloadTorrentFile(files, item.torrentFileIdx, item.torrentFilename,
             item.seasonNumber, item.episodeNumber, downloadAbsoluteEpisode(item.episodeTitle),
@@ -743,6 +762,7 @@ internal suspend fun downloadTorrentFile(item: DownloadItem, engines: DownloadTo
         var url = backend.getStreamUrl(magnet, chosen.id)
         val restoreStream = suspend {
             val restored = backend.addTorrent(magnet)
+            engines.noteTorrentId(hash, restored)
             val verifiedFiles = awaitDownloadTorrentMetadata(backend, restored, item = item, restoreMissingTorrent = restore)
             if (verifiedFiles.none { it == chosen }) {
                 throw DownloadTorrentFileSelectionException(localizedP2pUnknownTorrentError())

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Latausasetukset</string>
+    <string name="downloads_desktop_queue">Jono</string>
+    <string name="downloads_desktop_downloading">Ladataan</string>
+    <string name="downloads_desktop_queued">Jonossa</string>
+    <string name="downloads_desktop_verifying">Tarkistetaan</string>
+    <string name="downloads_desktop_finding_source">Etsitään lähdettä</string>
+    <string name="downloads_desktop_ready_to_watch">Valmis katsottavaksi</string>
+    <string name="downloads_desktop_at_once">Samanaikaisesti</string>
+    <string name="downloads_desktop_download_speed">Latausnopeus</string>
+    <string name="downloads_desktop_idle">Ei aktiivinen</string>
+    <string name="downloads_desktop_nothing_transferring">Ei käynnissä olevia siirtoja</string>
+    <string name="downloads_desktop_on_disk">Levyllä</string>
+    <string name="downloads_desktop_saving_to">Tallennetaan kohteeseen %1$s</string>
+    <string name="downloads_desktop_offline_hint">Toistetaan levyltä myös offline-tilassa</string>
+    <string name="downloads_desktop_empty_filter">Suodatinta vastaavia latauksia ei ole</string>
+    <string name="downloads_desktop_copy_magnet">Kopioi magnet-linkki</string>
+    <string name="downloads_desktop_time_left_format">%1$s jäljellä</string>
+    <string name="downloads_desktop_queue_position">Sija %1$d jonossa</string>
+    <string name="downloads_desktop_under_minute">Alle minuutti</string>
+    <string name="downloads_desktop_details_menu">Tiedot, vertaiskäyttäjät ja tiedostot</string>
+    <string name="downloads_desktop_episode_number">Jakso %1$d</string>
+    <string name="downloads_desktop_seasons_range">Kaudet %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

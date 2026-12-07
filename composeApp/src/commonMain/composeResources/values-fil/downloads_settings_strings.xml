@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Lokasyon ng pag-save</string>
+    <string name="downloads_settings_location_hint">Dito ise-save ang mga bagong download. Mananatili ang mga naunang file sa dati nilang lokasyon.</string>
+    <string name="downloads_settings_choosing_folder">Pumipili…</string>
+    <string name="downloads_settings_change_folder">Palitan ang folder</string>
+    <string name="downloads_settings_recovered">Bilang ng nabawing beripikadong offline na download: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Wala nang ibang beripikadong download ng Starlit na natagpuan sa folder na ito.</string>
+    <string name="downloads_settings_parallel_hint">Mas napakikinabangan ang koneksiyon kapag sabay-sabay ang ilang download at bumagal ang isang source.</string>
+    <string name="downloads_settings_save_failed">Hindi na-save ang setting ng download.</string>
+    <string name="downloads_settings_folder_failed">Hindi natapos ang pagpili ng folder. Tiyaking available ito at maaaring sulatan.</string>
+    <string name="downloads_settings_cleanup_removing">Inaalis ang mga napiling beripikadong offline na kopya…</string>
+    <string name="downloads_settings_cleanup_removed">Bilang ng inalis na beripikadong offline na kopya: %1$d (%2$s ang napili).</string>
+    <string name="downloads_settings_cleanup_partial">Bilang ng inalis na beripikadong offline na kopya: %1$d. Pinanatili ang mga item na nagbago, hindi available, o hindi pag-aari ng Starlit.</string>
+</resources>

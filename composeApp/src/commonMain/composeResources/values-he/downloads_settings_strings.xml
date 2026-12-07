@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">מיקום שמירה</string>
+    <string name="downloads_settings_location_hint">הורדות חדשות יישמרו כאן. קבצים קודמים יישארו במיקום שבו נשמרו.</string>
+    <string name="downloads_settings_choosing_folder">בוחר…</string>
+    <string name="downloads_settings_change_folder">שינוי תיקייה</string>
+    <string name="downloads_settings_recovered">מספר ההורדות המאומתות לצפייה ללא חיבור ששוחזרו: %1$d.</string>
+    <string name="downloads_settings_recovered_none">לא נמצאו בתיקייה זו הורדות מאומתות נוספות של Starlit.</string>
+    <string name="downloads_settings_parallel_hint">הורדת מספר פריטים במקביל מאפשרת לנצל טוב יותר את החיבור כאשר אחד המקורות מאט.</string>
+    <string name="downloads_settings_save_failed">לא ניתן לשמור את הגדרת ההורדות.</string>
+    <string name="downloads_settings_folder_failed">לא ניתן להשלים את בחירת התיקייה. ודאו שהיא זמינה וניתנת לכתיבה.</string>
+    <string name="downloads_settings_cleanup_removing">מסיר את העותקים המאומתים שנבחרו לצפייה ללא חיבור…</string>
+    <string name="downloads_settings_cleanup_removed">מספר העותקים המאומתים לצפייה ללא חיבור שהוסרו: %1$d (נבחרו %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">מספר העותקים המאומתים לצפייה ללא חיבור שהוסרו: %1$d. פריטים שהשתנו, שאינם זמינים או שאינם בבעלות Starlit נשמרו.</string>
+</resources>

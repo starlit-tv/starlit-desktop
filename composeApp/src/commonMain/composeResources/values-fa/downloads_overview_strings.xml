@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">تنظیمات دانلود</string>
+    <string name="downloads_desktop_queue">صف</string>
+    <string name="downloads_desktop_downloading">در حال دانلود</string>
+    <string name="downloads_desktop_queued">در صف</string>
+    <string name="downloads_desktop_verifying">در حال بررسی</string>
+    <string name="downloads_desktop_finding_source">در حال یافتن منبع</string>
+    <string name="downloads_desktop_ready_to_watch">آماده تماشا</string>
+    <string name="downloads_desktop_at_once">هم‌زمان</string>
+    <string name="downloads_desktop_download_speed">سرعت دانلود</string>
+    <string name="downloads_desktop_idle">بی‌کار</string>
+    <string name="downloads_desktop_nothing_transferring">انتقال فعالی وجود ندارد</string>
+    <string name="downloads_desktop_on_disk">روی دیسک</string>
+    <string name="downloads_desktop_saving_to">در حال ذخیره در %1$s</string>
+    <string name="downloads_desktop_offline_hint">از دیسک پخش می‌شود، حتی آفلاین</string>
+    <string name="downloads_desktop_empty_filter">هیچ دانلودی با این فیلتر مطابقت ندارد</string>
+    <string name="downloads_desktop_copy_magnet">کپی پیوند مگنت</string>
+    <string name="downloads_desktop_time_left_format">%1$s باقی مانده</string>
+    <string name="downloads_desktop_queue_position">جایگاه %1$d در صف</string>
+    <string name="downloads_desktop_under_minute">کمتر از یک دقیقه</string>
+    <string name="downloads_desktop_details_menu">جزئیات، همتاها و فایل‌ها</string>
+    <string name="downloads_desktop_episode_number">قسمت %1$d</string>
+    <string name="downloads_desktop_seasons_range">فصل‌های %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

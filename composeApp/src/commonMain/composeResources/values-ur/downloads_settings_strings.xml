@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">محفوظ کرنے کی جگہ</string>
+    <string name="downloads_settings_location_hint">نئے ڈاؤن لوڈ یہاں محفوظ ہوں گے۔ پچھلی فائلیں اپنی اصل جگہ پر رہیں گی۔</string>
+    <string name="downloads_settings_choosing_folder">انتخاب جاری ہے…</string>
+    <string name="downloads_settings_change_folder">فولڈر تبدیل کریں</string>
+    <string name="downloads_settings_recovered">بحال شدہ تصدیق شدہ آف لائن ڈاؤن لوڈز کی تعداد: %1$d۔</string>
+    <string name="downloads_settings_recovered_none">اس فولڈر میں Starlit کے مزید تصدیق شدہ ڈاؤن لوڈ نہیں ملے۔</string>
+    <string name="downloads_settings_parallel_hint">جب کوئی ذریعہ سست ہو جائے تو بیک وقت چند ڈاؤن لوڈ چلانے سے کنکشن کا بہتر استعمال ہوتا ہے۔</string>
+    <string name="downloads_settings_save_failed">ڈاؤن لوڈ کی ترتیب محفوظ نہیں ہو سکی۔</string>
+    <string name="downloads_settings_folder_failed">فولڈر کا انتخاب مکمل نہیں ہو سکا۔ چیک کریں کہ فولڈر دستیاب ہے اور اس میں فائلیں لکھی جا سکتی ہیں۔</string>
+    <string name="downloads_settings_cleanup_removing">منتخب تصدیق شدہ آف لائن نقول ہٹائی جا رہی ہیں…</string>
+    <string name="downloads_settings_cleanup_removed">ہٹائی گئی تصدیق شدہ آف لائن نقول کی تعداد: %1$d (منتخب حجم: %2$s)۔</string>
+    <string name="downloads_settings_cleanup_partial">ہٹائی گئی تصدیق شدہ آف لائن نقول کی تعداد: %1$d۔ تبدیل شدہ، غیر دستیاب یا Starlit کی ملکیت نہ ہونے والی اشیا محفوظ رکھی گئیں۔</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">下載設定</string>
+    <string name="downloads_desktop_queue">佇列</string>
+    <string name="downloads_desktop_downloading">正在下載</string>
+    <string name="downloads_desktop_queued">排隊中</string>
+    <string name="downloads_desktop_verifying">正在驗證</string>
+    <string name="downloads_desktop_finding_source">正在尋找來源</string>
+    <string name="downloads_desktop_ready_to_watch">可供觀看</string>
+    <string name="downloads_desktop_at_once">同時下載</string>
+    <string name="downloads_desktop_download_speed">下載速度</string>
+    <string name="downloads_desktop_idle">閒置</string>
+    <string name="downloads_desktop_nothing_transferring">沒有正在傳輸的工作</string>
+    <string name="downloads_desktop_on_disk">磁碟使用量</string>
+    <string name="downloads_desktop_saving_to">正在儲存至 %1$s</string>
+    <string name="downloads_desktop_offline_hint">即使離線也能從磁碟播放</string>
+    <string name="downloads_desktop_empty_filter">沒有符合此篩選條件的下載</string>
+    <string name="downloads_desktop_copy_magnet">複製磁力連結</string>
+    <string name="downloads_desktop_time_left_format">剩餘 %1$s</string>
+    <string name="downloads_desktop_queue_position">佇列中的第 %1$d 項</string>
+    <string name="downloads_desktop_under_minute">不到一分鐘</string>
+    <string name="downloads_desktop_details_menu">詳細資料、節點和檔案</string>
+    <string name="downloads_desktop_episode_number">第 %1$d 集</string>
+    <string name="downloads_desktop_seasons_range">第 %1$d–%2$d 季</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

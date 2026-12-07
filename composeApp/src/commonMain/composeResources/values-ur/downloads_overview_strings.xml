@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">ڈاؤن لوڈ کی ترتیبات</string>
+    <string name="downloads_desktop_queue">قطار</string>
+    <string name="downloads_desktop_downloading">ڈاؤن لوڈ ہو رہا ہے</string>
+    <string name="downloads_desktop_queued">قطار میں</string>
+    <string name="downloads_desktop_verifying">تصدیق ہو رہی ہے</string>
+    <string name="downloads_desktop_finding_source">ماخذ تلاش ہو رہا ہے</string>
+    <string name="downloads_desktop_ready_to_watch">دیکھنے کے لیے تیار</string>
+    <string name="downloads_desktop_at_once">ایک ساتھ</string>
+    <string name="downloads_desktop_download_speed">ڈاؤن لوڈ کی رفتار</string>
+    <string name="downloads_desktop_idle">غیر فعال</string>
+    <string name="downloads_desktop_nothing_transferring">کوئی منتقلی جاری نہیں</string>
+    <string name="downloads_desktop_on_disk">ڈسک پر</string>
+    <string name="downloads_desktop_saving_to">%1$s میں محفوظ ہو رہا ہے</string>
+    <string name="downloads_desktop_offline_hint">آف لائن بھی ڈسک سے چلتا ہے</string>
+    <string name="downloads_desktop_empty_filter">اس فلٹر سے کوئی ڈاؤن لوڈ مطابقت نہیں رکھتا</string>
+    <string name="downloads_desktop_copy_magnet">میگنیٹ لنک کاپی کریں</string>
+    <string name="downloads_desktop_time_left_format">%1$s باقی</string>
+    <string name="downloads_desktop_queue_position">قطار میں نمبر %1$d</string>
+    <string name="downloads_desktop_under_minute">ایک منٹ سے کم</string>
+    <string name="downloads_desktop_details_menu">تفصیلات، پیئرز اور فائلیں</string>
+    <string name="downloads_desktop_episode_number">قسط %1$d</string>
+    <string name="downloads_desktop_seasons_range">سیزن %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

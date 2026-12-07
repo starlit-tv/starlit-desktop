@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Ρυθμίσεις λήψεων</string>
+    <string name="downloads_desktop_queue">Ουρά</string>
+    <string name="downloads_desktop_downloading">Λήψη σε εξέλιξη</string>
+    <string name="downloads_desktop_queued">Σε αναμονή</string>
+    <string name="downloads_desktop_verifying">Επαλήθευση</string>
+    <string name="downloads_desktop_finding_source">Αναζήτηση πηγής</string>
+    <string name="downloads_desktop_ready_to_watch">Έτοιμο για προβολή</string>
+    <string name="downloads_desktop_at_once">Ταυτόχρονα</string>
+    <string name="downloads_desktop_download_speed">Ταχύτητα λήψης</string>
+    <string name="downloads_desktop_idle">Αδράνεια</string>
+    <string name="downloads_desktop_nothing_transferring">Δεν εκτελούνται μεταφορές</string>
+    <string name="downloads_desktop_on_disk">Στον δίσκο</string>
+    <string name="downloads_desktop_saving_to">Αποθήκευση στο %1$s</string>
+    <string name="downloads_desktop_offline_hint">Αναπαράγεται από τον δίσκο, ακόμη και εκτός σύνδεσης</string>
+    <string name="downloads_desktop_empty_filter">Καμία λήψη δεν ταιριάζει με αυτό το φίλτρο</string>
+    <string name="downloads_desktop_copy_magnet">Αντιγραφή συνδέσμου magnet</string>
+    <string name="downloads_desktop_time_left_format">Απομένουν %1$s</string>
+    <string name="downloads_desktop_queue_position">Θέση %1$d στην ουρά</string>
+    <string name="downloads_desktop_under_minute">Λιγότερο από ένα λεπτό</string>
+    <string name="downloads_desktop_details_menu">Λεπτομέρειες, ομότιμοι και αρχεία</string>
+    <string name="downloads_desktop_episode_number">Επεισόδιο %1$d</string>
+    <string name="downloads_desktop_seasons_range">Κύκλοι %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

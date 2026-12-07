@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Save location</string>
+    <string name="downloads_settings_location_hint">New downloads are saved here. Earlier files stay where they were saved.</string>
+    <string name="downloads_settings_choosing_folder">Choosing…</string>
+    <string name="downloads_settings_change_folder">Change folder</string>
+    <string name="downloads_settings_recovered">Verified offline downloads recovered: %1$d.</string>
+    <string name="downloads_settings_recovered_none">No additional verified Starlit downloads were found in this folder.</string>
+    <string name="downloads_settings_parallel_hint">Running a few together keeps your connection busy when one source slows down.</string>
+    <string name="downloads_settings_save_failed">Could not save the download setting.</string>
+    <string name="downloads_settings_folder_failed">Could not finish selecting the folder. Check that it is available and writable.</string>
+    <string name="downloads_settings_cleanup_removing">Removing selected verified offline copies…</string>
+    <string name="downloads_settings_cleanup_removed">Verified offline copies removed: %1$d (%2$s selected).</string>
+    <string name="downloads_settings_cleanup_partial">Verified offline copies removed: %1$d. Changed, unavailable or unowned items were preserved.</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">డౌన్‌లోడ్ సెట్టింగ్‌లు</string>
+    <string name="downloads_desktop_queue">క్యూ</string>
+    <string name="downloads_desktop_downloading">డౌన్‌లోడ్ అవుతోంది</string>
+    <string name="downloads_desktop_queued">క్యూలో ఉంది</string>
+    <string name="downloads_desktop_verifying">ధృవీకరిస్తోంది</string>
+    <string name="downloads_desktop_finding_source">మూలాన్ని వెతుకుతోంది</string>
+    <string name="downloads_desktop_ready_to_watch">చూడటానికి సిద్ధం</string>
+    <string name="downloads_desktop_at_once">ఒకేసారి</string>
+    <string name="downloads_desktop_download_speed">డౌన్‌లోడ్ వేగం</string>
+    <string name="downloads_desktop_idle">నిష్క్రియం</string>
+    <string name="downloads_desktop_nothing_transferring">క్రియాశీల బదిలీలు లేవు</string>
+    <string name="downloads_desktop_on_disk">డిస్క్‌లో</string>
+    <string name="downloads_desktop_saving_to">%1$sలో సేవ్ అవుతోంది</string>
+    <string name="downloads_desktop_offline_hint">ఆఫ్‌లైన్‌లోనూ డిస్క్ నుంచి ప్లే అవుతుంది</string>
+    <string name="downloads_desktop_empty_filter">ఈ ఫిల్టర్‌కు సరిపోలే డౌన్‌లోడ్‌లు లేవు</string>
+    <string name="downloads_desktop_copy_magnet">మాగ్నెట్ లింక్‌ను కాపీ చేయండి</string>
+    <string name="downloads_desktop_time_left_format">%1$s మిగిలింది</string>
+    <string name="downloads_desktop_queue_position">క్యూలో %1$dవ స్థానం</string>
+    <string name="downloads_desktop_under_minute">ఒక నిమిషం కంటే తక్కువ</string>
+    <string name="downloads_desktop_details_menu">వివరాలు, పీర్‌లు మరియు ఫైల్‌లు</string>
+    <string name="downloads_desktop_episode_number">ఎపిసోడ్ %1$d</string>
+    <string name="downloads_desktop_seasons_range">సీజన్‌లు %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>
