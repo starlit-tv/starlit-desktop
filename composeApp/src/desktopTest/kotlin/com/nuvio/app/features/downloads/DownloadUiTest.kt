@@ -120,9 +120,12 @@ class DownloadUiTest {
             }
             Thread.sleep(1_500) // let the averaged speed settle before the screenshot
             compose.waitForIdle()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Downloading: 3", substring = true))
-            compose.onNodeWithText("Queued: 1", substring = true).assertExists()
-            compose.onNodeWithText("/s  ·  Queued: 1", substring = true).assertExists()
+            val overview = hasText("3 active", substring = true) and hasText("Queued: 1", substring = true)
+            val queue = hasText("Downloading: 3", substring = true) and hasText("/s  ·  Queued: 1", substring = true)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(overview)
+            compose.onNode(overview).assertExists()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(queue)
+            compose.onNode(queue).assertExists()
             compose.onNodeWithContentDescription("At once: 3").assertIsSelected()
             capture("parallel-downloads")
             // Lowering the limit lets the running transfers finish; the fourth waits for a free slot.
