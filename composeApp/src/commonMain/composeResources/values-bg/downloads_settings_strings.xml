@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Място за запис</string>
+    <string name="downloads_settings_location_hint">Новите изтегляния се записват тук. Предишните файлове остават там, където са записани.</string>
+    <string name="downloads_settings_choosing_folder">Избиране…</string>
+    <string name="downloads_settings_change_folder">Смяна на папката</string>
+    <string name="downloads_settings_recovered">Възстановени проверени офлайн изтегляния: %1$d.</string>
+    <string name="downloads_settings_recovered_none">В тази папка не са намерени допълнителни проверени изтегляния на Starlit.</string>
+    <string name="downloads_settings_parallel_hint">Няколко едновременни изтегляния използват връзката по-пълноценно, когато някой източник се забави.</string>
+    <string name="downloads_settings_save_failed">Настройката за изтегляне не можа да бъде запазена.</string>
+    <string name="downloads_settings_folder_failed">Изборът на папка не можа да бъде завършен. Проверете дали е достъпна и позволява запис.</string>
+    <string name="downloads_settings_cleanup_removing">Премахване на избраните проверени офлайн копия…</string>
+    <string name="downloads_settings_cleanup_removed">Премахнати проверени офлайн копия: %1$d (избрани %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Премахнати проверени офлайн копия: %1$d. Променените, недостъпните или непритежаваните от Starlit елементи са запазени.</string>
+</resources>

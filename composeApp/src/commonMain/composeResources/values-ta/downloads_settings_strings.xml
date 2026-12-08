@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">சேமிக்கும் இடம்</string>
+    <string name="downloads_settings_location_hint">புதிய பதிவிறக்கங்கள் இங்கே சேமிக்கப்படும். முந்தைய கோப்புகள் அவை சேமிக்கப்பட்ட இடத்திலேயே இருக்கும்.</string>
+    <string name="downloads_settings_choosing_folder">தேர்வு செய்யப்படுகிறது…</string>
+    <string name="downloads_settings_change_folder">கோப்புறையை மாற்று</string>
+    <string name="downloads_settings_recovered">மீட்டெடுக்கப்பட்ட சரிபார்க்கப்பட்ட இணையமில்லா பதிவிறக்கங்களின் எண்ணிக்கை: %1$d.</string>
+    <string name="downloads_settings_recovered_none">இந்தக் கோப்புறையில் Starlit இன் கூடுதல் சரிபார்க்கப்பட்ட பதிவிறக்கங்கள் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="downloads_settings_parallel_hint">ஒரு மூலம் மெதுவாகும்போது பல பதிவிறக்கங்களை ஒரே நேரத்தில் இயக்குவது இணைப்பைச் சிறப்பாகப் பயன்படுத்த உதவும்.</string>
+    <string name="downloads_settings_save_failed">பதிவிறக்க அமைப்பைச் சேமிக்க முடியவில்லை.</string>
+    <string name="downloads_settings_folder_failed">கோப்புறைத் தேர்வை முடிக்க முடியவில்லை. அது அணுகக்கூடியதாகவும் எழுதக்கூடியதாகவும் உள்ளதா எனச் சரிபார்க்கவும்.</string>
+    <string name="downloads_settings_cleanup_removing">தேர்ந்தெடுக்கப்பட்ட சரிபார்க்கப்பட்ட இணையமில்லா நகல்கள் அகற்றப்படுகின்றன…</string>
+    <string name="downloads_settings_cleanup_removed">அகற்றப்பட்ட சரிபார்க்கப்பட்ட இணையமில்லா நகல்களின் எண்ணிக்கை: %1$d (தேர்ந்தெடுத்த அளவு: %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">அகற்றப்பட்ட சரிபார்க்கப்பட்ட இணையமில்லா நகல்களின் எண்ணிக்கை: %1$d. மாற்றப்பட்ட, கிடைக்காத அல்லது Starlit க்குச் சொந்தமில்லாத உருப்படிகள் பாதுகாக்கப்பட்டன.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Lokasi simpanan</string>
+    <string name="downloads_settings_location_hint">Muat turun baharu disimpan di sini. Fail terdahulu kekal di lokasi simpanan asal.</string>
+    <string name="downloads_settings_choosing_folder">Sedang memilih…</string>
+    <string name="downloads_settings_change_folder">Tukar folder</string>
+    <string name="downloads_settings_recovered">Bilangan muat turun luar talian yang disahkan dan dipulihkan: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Tiada muat turun Starlit lain yang disahkan ditemui dalam folder ini.</string>
+    <string name="downloads_settings_parallel_hint">Menjalankan beberapa muat turun serentak memanfaatkan sambungan dengan lebih baik apabila satu sumber menjadi perlahan.</string>
+    <string name="downloads_settings_save_failed">Tetapan muat turun tidak dapat disimpan.</string>
+    <string name="downloads_settings_folder_failed">Pemilihan folder tidak dapat diselesaikan. Pastikan folder tersedia dan boleh ditulis.</string>
+    <string name="downloads_settings_cleanup_removing">Mengalih keluar salinan luar talian terpilih yang disahkan…</string>
+    <string name="downloads_settings_cleanup_removed">Bilangan salinan luar talian yang disahkan dan dialih keluar: %1$d (%2$s dipilih).</string>
+    <string name="downloads_settings_cleanup_partial">Bilangan salinan luar talian yang disahkan dan dialih keluar: %1$d. Item yang berubah, tidak tersedia atau bukan milik Starlit dikekalkan.</string>
+</resources>

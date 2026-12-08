@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Lagringsplats</string>
+    <string name="downloads_settings_location_hint">Nya nedladdningar sparas här. Tidigare filer ligger kvar där de sparades.</string>
+    <string name="downloads_settings_choosing_folder">Väljer…</string>
+    <string name="downloads_settings_change_folder">Byt mapp</string>
+    <string name="downloads_settings_recovered">Återställda verifierade offlinenedladdningar: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Inga ytterligare verifierade Starlit-nedladdningar hittades i den här mappen.</string>
+    <string name="downloads_settings_parallel_hint">Flera samtidiga nedladdningar utnyttjar anslutningen bättre när en källa blir långsam.</string>
+    <string name="downloads_settings_save_failed">Det gick inte att spara nedladdningsinställningen.</string>
+    <string name="downloads_settings_folder_failed">Det gick inte att slutföra mappvalet. Kontrollera att mappen är tillgänglig och skrivbar.</string>
+    <string name="downloads_settings_cleanup_removing">Tar bort valda verifierade offlinekopior…</string>
+    <string name="downloads_settings_cleanup_removed">Borttagna verifierade offlinekopior: %1$d (%2$s valt).</string>
+    <string name="downloads_settings_cleanup_partial">Borttagna verifierade offlinekopior: %1$d. Ändrade, otillgängliga objekt och objekt som inte ägs av Starlit bevarades.</string>
+</resources>

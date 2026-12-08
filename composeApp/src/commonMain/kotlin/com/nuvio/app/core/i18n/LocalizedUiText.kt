@@ -1,5 +1,7 @@
 package com.nuvio.app.core.i18n
 
+import androidx.compose.ui.text.intl.Locale
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
@@ -166,13 +168,30 @@ fun localizedP2pUnknownTorrentError(): String =
 fun localizedTorrentV2Unavailable(): String =
     resourceString("Torrent v2 is unavailable. Try another source.") { getString(Res.string.p2p_error_v2_unavailable) }
 
-fun localizedByteUnit(unit: String): String =
-    when (unit) {
-        "GB" -> resourceString("GB") { getString(Res.string.unit_bytes_gb) }
-        "MB" -> resourceString("MB") { getString(Res.string.unit_bytes_mb) }
-        "KB" -> resourceString("KB") { getString(Res.string.unit_bytes_kb) }
-        else -> resourceString("B") { getString(Res.string.unit_bytes_b) }
-    }
+/**
+ * Byte units already resolved, by language and unit. Sizes are formatted many times per frame on the
+ * Downloads page, and each uncached lookup blocks the UI thread while it reads the system theme.
+ */
+@Volatile
+private var byteUnits: Map<String, String> = emptyMap()
+
+fun localizedByteUnit(unit: String): String {
+    val key = "${Locale.current.toLanguageTag()}|$unit"
+    byteUnits[key]?.let { return it }
+    val label = runCatching {
+        runBlocking {
+            when (unit) {
+                "GB" -> getString(Res.string.unit_bytes_gb)
+                "MB" -> getString(Res.string.unit_bytes_mb)
+                "KB" -> getString(Res.string.unit_bytes_kb)
+                else -> getString(Res.string.unit_bytes_b)
+            }
+        }
+    }.getOrElse { return if (unit == "GB" || unit == "MB" || unit == "KB") unit else "B" }
+    // Only a resolved label is kept, so a failed lookup is retried rather than fixed in English.
+    byteUnits = byteUnits + (key to label)
+    return label
+}
 
 private fun resourceString(
     fallback: String,

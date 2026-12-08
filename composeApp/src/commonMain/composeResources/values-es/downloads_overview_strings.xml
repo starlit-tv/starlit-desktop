@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Ajustes de descargas</string>
+    <string name="downloads_desktop_queue">Cola</string>
+    <string name="downloads_desktop_downloading">Descargando</string>
+    <string name="downloads_desktop_queued">En cola</string>
+    <string name="downloads_desktop_verifying">Verificando</string>
+    <string name="downloads_desktop_finding_source">Buscando fuente</string>
+    <string name="downloads_desktop_ready_to_watch">Listo para ver</string>
+    <string name="downloads_desktop_at_once">A la vez</string>
+    <string name="downloads_desktop_download_speed">Velocidad de descarga</string>
+    <string name="downloads_desktop_idle">Inactivo</string>
+    <string name="downloads_desktop_nothing_transferring">No hay transferencias activas</string>
+    <string name="downloads_desktop_on_disk">En disco</string>
+    <string name="downloads_desktop_saving_to">Guardando en %1$s</string>
+    <string name="downloads_desktop_offline_hint">Se reproduce desde el disco, incluso sin conexión</string>
+    <string name="downloads_desktop_empty_filter">Ninguna descarga coincide con este filtro</string>
+    <string name="downloads_desktop_copy_magnet">Copiar enlace magnet</string>
+    <string name="downloads_desktop_time_left_format">Quedan %1$s</string>
+    <string name="downloads_desktop_queue_position">Puesto %1$d en la cola</string>
+    <string name="downloads_desktop_under_minute">Menos de un minuto</string>
+    <string name="downloads_desktop_details_menu">Detalles, pares y archivos</string>
+    <string name="downloads_desktop_episode_number">Episodio %1$d</string>
+    <string name="downloads_desktop_seasons_range">Temporadas %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

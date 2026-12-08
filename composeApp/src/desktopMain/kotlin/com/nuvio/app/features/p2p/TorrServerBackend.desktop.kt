@@ -418,6 +418,12 @@ internal data class TorrServerStats(
     val verifiedBytes: Long = 0,
     val deliveredBytes: Long = 0,
     val protectedBytes: Long = 0,
+    /** Peers the swarm has told us about, connected or not. */
+    val knownPeers: Int = 0,
+    /** Connected peers that are currently sending us data. */
+    val downloadingPeers: Int = 0,
+    /** Payload uploaded to other peers since the engine started. */
+    val uploadedBytes: Long = 0,
 )
 
 private class TorrServerApi(

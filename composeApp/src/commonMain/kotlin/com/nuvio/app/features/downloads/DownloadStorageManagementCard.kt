@@ -9,6 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -57,6 +62,7 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.WatchProgressRepository
 import nuvio.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlinx.coroutines.launch
 
@@ -69,7 +75,12 @@ private val StorageTargets = listOf(5L, 10L, 25L, 50L, 100L, 250L, 500L)
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DownloadStorageManagementCard(items: List<DownloadItem>, profileId: Int) {
+internal fun DownloadStorageManagementCard(
+    items: List<DownloadItem>,
+    profileId: Int,
+    /** Desktop: a slim strip with the actions beside the figures, under the Downloads overview. */
+    strip: Boolean = false,
+) {
     if (!DownloadStorageManagement.supported) return
     val scope = rememberCoroutineScope()
 
@@ -104,9 +115,149 @@ internal fun DownloadStorageManagementCard(items: List<DownloadItem>, profileId:
     val overTarget = target?.let { usage > it } == true
     val lowSpace = available?.let { it in 0L until 2L * Gib } == true
     val noTargetLabel = stringResource(Res.string.downloads_storage_no_target)
+    val removingNotice = stringResource(Res.string.downloads_settings_cleanup_removing)
     fun targetLabel(bytes: Long?) = bytes?.let { "${it / Gib} GiB" } ?: noTargetLabel
 
-    NuvioSurfaceCard(outlined = true, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val pill: @Composable (String, ImageVector, Boolean, () -> Unit) -> Unit = { text, icon, enabled, onClick ->
+        if (strip) DownloadsPillButton(text, icon, onClick, enabled = enabled)
+        else NuvioPillButton(text = text, icon = icon, enabled = enabled, onClick = onClick)
+    }
+    val actions: @Composable () -> Unit = {
+        Box {
+            pill(stringResource(Res.string.downloads_storage_target_button, targetLabel(target)), Icons.Rounded.DataUsage, true) {
+                showTargetMenu = true
+            }
+            Menu(expanded = showTargetMenu, onDismissRequest = { showTargetMenu = false }) {
+                listOf<Long?>(null).plus(StorageTargets.map { it * Gib }).forEach { bytes ->
+                    MenuItem(
+                        text = targetLabel(bytes),
+                        selected = bytes == target,
+                        onClick = {
+                            runCatching {
+                                DownloadStorageManagement.setQuotaBytes(profileId, bytes)
+                            }.onSuccess {
+                                target = bytes
+                                if (bytes == null) hardLimitEnabled = false
+                                DownloadsRepository.onStoragePolicyChanged()
+                                notice = null
+                            }.onFailure { error ->
+                                notice = error.message
+                            }
+                            showTargetMenu = false
+                        },
+                    )
+                }
+            }
+        }
+        if (target != null) {
+            pill(
+                stringResource(if (hardLimitEnabled) {
+                    Res.string.downloads_storage_enforce_disable
+                } else {
+                    Res.string.downloads_storage_enforce_enable
+                }),
+                Icons.Rounded.DataUsage,
+                true,
+            ) {
+                val enabled = !hardLimitEnabled
+                runCatching {
+                    DownloadStorageManagement.setEnforceQuota(profileId, enabled)
+                }.onSuccess {
+                    hardLimitEnabled = enabled
+                    DownloadsRepository.onStoragePolicyChanged()
+                    notice = null
+                }.onFailure { error ->
+                    notice = error.message
+                }
+            }
+        }
+        pill(stringResource(Res.string.downloads_storage_review), Icons.Rounded.CleaningServices, true) {
+            watchedOnly = false
+            selectedIds = emptySet()
+            showPreview = true
+        }
+        pill(stringResource(Res.string.downloads_storage_remove_watched), Icons.Rounded.DoneAll, watchedEpisodeIds.isNotEmpty()) {
+            // The preview will further restrict this snapshot to verified,
+            // Starlit-owned files before any confirmation can be accepted.
+            watchedOnly = true
+            selectedIds = watchedEpisodeIds
+            showPreview = true
+        }
+    }
+    val hints: @Composable () -> Unit = {
+        if (overTarget) DialogHint(stringResource(Res.string.downloads_storage_above_target), isError = true)
+        if (lowSpace) {
+            DialogHint(
+                stringResource(Res.string.downloads_storage_low_space, formatDownloadBytes(available ?: 0L)),
+                isError = true,
+            )
+        }
+        DialogHint(stringResource(if (hardLimitEnabled) {
+            Res.string.downloads_storage_enforce_note_on
+        } else {
+            Res.string.downloads_storage_enforce_note_off
+        }))
+        notice?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textSecondary)
+        }
+    }
+
+    if (strip) {
+        // Desktop: one slim strip under the overview, with the actions beside the figures when there is room.
+        DownloadsCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= 1140.dp
+                val figures: @Composable (Modifier) -> Unit = { modifier ->
+                    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                                .background((if (overTarget || lowSpace) tokens.colors.danger else tokens.colors.accent).copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Rounded.Storage, null, modifier = Modifier.size(20.dp),
+                                tint = if (overTarget || lowSpace) tokens.colors.danger else tokens.colors.accent)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                available?.let { stringResource(Res.string.downloads_storage_available, formatDownloadBytes(it)) }
+                                    ?: stringResource(Res.string.downloads_storage_heading),
+                                style = MaterialTheme.typography.titleSmall.tabular,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                            )
+                            Text(
+                                stringResource(Res.string.downloads_storage_recorded, formatDownloadBytes(usage)),
+                                style = MaterialTheme.typography.bodySmall.tabular,
+                                color = tokens.colors.textMuted,
+                                maxLines = 1,
+                            )
+                            target?.takeIf { it > 0L }?.let { limit ->
+                                DownloadsProgressTrack(
+                                    progress = (usage.toDouble() / limit).toFloat().coerceIn(0f, 1f),
+                                    color = if (overTarget) tokens.colors.danger else tokens.colors.accent,
+                                    modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(top = 2.dp),
+                                    height = 6.dp,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        figures(Modifier.weight(1f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        figures(Modifier.fillMaxWidth())
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+                    }
+                }
+            }
+            hints()
+        }
+    } else NuvioSurfaceCard(outlined = true, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             NuvioIconChip(Icons.Rounded.Storage, size = 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -137,98 +288,12 @@ internal fun DownloadStorageManagementCard(items: List<DownloadItem>, profileId:
                 fillColor = if (overTarget) tokens.colors.danger else tokens.colors.accent,
             )
         }
-        if (overTarget) DialogHint(stringResource(Res.string.downloads_storage_above_target), isError = true)
-        if (lowSpace) {
-            DialogHint(
-                stringResource(Res.string.downloads_storage_low_space, formatDownloadBytes(available ?: 0L)),
-                isError = true,
-            )
-        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box {
-                NuvioPillButton(
-                    text = stringResource(Res.string.downloads_storage_target_button, targetLabel(target)),
-                    icon = Icons.Rounded.DataUsage,
-                    onClick = { showTargetMenu = true },
-                )
-                Menu(expanded = showTargetMenu, onDismissRequest = { showTargetMenu = false }) {
-                    listOf<Long?>(null).plus(StorageTargets.map { it * Gib }).forEach { bytes ->
-                        MenuItem(
-                            text = targetLabel(bytes),
-                            selected = bytes == target,
-                            onClick = {
-                                runCatching {
-                                    DownloadStorageManagement.setQuotaBytes(profileId, bytes)
-                                }.onSuccess {
-                                    target = bytes
-                                    if (bytes == null) hardLimitEnabled = false
-                                    DownloadsRepository.onStoragePolicyChanged()
-                                    notice = null
-                                }.onFailure { error ->
-                                    notice = error.message
-                                }
-                                showTargetMenu = false
-                            },
-                        )
-                    }
-                }
-            }
-            if (target != null) {
-                NuvioPillButton(
-                    text = stringResource(if (hardLimitEnabled) {
-                        Res.string.downloads_storage_enforce_disable
-                    } else {
-                        Res.string.downloads_storage_enforce_enable
-                    }),
-                    icon = Icons.Rounded.DataUsage,
-                    onClick = {
-                        val enabled = !hardLimitEnabled
-                        runCatching {
-                            DownloadStorageManagement.setEnforceQuota(profileId, enabled)
-                        }.onSuccess {
-                            hardLimitEnabled = enabled
-                            DownloadsRepository.onStoragePolicyChanged()
-                            notice = null
-                        }.onFailure { error ->
-                            notice = error.message
-                        }
-                    },
-                )
-            }
-            NuvioPillButton(
-                text = stringResource(Res.string.downloads_storage_review),
-                icon = Icons.Rounded.CleaningServices,
-                onClick = {
-                    watchedOnly = false
-                    selectedIds = emptySet()
-                    showPreview = true
-                },
-            )
-            NuvioPillButton(
-                text = stringResource(Res.string.downloads_storage_remove_watched),
-                icon = Icons.Rounded.DoneAll,
-                enabled = watchedEpisodeIds.isNotEmpty(),
-                onClick = {
-                    // The preview will further restrict this snapshot to verified,
-                    // Starlit-owned files before any confirmation can be accepted.
-                    watchedOnly = true
-                    selectedIds = watchedEpisodeIds
-                    showPreview = true
-                },
-            )
-        }
-        DialogHint(stringResource(if (hardLimitEnabled) {
-            Res.string.downloads_storage_enforce_note_on
-        } else {
-            Res.string.downloads_storage_enforce_note_off
-        }))
-        notice?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = tokens.colors.textSecondary)
-        }
+        ) { actions() }
+        hints()
     }
 
     if (showPreview) {
@@ -273,7 +338,7 @@ internal fun DownloadStorageManagementCard(items: List<DownloadItem>, profileId:
             onDismiss = { showPreview = false },
             onConfirm = {
                 showPreview = false
-                notice = "Removing selected verified offline copies…"
+                notice = removingNotice
                 scope.launch {
                 val removed = if (watchedOnly) {
                     DownloadsRepository.removeSelectedVerifiedWatchedEpisodes(validSelection, profileId)
@@ -281,9 +346,9 @@ internal fun DownloadStorageManagementCard(items: List<DownloadItem>, profileId:
                     DownloadsRepository.removeSelectedVerifiedDownloads(validSelection, profileId)
                 }
                 notice = if (removed == validSelection.size) {
-                    "Removed ${removed} verified offline ${if (removed == 1) "copy" else "copies"} (${formatDownloadBytes(selectedBytes)} selected)."
+                    getString(Res.string.downloads_settings_cleanup_removed, removed, formatDownloadBytes(selectedBytes))
                 } else {
-                    "Removed ${removed} verified offline copies. Changed, unavailable or unowned items were preserved."
+                    getString(Res.string.downloads_settings_cleanup_partial, removed)
                 }
                 }
             },

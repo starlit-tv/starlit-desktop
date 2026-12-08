@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Tallennussijainti</string>
+    <string name="downloads_settings_location_hint">Uudet lataukset tallennetaan tänne. Aiemmat tiedostot jäävät alkuperäiseen tallennussijaintiinsa.</string>
+    <string name="downloads_settings_choosing_folder">Valitaan…</string>
+    <string name="downloads_settings_change_folder">Vaihda kansiota</string>
+    <string name="downloads_settings_recovered">Palautettujen tarkistettujen offline-latausten määrä: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Tästä kansiosta ei löytynyt muita tarkistettuja Starlit-latauksia.</string>
+    <string name="downloads_settings_parallel_hint">Useiden latausten suorittaminen yhtä aikaa hyödyntää yhteyttä paremmin, jos jokin lähde hidastuu.</string>
+    <string name="downloads_settings_save_failed">Latausasetusta ei voitu tallentaa.</string>
+    <string name="downloads_settings_folder_failed">Kansion valintaa ei voitu viimeistellä. Tarkista, että kansio on käytettävissä ja siihen voi kirjoittaa.</string>
+    <string name="downloads_settings_cleanup_removing">Poistetaan valitut tarkistetut offline-kopiot…</string>
+    <string name="downloads_settings_cleanup_removed">Poistettujen tarkistettujen offline-kopioiden määrä: %1$d (valittu %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Poistettujen tarkistettujen offline-kopioiden määrä: %1$d. Muuttuneet, saavuttamattomat tai Starlitille kuulumattomat kohteet säilytettiin.</string>
+</resources>

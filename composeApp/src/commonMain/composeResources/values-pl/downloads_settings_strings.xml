@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Miejsce zapisu</string>
+    <string name="downloads_settings_location_hint">Nowe pobrania są zapisywane tutaj. Wcześniejsze pliki pozostają w pierwotnej lokalizacji.</string>
+    <string name="downloads_settings_choosing_folder">Wybieranie…</string>
+    <string name="downloads_settings_change_folder">Zmień folder</string>
+    <string name="downloads_settings_recovered">Liczba odzyskanych zweryfikowanych pobrań offline: %1$d.</string>
+    <string name="downloads_settings_recovered_none">W tym folderze nie znaleziono innych zweryfikowanych pobrań Starlit.</string>
+    <string name="downloads_settings_parallel_hint">Kilka pobrań jednocześnie pozwala lepiej wykorzystać połączenie, gdy jedno ze źródeł zwalnia.</string>
+    <string name="downloads_settings_save_failed">Nie udało się zapisać ustawienia pobierania.</string>
+    <string name="downloads_settings_folder_failed">Nie udało się zakończyć wybierania folderu. Sprawdź, czy folder jest dostępny i można w nim zapisywać.</string>
+    <string name="downloads_settings_cleanup_removing">Usuwanie wybranych zweryfikowanych kopii offline…</string>
+    <string name="downloads_settings_cleanup_removed">Liczba usuniętych zweryfikowanych kopii offline: %1$d (wybrano %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Liczba usuniętych zweryfikowanych kopii offline: %1$d. Zachowano elementy zmienione, niedostępne lub nienależące do Starlit.</string>
+</resources>

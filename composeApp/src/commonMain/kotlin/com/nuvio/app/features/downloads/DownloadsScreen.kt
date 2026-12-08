@@ -2,6 +2,8 @@ package com.nuvio.app.features.downloads
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.ColumnScope
@@ -64,6 +66,8 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.core.i18n.localizedByteUnit
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtonStyle
+import com.nuvio.app.core.ui.DialogButtons
+import com.nuvio.app.core.ui.DialogSurface
 import com.nuvio.app.core.ui.NuvioEmptyBlock
 import com.nuvio.app.core.ui.NuvioGroup
 import com.nuvio.app.core.ui.NuvioGroupDivider
@@ -122,10 +126,24 @@ fun DownloadsScreen(
     var selectionMode by remember(profileId, selectedShowId) { mutableStateOf(false) }
     var pendingDeletionIds by remember(profileId, selectedShowId) { mutableStateOf<Set<String>?>(null) }
     var bulkDeletion by remember(profileId, selectedShowId) { mutableStateOf(false) }
-    val visibleIds = remember(uiState.items, selectedShowId) {
-        uiState.items.filter { selectedShowId == null ||
-            (it.status == DownloadStatus.Completed && it.isEpisode && it.parentMetaId == selectedShowId) }
-            .map { it.id }.toSet()
+    // Desktop only: the queue filter, the download whose details are open, and the settings dialog.
+    var filter by rememberSaveable { mutableStateOf(DownloadsFilter.All) }
+    var detailsId by rememberSaveable(profileId) { mutableStateOf<String?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
+    val detailsItem = detailsId?.let { id -> uiState.items.firstOrNull { it.id == id } }
+    LaunchedEffect(detailsId, detailsItem == null) {
+        // A removed download closes its details.
+        if (detailsId != null && detailsItem == null) detailsId = null
+    }
+    val visibleIds = remember(uiState.items, selectedShowId, filter, detailsItem != null) {
+        uiState.items.filter {
+            when {
+                isDesktop && detailsItem != null -> false
+                selectedShowId != null -> it.status == DownloadStatus.Completed && it.isEpisode && it.parentMetaId == selectedShowId
+                isDesktop -> filter.matches(it)
+                else -> true
+            }
+        }.map { it.id }.toSet()
     }
     val selection = selectedIds.intersect(visibleIds)
     LaunchedEffect(visibleIds) {
@@ -166,15 +184,18 @@ fun DownloadsScreen(
                 selectedShowTitle ?: stringResource(Res.string.downloads_show_downloads)
             }
             val goBack = {
-                if (selectedShowId != null) {
+                if (isDesktop && detailsItem != null) {
+                    detailsId = null
+                } else if (selectedShowId != null) {
                     onBackFromShow?.invoke() ?: run { selectedShowId = null }
                 } else {
                     onBack()
                 }
             }
             if (isDesktop) {
-                // Desktop shows the folder, with Open folder, in its overview card.
-                NuvioScreenHeader(title = pageTitle, onBack = goBack)
+                // Desktop keeps Open folder in the download settings and in each download's details.
+                NuvioScreenHeader(title = detailsItem?.let { it.episodeCode()?.let { code -> "${it.title}  ·  $code" } ?: it.title } ?: pageTitle,
+                    onBack = goBack)
             } else {
                 MobileDownloadsHeader(
                     title = if (selectionMode) {
@@ -205,17 +226,33 @@ fun DownloadsScreen(
             }
         }
 
-        if (selectedShowId == null && canManage && profileId != null) {
+        if (!isDesktop && selectedShowId == null && canManage && profileId != null) {
             item { DownloadStorageManagementCard(uiState.items, profileId) }
         }
 
         if (isDesktop) {
+            if (detailsItem != null) {
+                desktopDownloadDetails(
+                    item = detailsItem,
+                    allItems = uiState.items,
+                    canManage = canManage,
+                    onPlay = onOpenDownload,
+                    onDelete = requestSingleDeletion,
+                )
+                return@NuvioScreen
+            }
             desktopDownloadsContent(
                 uiState = uiState,
                 selectedShowId = selectedShowId,
+                filter = filter,
+                onFilterChange = { filter = it },
                 canManage = canManage,
                 visibleIds = visibleIds,
                 selection = selection,
+                storageStrip = if (canManage && profileId != null) {
+                    { DownloadStorageManagementCard(uiState.items, profileId, strip = true) }
+                } else null,
+                onOpenSettings = { showSettings = true },
                 onSelectAll = { selectedIds = visibleIds },
                 onClearSelection = { selectedIds = emptySet() },
                 onRemoveSelected = {
@@ -227,6 +264,7 @@ fun DownloadsScreen(
                 onOpenShow = { showId, title ->
                     onNavigateToShow?.invoke(showId, title) ?: run { selectedShowId = showId }
                 },
+                onOpenDetails = { id -> detailsId = id },
                 onDelete = requestSingleDeletion,
             )
             return@NuvioScreen
@@ -303,6 +341,20 @@ fun DownloadsScreen(
             },
             onDismiss = { pendingDeletionIds = null },
         )
+    }
+    if (isDesktop && showSettings) {
+        DialogSurface(
+            onDismissRequest = { showSettings = false },
+            title = stringResource(Res.string.downloads_desktop_settings),
+        ) {
+            // Scrolls inside short windows; the Done button stays in view.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                DownloadManagementControls()
+            }
+            DialogButtons {
+                DialogButton(text = stringResource(Res.string.action_done), onClick = { showSettings = false }, style = DialogButtonStyle.Primary)
+            }
+        }
     }
 }
 

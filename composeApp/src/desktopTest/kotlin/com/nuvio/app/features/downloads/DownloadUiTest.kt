@@ -120,9 +120,12 @@ class DownloadUiTest {
             }
             Thread.sleep(1_500) // let the averaged speed settle before the screenshot
             compose.waitForIdle()
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("3 downloading", substring = true))
-            compose.onNodeWithText("1 waiting", substring = true).assertExists()
-            compose.onNodeWithText("/s  ·  1 waiting", substring = true).assertExists()
+            val overview = hasText("3 active", substring = true) and hasText("Queued: 1", substring = true)
+            val queue = hasText("Downloading: 3", substring = true) and hasText("/s  ·  Queued: 1", substring = true)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(overview)
+            compose.onNode(overview).assertExists()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(queue)
+            compose.onNode(queue).assertExists()
             compose.onNodeWithContentDescription("At once: 3").assertIsSelected()
             capture("parallel-downloads")
             // Lowering the limit lets the running transfers finish; the fourth waits for a free slot.
@@ -219,8 +222,34 @@ class DownloadUiTest {
         compose.onNodeWithText("Downloads").assertIsDisplayed()
         compose.onNodeWithText("Change folder").assertIsDisplayed()
         compose.onNodeWithText("Open downloads folder").assertIsDisplayed()
-        compose.onNodeWithText("Pause all").assertIsDisplayed()
-        compose.onNodeWithText("Resume all").assertIsDisplayed()
+        compose.onNodeWithContentDescription("At once: ${DownloadDesktopFeatures.parallelDownloads()}").assertIsSelected()
+    }
+    @Test fun toolbarOpensSettingsAndQueueOpensDetails() {
+        val root = Files.createTempDirectory("downloads-details-ui").toFile()
+        try {
+            storeDownloads(listOf(fixture(root, "Film", DownloadStatus.Paused)))
+            compose.setContent { NuvioTheme { Surface(Modifier.size(1100.dp, 900.dp)) { DownloadsScreen({}, {}) } } }
+            scrollToText("Pause all").assertIsNotEnabled()
+            compose.onNodeWithText("Resume all").assertIsEnabled()
+            capture("downloads-overview")
+            // Folder, simultaneous downloads and Watch Later live in the settings dialog.
+            compose.onNodeWithText("Download settings").performClick()
+            compose.onNodeWithText("Change folder").assertIsDisplayed()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithText("Change folder").assertDoesNotExist()
+            // Details shows the transfer and where it comes from, without leaking the link's path.
+            scrollToText("Details").performClick()
+            compose.onNodeWithText("Downloaded").assertExists()
+            compose.onNodeWithText("Provider").assertExists()
+            compose.onNodeWithText("Info hash").assertDoesNotExist()
+            compose.onAllNodesWithText("https://example.test/Film.mp4", substring = true).assertCountEquals(0)
+            capture("downloads-details")
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.onNodeWithText("Download settings").assertExists()
+        } finally {
+            DownloadsRepository.clearLocalState(); DownloadsStorage.savePayload("{}")
+            root.deleteRecursively()
+        }
     }
     @Test fun seasonChooserSelectsSeveralSeasonsAndExcludesUnairedEpisodes() {
         val meta = MetaDetails("fixture", "series", "Fixture", videos = listOf(

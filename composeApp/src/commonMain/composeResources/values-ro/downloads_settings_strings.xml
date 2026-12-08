@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Locație de salvare</string>
+    <string name="downloads_settings_location_hint">Descărcările noi sunt salvate aici. Fișierele anterioare rămân în locul în care au fost salvate.</string>
+    <string name="downloads_settings_choosing_folder">Se selectează…</string>
+    <string name="downloads_settings_change_folder">Schimbă folderul</string>
+    <string name="downloads_settings_recovered">Descărcări offline verificate recuperate: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Nu au fost găsite alte descărcări verificate Starlit în acest folder.</string>
+    <string name="downloads_settings_parallel_hint">Mai multe descărcări simultane folosesc mai bine conexiunea când o sursă încetinește.</string>
+    <string name="downloads_settings_save_failed">Setarea de descărcare nu a putut fi salvată.</string>
+    <string name="downloads_settings_folder_failed">Selectarea folderului nu a putut fi finalizată. Verifică dacă acesta este disponibil și permite scrierea.</string>
+    <string name="downloads_settings_cleanup_removing">Se elimină copiile offline verificate selectate…</string>
+    <string name="downloads_settings_cleanup_removed">Copii offline verificate eliminate: %1$d (%2$s selectați).</string>
+    <string name="downloads_settings_cleanup_partial">Copii offline verificate eliminate: %1$d. Elementele modificate, indisponibile sau care nu aparțin Starlit au fost păstrate.</string>
+</resources>

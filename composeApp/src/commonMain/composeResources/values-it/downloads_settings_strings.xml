@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Posizione di salvataggio</string>
+    <string name="downloads_settings_location_hint">I nuovi download vengono salvati qui. I file precedenti rimangono nella posizione in cui sono stati salvati.</string>
+    <string name="downloads_settings_choosing_folder">Selezione in corso…</string>
+    <string name="downloads_settings_change_folder">Cambia cartella</string>
+    <string name="downloads_settings_recovered">Download offline verificati recuperati: %1$d.</string>
+    <string name="downloads_settings_recovered_none">In questa cartella non sono stati trovati altri download di Starlit verificati.</string>
+    <string name="downloads_settings_parallel_hint">Eseguire più download insieme permette di sfruttare meglio la connessione quando una fonte rallenta.</string>
+    <string name="downloads_settings_save_failed">Impossibile salvare l’impostazione di download.</string>
+    <string name="downloads_settings_folder_failed">Impossibile completare la selezione della cartella. Verifica che sia disponibile e scrivibile.</string>
+    <string name="downloads_settings_cleanup_removing">Rimozione delle copie offline verificate selezionate…</string>
+    <string name="downloads_settings_cleanup_removed">Copie offline verificate rimosse: %1$d (%2$s selezionati).</string>
+    <string name="downloads_settings_cleanup_partial">Copie offline verificate rimosse: %1$d. Gli elementi modificati, non disponibili o non appartenenti a Starlit sono stati conservati.</string>
+</resources>

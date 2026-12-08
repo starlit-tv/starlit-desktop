@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Vị trí lưu</string>
+    <string name="downloads_settings_location_hint">Các bản tải xuống mới được lưu tại đây. Những tệp trước đó vẫn ở vị trí đã lưu ban đầu.</string>
+    <string name="downloads_settings_choosing_folder">Đang chọn…</string>
+    <string name="downloads_settings_change_folder">Đổi thư mục</string>
+    <string name="downloads_settings_recovered">Số bản tải xuống ngoại tuyến đã xác minh được khôi phục: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Không tìm thấy thêm bản tải xuống Starlit đã xác minh nào trong thư mục này.</string>
+    <string name="downloads_settings_parallel_hint">Tải nhiều mục cùng lúc giúp tận dụng kết nối tốt hơn khi một nguồn bị chậm.</string>
+    <string name="downloads_settings_save_failed">Không thể lưu cài đặt tải xuống.</string>
+    <string name="downloads_settings_folder_failed">Không thể hoàn tất việc chọn thư mục. Kiểm tra xem thư mục có sẵn và cho phép ghi hay không.</string>
+    <string name="downloads_settings_cleanup_removing">Đang xóa các bản sao ngoại tuyến đã xác minh được chọn…</string>
+    <string name="downloads_settings_cleanup_removed">Số bản sao ngoại tuyến đã xác minh được xóa: %1$d (đã chọn %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Số bản sao ngoại tuyến đã xác minh được xóa: %1$d. Các mục đã thay đổi, không khả dụng hoặc không thuộc quyền sở hữu của Starlit được giữ lại.</string>
+</resources>

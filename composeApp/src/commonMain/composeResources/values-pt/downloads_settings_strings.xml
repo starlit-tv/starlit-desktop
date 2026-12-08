@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Local de armazenamento</string>
+    <string name="downloads_settings_location_hint">As novas transferências são guardadas aqui. Os ficheiros anteriores permanecem no local onde foram guardados.</string>
+    <string name="downloads_settings_choosing_folder">A escolher…</string>
+    <string name="downloads_settings_change_folder">Alterar pasta</string>
+    <string name="downloads_settings_recovered">Transferências offline verificadas recuperadas: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Não foram encontradas outras transferências verificadas do Starlit nesta pasta.</string>
+    <string name="downloads_settings_parallel_hint">Executar várias transferências em simultâneo permite aproveitar melhor a ligação quando uma fonte abranda.</string>
+    <string name="downloads_settings_save_failed">Não foi possível guardar a definição de transferências.</string>
+    <string name="downloads_settings_folder_failed">Não foi possível concluir a seleção da pasta. Verifica se está disponível e permite a escrita.</string>
+    <string name="downloads_settings_cleanup_removing">A remover as cópias offline verificadas selecionadas…</string>
+    <string name="downloads_settings_cleanup_removed">Cópias offline verificadas removidas: %1$d (%2$s selecionados).</string>
+    <string name="downloads_settings_cleanup_partial">Cópias offline verificadas removidas: %1$d. Os elementos alterados, indisponíveis ou que não pertencem ao Starlit foram preservados.</string>
+</resources>

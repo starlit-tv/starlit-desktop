@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Mahali pa kuhifadhi</string>
+    <string name="downloads_settings_location_hint">Vipakuliwa vipya vinahifadhiwa hapa. Faili za awali zinabaki mahali zilipohifadhiwa.</string>
+    <string name="downloads_settings_choosing_folder">Inachagua…</string>
+    <string name="downloads_settings_change_folder">Badilisha folda</string>
+    <string name="downloads_settings_recovered">Idadi ya vipakuliwa vilivyothibitishwa vya kutazama bila intaneti vilivyorejeshwa: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Hakuna vipakuliwa vingine vilivyothibitishwa vya Starlit vilivyopatikana katika folda hii.</string>
+    <string name="downloads_settings_parallel_hint">Kupakua vitu kadhaa kwa wakati mmoja husaidia kutumia muunganisho vizuri zaidi chanzo kimoja kinapopungua kasi.</string>
+    <string name="downloads_settings_save_failed">Imeshindwa kuhifadhi mpangilio wa upakuaji.</string>
+    <string name="downloads_settings_folder_failed">Imeshindwa kukamilisha uteuzi wa folda. Hakikisha folda inapatikana na inaruhusu kuandika faili.</string>
+    <string name="downloads_settings_cleanup_removing">Inaondoa nakala zilizochaguliwa na kuthibitishwa za kutazama bila intaneti…</string>
+    <string name="downloads_settings_cleanup_removed">Idadi ya nakala zilizothibitishwa za kutazama bila intaneti zilizoondolewa: %1$d (ukubwa uliochaguliwa: %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Idadi ya nakala zilizothibitishwa za kutazama bila intaneti zilizoondolewa: %1$d. Vipengee vilivyobadilika, visivyopatikana au visivyomilikiwa na Starlit vimehifadhiwa.</string>
+</resources>

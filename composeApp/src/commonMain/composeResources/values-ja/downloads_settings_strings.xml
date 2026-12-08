@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">保存先</string>
+    <string name="downloads_settings_location_hint">新しいダウンロードはここに保存されます。以前のファイルは元の保存先に残ります。</string>
+    <string name="downloads_settings_choosing_folder">選択中…</string>
+    <string name="downloads_settings_change_folder">フォルダーを変更</string>
+    <string name="downloads_settings_recovered">復元された検証済みオフラインダウンロード数：%1$d。</string>
+    <string name="downloads_settings_recovered_none">このフォルダーには、検証済みの Starlit ダウンロードが他に見つかりませんでした。</string>
+    <string name="downloads_settings_parallel_hint">複数のダウンロードを同時に実行すると、一部の配信元が遅くなっても接続を有効に活用できます。</string>
+    <string name="downloads_settings_save_failed">ダウンロード設定を保存できませんでした。</string>
+    <string name="downloads_settings_folder_failed">フォルダーの選択を完了できませんでした。アクセス可能で書き込みできることを確認してください。</string>
+    <string name="downloads_settings_cleanup_removing">選択した検証済みオフラインコピーを削除しています…</string>
+    <string name="downloads_settings_cleanup_removed">削除された検証済みオフラインコピー数：%1$d（選択サイズ：%2$s）。</string>
+    <string name="downloads_settings_cleanup_partial">削除された検証済みオフラインコピー数：%1$d。変更された項目、利用できない項目、Starlit が所有していない項目は保持されました。</string>
+</resources>

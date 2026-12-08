@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Lokasi penyimpanan</string>
+    <string name="downloads_settings_location_hint">Unduhan baru disimpan di sini. Berkas sebelumnya tetap di lokasi penyimpanan semula.</string>
+    <string name="downloads_settings_choosing_folder">Memilih…</string>
+    <string name="downloads_settings_change_folder">Ubah folder</string>
+    <string name="downloads_settings_recovered">Jumlah unduhan offline terverifikasi yang dipulihkan: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Tidak ditemukan unduhan Starlit terverifikasi lainnya di folder ini.</string>
+    <string name="downloads_settings_parallel_hint">Menjalankan beberapa unduhan sekaligus memanfaatkan koneksi dengan lebih baik saat salah satu sumber melambat.</string>
+    <string name="downloads_settings_save_failed">Pengaturan unduhan tidak dapat disimpan.</string>
+    <string name="downloads_settings_folder_failed">Pemilihan folder tidak dapat diselesaikan. Pastikan folder tersedia dan dapat ditulisi.</string>
+    <string name="downloads_settings_cleanup_removing">Menghapus salinan offline terverifikasi yang dipilih…</string>
+    <string name="downloads_settings_cleanup_removed">Jumlah salinan offline terverifikasi yang dihapus: %1$d (%2$s dipilih).</string>
+    <string name="downloads_settings_cleanup_partial">Jumlah salinan offline terverifikasi yang dihapus: %1$d. Item yang berubah, tidak tersedia, atau bukan milik Starlit tetap dipertahankan.</string>
+</resources>

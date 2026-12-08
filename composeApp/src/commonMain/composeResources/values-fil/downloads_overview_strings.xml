@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Mga setting ng download</string>
+    <string name="downloads_desktop_queue">Pila</string>
+    <string name="downloads_desktop_downloading">Nagda-download</string>
+    <string name="downloads_desktop_queued">Nakapila</string>
+    <string name="downloads_desktop_verifying">Bineberipika</string>
+    <string name="downloads_desktop_finding_source">Naghahanap ng source</string>
+    <string name="downloads_desktop_ready_to_watch">Handa nang panoorin</string>
+    <string name="downloads_desktop_at_once">Sabay-sabay</string>
+    <string name="downloads_desktop_download_speed">Bilis ng download</string>
+    <string name="downloads_desktop_idle">Hindi aktibo</string>
+    <string name="downloads_desktop_nothing_transferring">Walang kasalukuyang paglilipat</string>
+    <string name="downloads_desktop_on_disk">Nasa disk</string>
+    <string name="downloads_desktop_saving_to">Sine-save sa %1$s</string>
+    <string name="downloads_desktop_offline_hint">Napapanood mula sa disk kahit offline</string>
+    <string name="downloads_desktop_empty_filter">Walang download na tumutugma sa filter</string>
+    <string name="downloads_desktop_copy_magnet">Kopyahin ang magnet link</string>
+    <string name="downloads_desktop_time_left_format">%1$s ang natitira</string>
+    <string name="downloads_desktop_queue_position">Puwesto %1$d sa pila</string>
+    <string name="downloads_desktop_under_minute">Wala pang isang minuto</string>
+    <string name="downloads_desktop_details_menu">Mga detalye, peer at file</string>
+    <string name="downloads_desktop_episode_number">Episode %1$d</string>
+    <string name="downloads_desktop_seasons_range">Season %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

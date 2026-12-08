@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Nastavení stahování</string>
+    <string name="downloads_desktop_queue">Fronta</string>
+    <string name="downloads_desktop_downloading">Stahování</string>
+    <string name="downloads_desktop_queued">Ve frontě</string>
+    <string name="downloads_desktop_verifying">Ověřování</string>
+    <string name="downloads_desktop_finding_source">Hledání zdroje</string>
+    <string name="downloads_desktop_ready_to_watch">Připraveno ke sledování</string>
+    <string name="downloads_desktop_at_once">Současně</string>
+    <string name="downloads_desktop_download_speed">Rychlost stahování</string>
+    <string name="downloads_desktop_idle">Nečinné</string>
+    <string name="downloads_desktop_nothing_transferring">Žádný aktivní přenos</string>
+    <string name="downloads_desktop_on_disk">Na disku</string>
+    <string name="downloads_desktop_saving_to">Ukládání do %1$s</string>
+    <string name="downloads_desktop_offline_hint">Přehrávání z disku i offline</string>
+    <string name="downloads_desktop_empty_filter">Filtru neodpovídají žádná stažená videa</string>
+    <string name="downloads_desktop_copy_magnet">Kopírovat magnetický odkaz</string>
+    <string name="downloads_desktop_time_left_format">Zbývá %1$s</string>
+    <string name="downloads_desktop_queue_position">%1$d. ve frontě</string>
+    <string name="downloads_desktop_under_minute">Méně než minuta</string>
+    <string name="downloads_desktop_details_menu">Podrobnosti, protějšky a soubory</string>
+    <string name="downloads_desktop_episode_number">Epizoda %1$d</string>
+    <string name="downloads_desktop_seasons_range">Řady %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

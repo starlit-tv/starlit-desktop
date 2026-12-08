@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">محل ذخیره</string>
+    <string name="downloads_settings_location_hint">دانلودهای جدید در اینجا ذخیره می‌شوند. فایل‌های قبلی در محل ذخیرهٔ خود باقی می‌مانند.</string>
+    <string name="downloads_settings_choosing_folder">در حال انتخاب…</string>
+    <string name="downloads_settings_change_folder">تغییر پوشه</string>
+    <string name="downloads_settings_recovered">تعداد دانلودهای آفلاین تأییدشدهٔ بازیابی‌شده: %1$d.</string>
+    <string name="downloads_settings_recovered_none">دانلود تأییدشدهٔ دیگری از Starlit در این پوشه یافت نشد.</string>
+    <string name="downloads_settings_parallel_hint">اجرای هم‌زمان چند دانلود کمک می‌کند هنگام کند شدن یک منبع، از اتصال بهتر استفاده شود.</string>
+    <string name="downloads_settings_save_failed">تنظیم دانلود ذخیره نشد.</string>
+    <string name="downloads_settings_folder_failed">انتخاب پوشه کامل نشد. بررسی کنید که پوشه در دسترس و قابل نوشتن باشد.</string>
+    <string name="downloads_settings_cleanup_removing">در حال حذف نسخه‌های آفلاین تأییدشدهٔ انتخابی…</string>
+    <string name="downloads_settings_cleanup_removed">تعداد نسخه‌های آفلاین تأییدشدهٔ حذف‌شده: %1$d (حجم انتخابی %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">تعداد نسخه‌های آفلاین تأییدشدهٔ حذف‌شده: %1$d. موارد تغییرکرده، غیرقابل‌دسترسی یا متعلق به برنامه‌ای غیر از Starlit حفظ شدند.</string>
+</resources>

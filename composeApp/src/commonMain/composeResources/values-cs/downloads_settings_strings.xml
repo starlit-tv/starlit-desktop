@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Umístění pro ukládání</string>
+    <string name="downloads_settings_location_hint">Nové stažené soubory se ukládají sem. Dřívější soubory zůstanou na původním místě.</string>
+    <string name="downloads_settings_choosing_folder">Výběr…</string>
+    <string name="downloads_settings_change_folder">Změnit složku</string>
+    <string name="downloads_settings_recovered">Počet obnovených ověřených offline stažení: %1$d.</string>
+    <string name="downloads_settings_recovered_none">V této složce nebyla nalezena další ověřená stažení aplikace Starlit.</string>
+    <string name="downloads_settings_parallel_hint">Několik souběžných stahování lépe využije připojení, když se některý zdroj zpomalí.</string>
+    <string name="downloads_settings_save_failed">Nastavení stahování se nepodařilo uložit.</string>
+    <string name="downloads_settings_folder_failed">Výběr složky se nepodařilo dokončit. Ověřte, že je dostupná a lze do ní zapisovat.</string>
+    <string name="downloads_settings_cleanup_removing">Odstraňování vybraných ověřených offline kopií…</string>
+    <string name="downloads_settings_cleanup_removed">Počet odstraněných ověřených offline kopií: %1$d (vybráno %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Počet odstraněných ověřených offline kopií: %1$d. Změněné a nedostupné položky i položky, které nepatří aplikaci Starlit, zůstaly zachovány.</string>
+</resources>

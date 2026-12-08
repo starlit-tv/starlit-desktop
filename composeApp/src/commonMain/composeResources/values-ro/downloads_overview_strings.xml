@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Setări descărcări</string>
+    <string name="downloads_desktop_queue">Coadă</string>
+    <string name="downloads_desktop_downloading">Se descarcă</string>
+    <string name="downloads_desktop_queued">În așteptare</string>
+    <string name="downloads_desktop_verifying">Se verifică</string>
+    <string name="downloads_desktop_finding_source">Se caută sursa</string>
+    <string name="downloads_desktop_ready_to_watch">Gata de vizionat</string>
+    <string name="downloads_desktop_at_once">Simultan</string>
+    <string name="downloads_desktop_download_speed">Viteză de descărcare</string>
+    <string name="downloads_desktop_idle">Inactiv</string>
+    <string name="downloads_desktop_nothing_transferring">Niciun transfer activ</string>
+    <string name="downloads_desktop_on_disk">Pe disc</string>
+    <string name="downloads_desktop_saving_to">Se salvează în %1$s</string>
+    <string name="downloads_desktop_offline_hint">Se redă de pe disc, chiar și offline</string>
+    <string name="downloads_desktop_empty_filter">Nicio descărcare nu corespunde filtrului</string>
+    <string name="downloads_desktop_copy_magnet">Copiază linkul magnet</string>
+    <string name="downloads_desktop_time_left_format">Mai sunt %1$s</string>
+    <string name="downloads_desktop_queue_position">Poziția %1$d în coadă</string>
+    <string name="downloads_desktop_under_minute">Mai puțin de un minut</string>
+    <string name="downloads_desktop_details_menu">Detalii, parteneri și fișiere</string>
+    <string name="downloads_desktop_episode_number">Episodul %1$d</string>
+    <string name="downloads_desktop_seasons_range">Sezoanele %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

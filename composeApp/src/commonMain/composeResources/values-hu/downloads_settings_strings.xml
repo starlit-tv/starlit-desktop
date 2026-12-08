@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Mentési hely</string>
+    <string name="downloads_settings_location_hint">Az új letöltések ide kerülnek. A korábbi fájlok az eredeti helyükön maradnak.</string>
+    <string name="downloads_settings_choosing_folder">Kiválasztás…</string>
+    <string name="downloads_settings_change_folder">Mappa módosítása</string>
+    <string name="downloads_settings_recovered">Helyreállított, ellenőrzött offline letöltések: %1$d.</string>
+    <string name="downloads_settings_recovered_none">Ebben a mappában nem található további ellenőrzött Starlit-letöltés.</string>
+    <string name="downloads_settings_parallel_hint">Több egyidejű letöltéssel jobban kihasználható a kapcsolat, ha az egyik forrás lelassul.</string>
+    <string name="downloads_settings_save_failed">Nem sikerült menteni a letöltési beállítást.</string>
+    <string name="downloads_settings_folder_failed">Nem sikerült befejezni a mappa kiválasztását. Ellenőrizd, hogy elérhető és írható-e.</string>
+    <string name="downloads_settings_cleanup_removing">A kijelölt, ellenőrzött offline másolatok eltávolítása…</string>
+    <string name="downloads_settings_cleanup_removed">Eltávolított, ellenőrzött offline másolatok: %1$d (%2$s kijelölve).</string>
+    <string name="downloads_settings_cleanup_partial">Eltávolított, ellenőrzött offline másolatok: %1$d. A megváltozott, nem elérhető vagy nem a Starlithez tartozó elemek megmaradtak.</string>
+</resources>

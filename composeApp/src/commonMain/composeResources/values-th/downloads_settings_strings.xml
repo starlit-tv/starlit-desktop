@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">ตำแหน่งบันทึก</string>
+    <string name="downloads_settings_location_hint">การดาวน์โหลดใหม่จะบันทึกไว้ที่นี่ ไฟล์ก่อนหน้านี้จะอยู่ในตำแหน่งเดิมที่บันทึกไว้</string>
+    <string name="downloads_settings_choosing_folder">กำลังเลือก…</string>
+    <string name="downloads_settings_change_folder">เปลี่ยนโฟลเดอร์</string>
+    <string name="downloads_settings_recovered">จำนวนรายการดาวน์โหลดออฟไลน์ที่ตรวจสอบและกู้คืนแล้ว: %1$d</string>
+    <string name="downloads_settings_recovered_none">ไม่พบรายการดาวน์โหลด Starlit ที่ผ่านการตรวจสอบเพิ่มเติมในโฟลเดอร์นี้</string>
+    <string name="downloads_settings_parallel_hint">การดาวน์โหลดหลายรายการพร้อมกันช่วยให้ใช้การเชื่อมต่อได้ดีขึ้นเมื่อแหล่งใดแหล่งหนึ่งช้าลง</string>
+    <string name="downloads_settings_save_failed">ไม่สามารถบันทึกการตั้งค่าการดาวน์โหลดได้</string>
+    <string name="downloads_settings_folder_failed">ไม่สามารถเลือกโฟลเดอร์ให้เสร็จสิ้นได้ ตรวจสอบว่าโฟลเดอร์พร้อมใช้งานและสามารถเขียนข้อมูลได้</string>
+    <string name="downloads_settings_cleanup_removing">กำลังลบสำเนาออฟไลน์ที่ตรวจสอบแล้วและเลือกไว้…</string>
+    <string name="downloads_settings_cleanup_removed">จำนวนสำเนาออฟไลน์ที่ตรวจสอบและลบแล้ว: %1$d (เลือกไว้ %2$s)</string>
+    <string name="downloads_settings_cleanup_partial">จำนวนสำเนาออฟไลน์ที่ตรวจสอบและลบแล้ว: %1$d รายการที่มีการเปลี่ยนแปลง ไม่พร้อมใช้งาน หรือไม่ได้เป็นของ Starlit ถูกเก็บรักษาไว้</string>
+</resources>

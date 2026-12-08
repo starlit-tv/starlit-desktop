@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Ubicación de guardado</string>
+    <string name="downloads_settings_location_hint">Las nuevas descargas se guardan aquí. Los archivos anteriores permanecen donde se guardaron.</string>
+    <string name="downloads_settings_choosing_folder">Seleccionando…</string>
+    <string name="downloads_settings_change_folder">Cambiar carpeta</string>
+    <string name="downloads_settings_recovered">Descargas sin conexión verificadas recuperadas: %1$d.</string>
+    <string name="downloads_settings_recovered_none">No se han encontrado más descargas verificadas de Starlit en esta carpeta.</string>
+    <string name="downloads_settings_parallel_hint">Realizar varias descargas a la vez permite aprovechar mejor la conexión cuando una fuente se ralentiza.</string>
+    <string name="downloads_settings_save_failed">No se pudo guardar el ajuste de descargas.</string>
+    <string name="downloads_settings_folder_failed">No se pudo terminar de seleccionar la carpeta. Comprueba que esté disponible y permita escritura.</string>
+    <string name="downloads_settings_cleanup_removing">Eliminando las copias sin conexión verificadas seleccionadas…</string>
+    <string name="downloads_settings_cleanup_removed">Copias sin conexión verificadas eliminadas: %1$d (%2$s seleccionados).</string>
+    <string name="downloads_settings_cleanup_partial">Copias sin conexión verificadas eliminadas: %1$d. Se conservaron los elementos modificados, no disponibles o que no pertenecen a Starlit.</string>
+</resources>

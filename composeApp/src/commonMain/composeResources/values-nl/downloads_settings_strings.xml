@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Opslaglocatie</string>
+    <string name="downloads_settings_location_hint">Nieuwe downloads worden hier opgeslagen. Eerdere bestanden blijven op hun oorspronkelijke locatie.</string>
+    <string name="downloads_settings_choosing_folder">Bezig met kiezen…</string>
+    <string name="downloads_settings_change_folder">Map wijzigen</string>
+    <string name="downloads_settings_recovered">Herstelde, geverifieerde offline downloads: %1$d.</string>
+    <string name="downloads_settings_recovered_none">In deze map zijn geen andere geverifieerde Starlit-downloads gevonden.</string>
+    <string name="downloads_settings_parallel_hint">Meerdere gelijktijdige downloads benutten je verbinding beter als een bron langzamer wordt.</string>
+    <string name="downloads_settings_save_failed">De downloadinstelling kon niet worden opgeslagen.</string>
+    <string name="downloads_settings_folder_failed">De mapselectie kon niet worden voltooid. Controleer of de map beschikbaar en beschrijfbaar is.</string>
+    <string name="downloads_settings_cleanup_removing">Geselecteerde, geverifieerde offline kopieën verwijderen…</string>
+    <string name="downloads_settings_cleanup_removed">Verwijderde, geverifieerde offline kopieën: %1$d (%2$s geselecteerd).</string>
+    <string name="downloads_settings_cleanup_partial">Verwijderde, geverifieerde offline kopieën: %1$d. Gewijzigde, onbeschikbare of niet aan Starlit toebehorende items zijn behouden.</string>
+</resources>

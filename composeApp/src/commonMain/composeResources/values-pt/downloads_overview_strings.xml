@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Definições de transferências</string>
+    <string name="downloads_desktop_queue">Fila de espera</string>
+    <string name="downloads_desktop_downloading">A transferir</string>
+    <string name="downloads_desktop_queued">Em fila</string>
+    <string name="downloads_desktop_verifying">A verificar</string>
+    <string name="downloads_desktop_finding_source">A procurar fonte</string>
+    <string name="downloads_desktop_ready_to_watch">Pronto a ver</string>
+    <string name="downloads_desktop_at_once">Em simultâneo</string>
+    <string name="downloads_desktop_download_speed">Velocidade de transferência</string>
+    <string name="downloads_desktop_idle">Inativo</string>
+    <string name="downloads_desktop_nothing_transferring">Nenhuma transferência ativa</string>
+    <string name="downloads_desktop_on_disk">No disco</string>
+    <string name="downloads_desktop_saving_to">A guardar em %1$s</string>
+    <string name="downloads_desktop_offline_hint">Reproduz a partir do disco, mesmo sem ligação</string>
+    <string name="downloads_desktop_empty_filter">Nenhuma transferência corresponde a este filtro</string>
+    <string name="downloads_desktop_copy_magnet">Copiar ligação magnet</string>
+    <string name="downloads_desktop_time_left_format">Tempo restante: %1$s</string>
+    <string name="downloads_desktop_queue_position">Posição %1$d na fila</string>
+    <string name="downloads_desktop_under_minute">Menos de um minuto</string>
+    <string name="downloads_desktop_details_menu">Detalhes, pares e ficheiros</string>
+    <string name="downloads_desktop_episode_number">Episódio %1$d</string>
+    <string name="downloads_desktop_seasons_range">Temporadas %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

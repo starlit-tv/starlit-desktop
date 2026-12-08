@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">การตั้งค่าการดาวน์โหลด</string>
+    <string name="downloads_desktop_queue">คิว</string>
+    <string name="downloads_desktop_downloading">กำลังดาวน์โหลด</string>
+    <string name="downloads_desktop_queued">อยู่ในคิว</string>
+    <string name="downloads_desktop_verifying">กำลังตรวจสอบ</string>
+    <string name="downloads_desktop_finding_source">กำลังค้นหาแหล่งที่มา</string>
+    <string name="downloads_desktop_ready_to_watch">พร้อมรับชม</string>
+    <string name="downloads_desktop_at_once">พร้อมกัน</string>
+    <string name="downloads_desktop_download_speed">ความเร็วดาวน์โหลด</string>
+    <string name="downloads_desktop_idle">ไม่ได้ใช้งาน</string>
+    <string name="downloads_desktop_nothing_transferring">ไม่มีการถ่ายโอนที่กำลังดำเนินการ</string>
+    <string name="downloads_desktop_on_disk">บนดิสก์</string>
+    <string name="downloads_desktop_saving_to">กำลังบันทึกไปที่ %1$s</string>
+    <string name="downloads_desktop_offline_hint">เล่นจากดิสก์ได้แม้ขณะออฟไลน์</string>
+    <string name="downloads_desktop_empty_filter">ไม่มีรายการดาวน์โหลดที่ตรงกับตัวกรองนี้</string>
+    <string name="downloads_desktop_copy_magnet">คัดลอกลิงก์แมกเน็ต</string>
+    <string name="downloads_desktop_time_left_format">เหลือ %1$s</string>
+    <string name="downloads_desktop_queue_position">ลำดับที่ %1$d ในคิว</string>
+    <string name="downloads_desktop_under_minute">ไม่ถึงหนึ่งนาที</string>
+    <string name="downloads_desktop_details_menu">รายละเอียด เพียร์ และไฟล์</string>
+    <string name="downloads_desktop_episode_number">ตอนที่ %1$d</string>
+    <string name="downloads_desktop_seasons_range">ซีซัน %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Tetapan muat turun</string>
+    <string name="downloads_desktop_queue">Baris gilir</string>
+    <string name="downloads_desktop_downloading">Sedang memuat turun</string>
+    <string name="downloads_desktop_queued">Dalam baris gilir</string>
+    <string name="downloads_desktop_verifying">Sedang mengesahkan</string>
+    <string name="downloads_desktop_finding_source">Mencari sumber</string>
+    <string name="downloads_desktop_ready_to_watch">Sedia ditonton</string>
+    <string name="downloads_desktop_at_once">Serentak</string>
+    <string name="downloads_desktop_download_speed">Kelajuan muat turun</string>
+    <string name="downloads_desktop_idle">Melahu</string>
+    <string name="downloads_desktop_nothing_transferring">Tiada pemindahan aktif</string>
+    <string name="downloads_desktop_on_disk">Pada cakera</string>
+    <string name="downloads_desktop_saving_to">Menyimpan ke %1$s</string>
+    <string name="downloads_desktop_offline_hint">Boleh dimainkan daripada cakera walaupun di luar talian</string>
+    <string name="downloads_desktop_empty_filter">Tiada muat turun yang sepadan dengan penapis ini</string>
+    <string name="downloads_desktop_copy_magnet">Salin pautan magnet</string>
+    <string name="downloads_desktop_time_left_format">Baki %1$s</string>
+    <string name="downloads_desktop_queue_position">Kedudukan %1$d dalam baris gilir</string>
+    <string name="downloads_desktop_under_minute">Kurang daripada seminit</string>
+    <string name="downloads_desktop_details_menu">Butiran, rakan setara dan fail</string>
+    <string name="downloads_desktop_episode_number">Episod %1$d</string>
+    <string name="downloads_desktop_seasons_range">Musim %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Downloadinstellingen</string>
+    <string name="downloads_desktop_queue">Wachtrij</string>
+    <string name="downloads_desktop_downloading">Bezig met downloaden</string>
+    <string name="downloads_desktop_queued">In de wachtrij</string>
+    <string name="downloads_desktop_verifying">Controleren</string>
+    <string name="downloads_desktop_finding_source">Bron zoeken</string>
+    <string name="downloads_desktop_ready_to_watch">Klaar om te kijken</string>
+    <string name="downloads_desktop_at_once">Tegelijk</string>
+    <string name="downloads_desktop_download_speed">Downloadsnelheid</string>
+    <string name="downloads_desktop_idle">Inactief</string>
+    <string name="downloads_desktop_nothing_transferring">Geen actieve overdrachten</string>
+    <string name="downloads_desktop_on_disk">Op schijf</string>
+    <string name="downloads_desktop_saving_to">Opslaan in %1$s</string>
+    <string name="downloads_desktop_offline_hint">Speelt af vanaf schijf, ook offline</string>
+    <string name="downloads_desktop_empty_filter">Geen downloads komen overeen met dit filter</string>
+    <string name="downloads_desktop_copy_magnet">Magnetlink kopiëren</string>
+    <string name="downloads_desktop_time_left_format">Nog %1$s</string>
+    <string name="downloads_desktop_queue_position">Positie %1$d in de wachtrij</string>
+    <string name="downloads_desktop_under_minute">Minder dan een minuut</string>
+    <string name="downloads_desktop_details_menu">Details, peers en bestanden</string>
+    <string name="downloads_desktop_episode_number">Aflevering %1$d</string>
+    <string name="downloads_desktop_seasons_range">Seizoenen %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

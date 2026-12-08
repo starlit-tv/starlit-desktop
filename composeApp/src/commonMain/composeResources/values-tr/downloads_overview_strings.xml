@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">İndirme ayarları</string>
+    <string name="downloads_desktop_queue">Kuyruk</string>
+    <string name="downloads_desktop_downloading">İndiriliyor</string>
+    <string name="downloads_desktop_queued">Kuyrukta</string>
+    <string name="downloads_desktop_verifying">Doğrulanıyor</string>
+    <string name="downloads_desktop_finding_source">Kaynak aranıyor</string>
+    <string name="downloads_desktop_ready_to_watch">İzlemeye hazır</string>
+    <string name="downloads_desktop_at_once">Aynı anda</string>
+    <string name="downloads_desktop_download_speed">İndirme hızı</string>
+    <string name="downloads_desktop_idle">Boşta</string>
+    <string name="downloads_desktop_nothing_transferring">Devam eden aktarım yok</string>
+    <string name="downloads_desktop_on_disk">Diskte</string>
+    <string name="downloads_desktop_saving_to">%1$s konumuna kaydediliyor</string>
+    <string name="downloads_desktop_offline_hint">Çevrimdışıyken bile diskten oynatılır</string>
+    <string name="downloads_desktop_empty_filter">Bu filtreye uyan indirme yok</string>
+    <string name="downloads_desktop_copy_magnet">Magnet bağlantısını kopyala</string>
+    <string name="downloads_desktop_time_left_format">%1$s kaldı</string>
+    <string name="downloads_desktop_queue_position">Kuyrukta %1$d. sıra</string>
+    <string name="downloads_desktop_under_minute">Bir dakikadan az</string>
+    <string name="downloads_desktop_details_menu">Ayrıntılar, eşler ve dosyalar</string>
+    <string name="downloads_desktop_episode_number">%1$d. bölüm</string>
+    <string name="downloads_desktop_seasons_range">%1$d–%2$d. sezonlar</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

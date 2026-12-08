@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">సేవ్ చేసే స్థానం</string>
+    <string name="downloads_settings_location_hint">కొత్త డౌన్‌లోడ్‌లు ఇక్కడ సేవ్ అవుతాయి. మునుపటి ఫైళ్లు వాటిని సేవ్ చేసిన చోటే ఉంటాయి.</string>
+    <string name="downloads_settings_choosing_folder">ఎంచుకుంటోంది…</string>
+    <string name="downloads_settings_change_folder">ఫోల్డర్ మార్చండి</string>
+    <string name="downloads_settings_recovered">పునరుద్ధరించిన ధృవీకరించిన ఆఫ్‌లైన్ డౌన్‌లోడ్‌ల సంఖ్య: %1$d.</string>
+    <string name="downloads_settings_recovered_none">ఈ ఫోల్డర్‌లో అదనంగా ధృవీకరించిన Starlit డౌన్‌లోడ్‌లు కనుగొనబడలేదు.</string>
+    <string name="downloads_settings_parallel_hint">ఒక మూలం నెమ్మదించినప్పుడు కొన్ని డౌన్‌లోడ్‌లను ఒకేసారి అమలు చేయడం ద్వారా కనెక్షన్‌ను మెరుగ్గా ఉపయోగించుకోవచ్చు.</string>
+    <string name="downloads_settings_save_failed">డౌన్‌లోడ్ సెట్టింగ్‌ను సేవ్ చేయలేకపోయాము.</string>
+    <string name="downloads_settings_folder_failed">ఫోల్డర్ ఎంపికను పూర్తి చేయలేకపోయాము. అది అందుబాటులో ఉందో, అందులో ఫైళ్లు రాయవచ్చో తనిఖీ చేయండి.</string>
+    <string name="downloads_settings_cleanup_removing">ఎంచుకున్న ధృవీకరించిన ఆఫ్‌లైన్ కాపీలను తొలగిస్తోంది…</string>
+    <string name="downloads_settings_cleanup_removed">తొలగించిన ధృవీకరించిన ఆఫ్‌లైన్ కాపీల సంఖ్య: %1$d (ఎంచుకున్న పరిమాణం: %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">తొలగించిన ధృవీకరించిన ఆఫ్‌లైన్ కాపీల సంఖ్య: %1$d. మారిన, అందుబాటులో లేని లేదా Starlit యాజమాన్యంలో లేని అంశాలు భద్రపరచబడ్డాయి.</string>
+</resources>

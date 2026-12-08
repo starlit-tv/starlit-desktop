@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">儲存位置</string>
+    <string name="downloads_settings_location_hint">新下載的內容會儲存在此處。先前的檔案仍保留在原本的儲存位置。</string>
+    <string name="downloads_settings_choosing_folder">正在選擇…</string>
+    <string name="downloads_settings_change_folder">變更資料夾</string>
+    <string name="downloads_settings_recovered">已復原的經過驗證的離線下載數量：%1$d。</string>
+    <string name="downloads_settings_recovered_none">此資料夾中未找到其他經過驗證的 Starlit 下載內容。</string>
+    <string name="downloads_settings_parallel_hint">同時執行多項下載，可在某個來源速度變慢時更充分利用網路連線。</string>
+    <string name="downloads_settings_save_failed">無法儲存下載設定。</string>
+    <string name="downloads_settings_folder_failed">無法完成資料夾選擇。請確認資料夾可用且可寫入。</string>
+    <string name="downloads_settings_cleanup_removing">正在移除選取的經過驗證的離線副本…</string>
+    <string name="downloads_settings_cleanup_removed">已移除的經過驗證的離線副本數量：%1$d（已選取 %2$s）。</string>
+    <string name="downloads_settings_cleanup_partial">已移除的經過驗證的離線副本數量：%1$d。已保留發生變更、無法使用或不屬於 Starlit 的項目。</string>
+</resources>

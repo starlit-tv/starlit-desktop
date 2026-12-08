@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Speicherort</string>
+    <string name="downloads_settings_location_hint">Neue Downloads werden hier gespeichert. Frühere Dateien bleiben an ihrem ursprünglichen Speicherort.</string>
+    <string name="downloads_settings_choosing_folder">Wird ausgewählt…</string>
+    <string name="downloads_settings_change_folder">Ordner ändern</string>
+    <string name="downloads_settings_recovered">Wiederhergestellte geprüfte Offline-Downloads: %1$d.</string>
+    <string name="downloads_settings_recovered_none">In diesem Ordner wurden keine weiteren geprüften Starlit-Downloads gefunden.</string>
+    <string name="downloads_settings_parallel_hint">Mehrere gleichzeitige Downloads nutzen deine Verbindung besser aus, wenn eine Quelle langsamer wird.</string>
+    <string name="downloads_settings_save_failed">Die Download-Einstellung konnte nicht gespeichert werden.</string>
+    <string name="downloads_settings_folder_failed">Die Ordnerauswahl konnte nicht abgeschlossen werden. Prüfe, ob der Ordner verfügbar und beschreibbar ist.</string>
+    <string name="downloads_settings_cleanup_removing">Ausgewählte geprüfte Offline-Kopien werden entfernt…</string>
+    <string name="downloads_settings_cleanup_removed">Entfernte geprüfte Offline-Kopien: %1$d (%2$s ausgewählt).</string>
+    <string name="downloads_settings_cleanup_partial">Entfernte geprüfte Offline-Kopien: %1$d. Geänderte, nicht verfügbare oder nicht Starlit-eigene Elemente wurden beibehalten.</string>
+</resources>

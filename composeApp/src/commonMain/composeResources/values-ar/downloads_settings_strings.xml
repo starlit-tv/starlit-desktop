@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">مكان الحفظ</string>
+    <string name="downloads_settings_location_hint">تُحفظ التنزيلات الجديدة هنا. تبقى الملفات السابقة في مكان حفظها.</string>
+    <string name="downloads_settings_choosing_folder">جارٍ الاختيار…</string>
+    <string name="downloads_settings_change_folder">تغيير المجلد</string>
+    <string name="downloads_settings_recovered">عدد التنزيلات المتاحة دون اتصال التي تم التحقق منها واستعادتها: %1$d.</string>
+    <string name="downloads_settings_recovered_none">لم يُعثر على تنزيلات Starlit إضافية تم التحقق منها في هذا المجلد.</string>
+    <string name="downloads_settings_parallel_hint">يساعد تشغيل عدة تنزيلات معًا على الاستفادة من الاتصال عندما يتباطأ أحد المصادر.</string>
+    <string name="downloads_settings_save_failed">تعذر حفظ إعداد التنزيل.</string>
+    <string name="downloads_settings_folder_failed">تعذر إكمال اختيار المجلد. تأكد من أنه متاح وقابل للكتابة.</string>
+    <string name="downloads_settings_cleanup_removing">جارٍ حذف النسخ المحددة المتاحة دون اتصال والتي تم التحقق منها…</string>
+    <string name="downloads_settings_cleanup_removed">عدد النسخ المتاحة دون اتصال التي تم التحقق منها وحذفها: %1$d (الحجم المحدد %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">عدد النسخ المتاحة دون اتصال التي تم التحقق منها وحذفها: %1$d. تم الاحتفاظ بالعناصر التي تغيرت أو أصبحت غير متاحة أو لا يملكها Starlit.</string>
+</resources>

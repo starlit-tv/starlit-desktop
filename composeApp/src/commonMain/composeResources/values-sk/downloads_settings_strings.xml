@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Miesto uloženia</string>
+    <string name="downloads_settings_location_hint">Nové stiahnuté súbory sa ukladajú sem. Skoršie súbory zostanú na pôvodnom mieste.</string>
+    <string name="downloads_settings_choosing_folder">Výber…</string>
+    <string name="downloads_settings_change_folder">Zmeniť priečinok</string>
+    <string name="downloads_settings_recovered">Počet obnovených overených stiahnutí offline: %1$d.</string>
+    <string name="downloads_settings_recovered_none">V tomto priečinku sa nenašli ďalšie overené stiahnutia aplikácie Starlit.</string>
+    <string name="downloads_settings_parallel_hint">Viacero súbežných sťahovaní lepšie využije pripojenie, keď sa niektorý zdroj spomalí.</string>
+    <string name="downloads_settings_save_failed">Nastavenie sťahovania sa nepodarilo uložiť.</string>
+    <string name="downloads_settings_folder_failed">Výber priečinka sa nepodarilo dokončiť. Skontrolujte, či je dostupný a umožňuje zápis.</string>
+    <string name="downloads_settings_cleanup_removing">Odstraňovanie vybraných overených kópií offline…</string>
+    <string name="downloads_settings_cleanup_removed">Počet odstránených overených kópií offline: %1$d (vybraté %2$s).</string>
+    <string name="downloads_settings_cleanup_partial">Počet odstránených overených kópií offline: %1$d. Zmenené a nedostupné položky aj položky, ktoré nepatria aplikácii Starlit, zostali zachované.</string>
+</resources>

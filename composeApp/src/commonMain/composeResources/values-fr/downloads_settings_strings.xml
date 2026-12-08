@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_settings_save_location">Emplacement d’enregistrement</string>
+    <string name="downloads_settings_location_hint">Les nouveaux téléchargements sont enregistrés ici. Les fichiers précédents restent à leur emplacement d’origine.</string>
+    <string name="downloads_settings_choosing_folder">Sélection en cours…</string>
+    <string name="downloads_settings_change_folder">Changer de dossier</string>
+    <string name="downloads_settings_recovered">Téléchargements hors ligne vérifiés récupérés : %1$d.</string>
+    <string name="downloads_settings_recovered_none">Aucun autre téléchargement Starlit vérifié n’a été trouvé dans ce dossier.</string>
+    <string name="downloads_settings_parallel_hint">Plusieurs téléchargements simultanés permettent de mieux utiliser votre connexion si une source ralentit.</string>
+    <string name="downloads_settings_save_failed">Impossible d’enregistrer le paramètre de téléchargement.</string>
+    <string name="downloads_settings_folder_failed">Impossible de terminer la sélection du dossier. Vérifiez qu’il est disponible et accessible en écriture.</string>
+    <string name="downloads_settings_cleanup_removing">Suppression des copies hors ligne vérifiées sélectionnées…</string>
+    <string name="downloads_settings_cleanup_removed">Copies hors ligne vérifiées supprimées : %1$d (%2$s sélectionnés).</string>
+    <string name="downloads_settings_cleanup_partial">Copies hors ligne vérifiées supprimées : %1$d. Les éléments modifiés, indisponibles ou n’appartenant pas à Starlit ont été conservés.</string>
+</resources>

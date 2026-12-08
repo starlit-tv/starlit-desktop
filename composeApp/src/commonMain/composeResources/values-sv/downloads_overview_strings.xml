@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Nedladdningsinställningar</string>
+    <string name="downloads_desktop_queue">Kö</string>
+    <string name="downloads_desktop_downloading">Laddar ned</string>
+    <string name="downloads_desktop_queued">I kö</string>
+    <string name="downloads_desktop_verifying">Verifierar</string>
+    <string name="downloads_desktop_finding_source">Söker efter källa</string>
+    <string name="downloads_desktop_ready_to_watch">Redo att titta på</string>
+    <string name="downloads_desktop_at_once">Samtidigt</string>
+    <string name="downloads_desktop_download_speed">Nedladdningshastighet</string>
+    <string name="downloads_desktop_idle">Inaktiv</string>
+    <string name="downloads_desktop_nothing_transferring">Inga aktiva överföringar</string>
+    <string name="downloads_desktop_on_disk">På disken</string>
+    <string name="downloads_desktop_saving_to">Sparar till %1$s</string>
+    <string name="downloads_desktop_offline_hint">Spelas upp från disken, även offline</string>
+    <string name="downloads_desktop_empty_filter">Inga nedladdningar matchar filtret</string>
+    <string name="downloads_desktop_copy_magnet">Kopiera magnetlänk</string>
+    <string name="downloads_desktop_time_left_format">%1$s kvar</string>
+    <string name="downloads_desktop_queue_position">Plats %1$d i kön</string>
+    <string name="downloads_desktop_under_minute">Under en minut</string>
+    <string name="downloads_desktop_details_menu">Detaljer, noder och filer</string>
+    <string name="downloads_desktop_episode_number">Avsnitt %1$d</string>
+    <string name="downloads_desktop_seasons_range">Säsonger %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

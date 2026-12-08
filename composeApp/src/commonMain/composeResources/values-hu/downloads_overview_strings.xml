@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Letöltési beállítások</string>
+    <string name="downloads_desktop_queue">Sor</string>
+    <string name="downloads_desktop_downloading">Letöltés folyamatban</string>
+    <string name="downloads_desktop_queued">Sorban áll</string>
+    <string name="downloads_desktop_verifying">Ellenőrzés</string>
+    <string name="downloads_desktop_finding_source">Forrás keresése</string>
+    <string name="downloads_desktop_ready_to_watch">Megtekinthető</string>
+    <string name="downloads_desktop_at_once">Egyszerre</string>
+    <string name="downloads_desktop_download_speed">Letöltési sebesség</string>
+    <string name="downloads_desktop_idle">Tétlen</string>
+    <string name="downloads_desktop_nothing_transferring">Nincs folyamatban lévő átvitel</string>
+    <string name="downloads_desktop_on_disk">A lemezen</string>
+    <string name="downloads_desktop_saving_to">Mentés ide: %1$s</string>
+    <string name="downloads_desktop_offline_hint">Lemezről, internet nélkül is lejátszható</string>
+    <string name="downloads_desktop_empty_filter">Nincs a szűrőnek megfelelő letöltés</string>
+    <string name="downloads_desktop_copy_magnet">Magnet-link másolása</string>
+    <string name="downloads_desktop_time_left_format">%1$s van hátra</string>
+    <string name="downloads_desktop_queue_position">%1$d. a sorban</string>
+    <string name="downloads_desktop_under_minute">Kevesebb mint egy perc</string>
+    <string name="downloads_desktop_details_menu">Részletek, partnerek és fájlok</string>
+    <string name="downloads_desktop_episode_number">%1$d. epizód</string>
+    <string name="downloads_desktop_seasons_range">%1$d–%2$d. évad</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>

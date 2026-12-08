@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_desktop_settings">Nedlastingsinnstillinger</string>
+    <string name="downloads_desktop_queue">Kø</string>
+    <string name="downloads_desktop_downloading">Laster ned</string>
+    <string name="downloads_desktop_queued">I kø</string>
+    <string name="downloads_desktop_verifying">Kontrollerer</string>
+    <string name="downloads_desktop_finding_source">Søker etter kilde</string>
+    <string name="downloads_desktop_ready_to_watch">Klar til å se</string>
+    <string name="downloads_desktop_at_once">Samtidig</string>
+    <string name="downloads_desktop_download_speed">Nedlastingshastighet</string>
+    <string name="downloads_desktop_idle">Inaktiv</string>
+    <string name="downloads_desktop_nothing_transferring">Ingen aktive overføringer</string>
+    <string name="downloads_desktop_on_disk">På disken</string>
+    <string name="downloads_desktop_saving_to">Lagrer til %1$s</string>
+    <string name="downloads_desktop_offline_hint">Spilles fra disken, også frakoblet</string>
+    <string name="downloads_desktop_empty_filter">Ingen nedlastinger samsvarer med filteret</string>
+    <string name="downloads_desktop_copy_magnet">Kopier magnetlenke</string>
+    <string name="downloads_desktop_time_left_format">%1$s igjen</string>
+    <string name="downloads_desktop_queue_position">Plass %1$d i køen</string>
+    <string name="downloads_desktop_under_minute">Under ett minutt</string>
+    <string name="downloads_desktop_details_menu">Detaljer, noder og filer</string>
+    <string name="downloads_desktop_episode_number">Episode %1$d</string>
+    <string name="downloads_desktop_seasons_range">Sesong %1$d–%2$d</string>
+    <string name="downloads_desktop_count_format">%1$s: %2$d</string>
+</resources>
