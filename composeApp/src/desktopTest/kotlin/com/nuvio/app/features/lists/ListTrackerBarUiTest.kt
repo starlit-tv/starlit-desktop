@@ -273,7 +273,7 @@ class ListTrackerBarUiTest {
         onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
         onNodeWithText("Remove from MyAnimeList").performClick()
         onNodeWithText("Remove").performClick()
-        waitUntil(5_000) { onAllNodesWithContentDescription("MyAnimeList status: Set status").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("MyAnimeList status: Set status").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf(listed), removed)
         assertTrue(mal.applied.isEmpty())
         onAllNodesWithText("Rewatches: 0").assertCountEquals(0)
@@ -292,7 +292,7 @@ class ListTrackerBarUiTest {
         onNodeWithContentDescription("MyAnimeList status: Watching").performClick()
         onNodeWithText("Remove from MyAnimeList").performClick()
         onNodeWithText("Remove").performClick()
-        waitUntil(5_000) { onAllNodesWithText("Removal failed").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Removal failed").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithContentDescription("MyAnimeList status: Watching").assertExists()
         assertTrue(mal.applied.isEmpty())
     }
