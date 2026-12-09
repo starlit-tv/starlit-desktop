@@ -238,8 +238,18 @@ internal object MyAnimeListRepository {
     }
     suspend fun update(id: Int, patch: MalListPatch) =
         update(id, patch.status, patch.score, patch.isRewatching, patch.watchedEpisodes, patch.numTimesRewatched)
-    suspend fun remove(id: Int) = authorized {
-        val progressKey = rewatchProgressKey(ProfileRepository.activeProfileId, id)
+    suspend fun remove(
+        id: Int,
+        expectedProfileId: Int = ProfileRepository.activeProfileId,
+        expectedGeneration: Long? = null,
+        expectedUsername: String? = null,
+    ) = authorized(expectedProfileId, expectedGeneration) {
+        // Authorization may refresh or pull synchronized credentials before the write.
+        check((expectedGeneration == null || isCurrent(expectedProfileId, expectedGeneration)) &&
+            (expectedUsername == null || session?.username == expectedUsername)) {
+            "Account changed; retry from the current profile."
+        }
+        val progressKey = rewatchProgressKey(expectedProfileId, id)
         client.remove(id, it)
         store.remove(progressKey)
     }

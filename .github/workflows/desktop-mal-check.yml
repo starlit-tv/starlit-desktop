@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'composeApp/src/**/features/myanimelist/**'
+      - 'composeApp/src/**/features/lists/**'
       - 'composeApp/src/**/features/watchorder/**'
       - 'composeApp/src/commonMain/kotlin/com/nuvio/app/features/player/PlayerScreenRuntimeEffects.kt'
       - 'composeApp/src/desktopTest/kotlin/com/nuvio/app/features/myanimelist/**'
@@ -41,6 +42,8 @@ jobs:
           ./gradlew.bat :composeApp:desktopTest
           "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT"
           --tests '*MalClientTest*'
+          --tests '*MalClientListEditingTest*'
+          --tests '*ListTrackerBarUiTest*'
           --tests '*MalAutoMatchTest*'
           --tests '*MalPlaybackUpdateRulesTest*'
           --tests '*MalRewatchProgressTest*'

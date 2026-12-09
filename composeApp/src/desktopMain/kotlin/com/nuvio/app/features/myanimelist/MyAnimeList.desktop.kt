@@ -121,6 +121,9 @@ internal actual suspend fun openMyAnimeListRewatchPlayback(
         onChooseEntry = { search = true },
         revision = connection.revision,
         listRevision = connection.listRevision,
+        removeEntry = { entry ->
+            MyAnimeListRepository.remove(entry.key.id.toInt(), connection.profileId, connection.revision, connection.username)
+        },
     )
     key(meta.type, meta.id, connection.profileId) { content(hooks) }
     if (setup) MalSetupDialog(connection, onDismiss = { setup = false })
