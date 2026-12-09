@@ -1,3 +1,10 @@
+## Starlit 2.1.0
+
+### Desktop
+
+- Filter the queue in Library > Downloads, check storage use, and open an active download to see transfer statistics and source details. Download settings let you change the folder and parallel download limit.
+- Remove a title from your MyAnimeList list from the status menu on its details page. Starlit asks for confirmation before removing the entry.
+
 ## Starlit 2.0.0
 
 ### Desktop
