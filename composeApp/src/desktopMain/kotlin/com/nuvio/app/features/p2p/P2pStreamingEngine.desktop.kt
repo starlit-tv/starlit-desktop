@@ -54,6 +54,13 @@ actual object P2pStreamingEngine {
 
     actual suspend fun startStream(request: P2pStreamRequest): String =
         withContext(Dispatchers.IO) { engine.startStream(request) }
+    internal fun isPlaybackRoute(url: String): Boolean = (state.value as? P2pStreamingState.Streaming)?.localUrl == url
+
+    internal fun recordSeek(url: String, positionMs: Long) = engine.recordSeek(url, positionMs)
+
+    internal fun observeSeek(url: String, buffering: Boolean, paused: Boolean, bufferedAheadMs: Long) =
+        engine.observeSeek(url, buffering, paused, bufferedAheadMs)
+
     actual fun stopStream() { engine.stopStream() }
     actual fun shutdown() { settingsWatcher?.cancel(); engine.shutdown() }
     fun watchSettings() {
@@ -81,6 +88,7 @@ internal class DesktopP2pSession(
     private val scope: CoroutineScope,
     private val settings: () -> P2pSettingsUiState,
     private val environment: () -> DesktopP2pEnvironment = ::desktopP2pEnvironment,
+    private val seekWatchdog: DesktopP2pSeekWatchdog = DesktopP2pSeekWatchdog(),
 ) {
     private val log = Logger.withTag("P2pStreamingEngine")
     private val _state = MutableStateFlow<P2pStreamingState>(P2pStreamingState.Idle)
@@ -100,6 +108,17 @@ internal class DesktopP2pSession(
     private var preparedSignals: DesktopP2pRecoverySignals? = null
     @Volatile private var closing = false
 
+    fun recordSeek(url: String, positionMs: Long) = synchronized(intentLock) {
+        if ((_state.value as? P2pStreamingState.Streaming)?.localUrl == url) {
+            seekWatchdog.start(url, positionMs)
+        }
+    }
+
+    fun observeSeek(url: String, buffering: Boolean, paused: Boolean, bufferedAheadMs: Long) =
+        synchronized(intentLock) {
+            seekWatchdog.observe(url, buffering, paused, bufferedAheadMs)
+        }
+
     fun shutdown(): Job {
         closing = true
         return stopStream(closeEngine = true)
@@ -110,6 +129,7 @@ internal class DesktopP2pSession(
         val currentIntent = synchronized(intentLock) {
             if (closing) throw CancellationException("Torrent engine has been shut down")
             intent += 1
+            seekWatchdog.clear()
             startJob?.cancel()
             monitorJob?.cancel()
             monitorJob = null
@@ -152,6 +172,7 @@ internal class DesktopP2pSession(
     fun stopStream(closeEngine: Boolean = false): Job {
         val stopIntent = synchronized(intentLock) {
             intent += 1
+            seekWatchdog.clear()
             startJob?.cancel()
             monitorJob?.cancel()
             startJob = null
@@ -251,11 +272,23 @@ internal class DesktopP2pSession(
         warmRetentionJob = null
     }
 
-    private suspend fun connectWithRetry(request: P2pStreamRequest, currentIntent: Long, recovering: Boolean = false): Session {
+    private suspend fun connectWithRetry(
+        request: P2pStreamRequest,
+        currentIntent: Long,
+        recovering: Boolean = false,
+        recoveryPositionMs: Long? = null,
+    ): Session {
+        fun publishPhase(phase: String) {
+            publish(currentIntent, P2pStreamingState.Connecting(
+                phase = if (recovering) "recovering_engine" else phase,
+                request = request,
+                recoveryPositionMs = recoveryPositionMs,
+            ))
+        }
         repeat(2) { attempt ->
             ensureCurrent(currentIntent)
             try {
-                publish(currentIntent, P2pStreamingState.Connecting(if (recovering) "recovering_engine" else "starting_engine", request = request))
+                publishPhase("starting_engine")
                 val stale = needsNetworkRecovery()
                 // Until prepare/add succeeds, cancellation must clean up a possibly
                 // half-configured process rather than assuming the old hash is usable.
@@ -269,16 +302,21 @@ internal class DesktopP2pSession(
                 preparedSignals = signals
                 ensureCurrent(currentIntent)
                 val magnet = buildP2pMagnetUri(request.infoHash, DESKTOP_TORRENT_TRACKERS + request.trackers)
-                publish(currentIntent, P2pStreamingState.Connecting(if (recovering) "recovering_engine" else "add_magnet", request = request))
+                publishPhase("add_magnet")
                 val hash = backend.addTorrent(magnet)
                 activeHash = hash
                 ensureCurrent(currentIntent)
-                publish(currentIntent, P2pStreamingState.Connecting(if (recovering) "recovering_engine" else "prepare_stream", request = request))
+                publishPhase("prepare_stream")
                 val index = resolveFileIndex(hash, request, currentIntent, signals)
                 ensureCurrent(currentIntent)
                 val url = backend.getStreamUrl(magnet, index)
                 activeUrl = url
-                publish(currentIntent, P2pStreamingState.Streaming(url, 0L, 0L, 0, 0, 0f, 0f, request = request, selectedFileIndex = index - 1))
+                publish(currentIntent, P2pStreamingState.Streaming(
+                    url, 0L, 0L, 0, 0, 0f, 0f,
+                    request = request,
+                    selectedFileIndex = index - 1,
+                    recoveryPositionMs = recoveryPositionMs,
+                ))
                 return Session(request, hash, url, signals)
             } catch (e: DesktopTorrentEngineUnavailable) {
                 if (attempt == 1) throw e
@@ -374,13 +412,19 @@ internal class DesktopP2pSession(
                             reason = null
                         }
                     }
-                    if (reason != null) {
+                    val recoveryPositionMs = synchronized(intentLock) {
+                        if (intent == currentIntent && !session.signals.waitingForNetwork) {
+                            seekWatchdog.takeStalledPosition(session.url)
+                        } else null
+                    }
+                    if (reason != null || recoveryPositionMs != null) {
                         try {
                             if (reason == DesktopP2pRecoveryReason.EngineUnavailable && ++healthRecoveries > 2) {
                                 throw DesktopTorrentEngineUnavailable("Torrent engine could not recover. Retry this source or choose another.")
                             }
-                            log.i { "Recovering torrent session after $reason" }
-                            session = connectWithRetry(session.request, currentIntent, recovering = true)
+                            log.i { "Recovering torrent session after ${reason ?: "stalled seek"}" }
+                            session = connectWithRetry(session.request, currentIntent, recovering = true,
+                                recoveryPositionMs = recoveryPositionMs)
                             failures = 0
                             healthySamples = 0
                         } catch (e: CancellationException) {

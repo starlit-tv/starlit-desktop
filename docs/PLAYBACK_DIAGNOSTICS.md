@@ -88,6 +88,13 @@ It checks decoded resolution, advancing position, software decoder, a measured
 speed change, opt-out clearing, and pause/seek acceptance. It does not validate
 WebView rendering, hardware acceleration, or audible/visible presentation.
 
+## Desktop torrent seek recovery
+
+If a seek stalls without buffering progress for 12 seconds, Starlit reconnects
+the torrent once and starts playback at the requested position. This requires
+the selected bytes to be available from the torrent. Each new seek can request
+its own recovery.
+
 ## Windows local-file seeking
 
 The Windows player uses exact relative seeks for file-backed playback, including

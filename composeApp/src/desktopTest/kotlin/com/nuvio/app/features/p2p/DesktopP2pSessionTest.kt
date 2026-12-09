@@ -2,6 +2,7 @@ package com.nuvio.app.features.p2p
 
 import com.nuvio.app.features.details.MetaVideo
 import com.nuvio.app.features.player.EpisodeStreamsPanelState
+import com.nuvio.app.features.player.PlayerPlaybackSnapshot
 import com.nuvio.app.features.player.PlayerScreenRuntime
 import com.nuvio.app.features.player.activePlaybackKey
 import com.nuvio.app.features.player.applyP2pRecoveryState
@@ -111,6 +112,7 @@ class DesktopP2pSessionTest {
 
     private fun TestScope.engine(backend: Backend, environment: Environment = Environment()) = DesktopP2pSession(
         backend, backgroundScope, { P2pSettingsUiState(p2pEnabled = true) }, { environment.read(testScheduler.currentTime) },
+        seekWatchdog = DesktopP2pSeekWatchdog { testScheduler.currentTime },
     )
 
     @Test fun failedEngineShutdownStillPublishesPlaybackError() = runTest {
@@ -502,6 +504,66 @@ class DesktopP2pSessionTest {
         environment.network = setOf("ethernet:192.0.2.3")
         advanceTimeBy(10_001L)
         assertEquals(2, backend.starts, "A stale peer count must not suppress real network recovery")
+        engine.shutdown().join()
+    }
+
+    @Test fun aStalledSeekReconnectsAtTheRequestedPositionOnce() = runTest {
+        val backend = Backend()
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs().copy(torrentInfoHash = request.infoHash,
+            torrentFilename = request.filename))
+        val currentRequest = runtime.currentP2pStreamRequest()!!
+        val engine = engine(backend)
+        val oldUrl = engine.startStream(currentRequest)
+        runtime.applyP2pRecoveryState(engine.state.value)
+        runtime.initialResumePositionConfirmed = true
+        runtime.playbackSnapshot = PlayerPlaybackSnapshot(positionMs = 10_000L)
+
+        engine.recordSeek(oldUrl, 18_000L)
+        engine.recordSeek(oldUrl, 120_000L)
+        advanceTimeBy(11_999L)
+        engine.observeSeek(oldUrl, buffering = true, paused = false, bufferedAheadMs = 0L)
+        assertEquals(1, backend.starts)
+        advanceTimeBy(1L)
+        engine.observeSeek(oldUrl, buffering = true, paused = false, bufferedAheadMs = 0L)
+        advanceTimeBy(2_001L)
+
+        val recovered = assertIs<P2pStreamingState.Streaming>(engine.state.value)
+        assertNotEquals(oldUrl, recovered.localUrl)
+        assertEquals(currentRequest, recovered.request)
+        runtime.applyP2pRecoveryState(recovered)
+        assertEquals(120_000L, runtime.activeInitialPositionMs)
+        assertTrue(runtime.shouldPlay)
+        assertFalse(runtime.initialResumePositionConfirmed)
+
+        engine.recordSeek(oldUrl, 5_000L)
+        advanceTimeBy(24_001L)
+        engine.observeSeek(oldUrl, buffering = true, paused = false, bufferedAheadMs = 0L)
+        engine.observeSeek(recovered.localUrl, buffering = true, paused = false, bufferedAheadMs = 0L)
+        advanceTimeBy(2_001L)
+        assertEquals(2, backend.starts)
+        engine.shutdown().join()
+    }
+
+    @Test fun aSeekWithBufferProgressOrPausedPlaybackKeepsTheCurrentRoute() = runTest {
+        val backend = Backend()
+        val engine = engine(backend)
+        val url = engine.startStream(request)
+        engine.recordSeek(url, 60_000L)
+
+        advanceTimeBy(10_000L)
+        engine.observeSeek(url, buffering = true, paused = false, bufferedAheadMs = 500L)
+        advanceTimeBy(10_000L)
+        engine.observeSeek(url, buffering = true, paused = false, bufferedAheadMs = 700L)
+        advanceTimeBy(10_000L)
+        engine.observeSeek(url, buffering = false, paused = false, bufferedAheadMs = 8_000L)
+
+        engine.recordSeek(url, 120_000L)
+        engine.observeSeek(url, buffering = true, paused = true, bufferedAheadMs = 0L)
+        advanceTimeBy(14_001L)
+        engine.observeSeek(url, buffering = true, paused = false, bufferedAheadMs = 0L)
+        advanceTimeBy(2_001L)
+        assertEquals(1, backend.starts)
+        assertEquals(url, assertIs<P2pStreamingState.Streaming>(engine.state.value).localUrl)
         engine.shutdown().join()
     }
 

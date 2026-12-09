@@ -2,6 +2,7 @@ package com.nuvio.app.features.player.desktop
 
 import androidx.compose.ui.graphics.Color
 import co.touchlab.kermit.Logger
+import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.player.PlayerControlAddonSubtitleItem
 import com.nuvio.app.features.player.PlayerControlEpisodeItem
 import com.nuvio.app.features.player.PlayerControlFilterItem
@@ -859,18 +860,18 @@ internal class NativePlayerController(
             }
             PlayerControlsAction.SeekBack,
             PlayerControlsAction.KeyboardSeekBack ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.SHORT, forward = false))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.SHORT, forward = false))
             PlayerControlsAction.SeekForward,
             PlayerControlsAction.KeyboardSeekForward ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.SHORT, forward = true))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.SHORT, forward = true))
             PlayerControlsAction.KeyboardMediumSeekBack ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.MEDIUM, forward = false))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.MEDIUM, forward = false))
             PlayerControlsAction.KeyboardMediumSeekForward ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.MEDIUM, forward = true))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.MEDIUM, forward = true))
             PlayerControlsAction.KeyboardLongSeekBack ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.LONG, forward = false))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.LONG, forward = false))
             PlayerControlsAction.KeyboardLongSeekForward ->
-                fallbackSeekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.LONG, forward = true))
+                seekBy(PlayerSettingsRepository.uiState.value.seekOffsetMs(PlayerSeekStep.LONG, forward = true))
             PlayerControlsAction.KeyboardVolumeDown -> adjustFallbackVolume(-10f)
             PlayerControlsAction.KeyboardVolumeUp -> adjustFallbackVolume(10f)
             PlayerControlsAction.PictureInPicture -> togglePictureInPictureFromShortcut()
@@ -938,13 +939,6 @@ internal class NativePlayerController(
         log.d { "applied remembered volume level=$level handle=$current" }
     }
 
-    private fun fallbackSeekBy(offsetMs: Long) {
-        val current = handle
-        if (current != 0L) {
-            NativePlayerBridge.seekBy(current, offsetMs)
-        }
-    }
-
     private fun cycleFallbackSpeed() {
         val current = handle
         if (current == 0L) return
@@ -969,11 +963,12 @@ internal class NativePlayerController(
         return runCatching {
             val isLoading = NativePlayerBridge.isLoading(current)
             val isEnded = NativePlayerBridge.isEnded(current)
+            val isPaused = NativePlayerBridge.isPaused(current)
             // Older bundled native bridges do not expose dimensions yet.
             val packedDimensions = runCatching { NativePlayerBridge.videoDimensions(current) }.getOrDefault(0L)
             PlayerPlaybackSnapshot(
                 isLoading = isLoading,
-                isPlaying = !NativePlayerBridge.isPaused(current) && !isLoading && !isEnded,
+                isPlaying = !isPaused && !isLoading && !isEnded,
                 isEnded = isEnded,
                 durationMs = NativePlayerBridge.durationMs(current),
                 positionMs = NativePlayerBridge.positionMs(current),
@@ -981,7 +976,12 @@ internal class NativePlayerController(
                 videoWidth = (packedDimensions ushr 32).toInt().coerceAtLeast(0),
                 videoHeight = packedDimensions.toInt().coerceAtLeast(0),
                 playbackSpeed = NativePlayerBridge.speed(current),
-            )
+            ).also { snapshot ->
+                pendingSource?.sourceUrl?.let { url ->
+                    P2pStreamingEngine.observeSeek(url, isLoading && !isEnded, isPaused,
+                        (snapshot.bufferedPositionMs - snapshot.positionMs).coerceAtLeast(0L))
+                }
+            }
         }.getOrDefault(PlayerPlaybackSnapshot(isLoading = true))
     }
 
@@ -1270,19 +1270,36 @@ internal class NativePlayerController(
 
     override fun seekTo(positionMs: Long) {
         log.d { "seekTo positionMs=$positionMs handle=$handle" }
-        handle.takeIf { it != 0L }?.let { nativeSeekTo(it, positionMs) }
+        handle.takeIf { it != 0L }?.let {
+            recordTorrentSeek { positionMs }
+            nativeSeekTo(it, positionMs)
+        }
     }
 
     override fun trySeekTo(positionMs: Long): Boolean {
         val current = handle.takeIf { it != 0L } ?: return false
         log.d { "trySeekTo positionMs=$positionMs handle=$current" }
+        recordTorrentSeek { positionMs }
         nativeSeekTo(current, positionMs)
         return true
     }
 
     override fun seekBy(offsetMs: Long) {
         log.d { "seekBy offsetMs=$offsetMs handle=$handle" }
-        handle.takeIf { it != 0L }?.let { NativePlayerBridge.seekBy(it, offsetMs) }
+        val current = handle.takeIf { it != 0L } ?: return
+        recordTorrentSeek {
+            val durationMs = NativePlayerBridge.durationMs(current)
+            val targetMs = NativePlayerBridge.positionMs(current) + offsetMs
+            if (durationMs > 0L) targetMs.coerceAtMost(durationMs) else targetMs
+        }
+        NativePlayerBridge.seekBy(current, offsetMs)
+    }
+
+    private inline fun recordTorrentSeek(positionMs: () -> Long) {
+        val url = pendingSource?.sourceUrl ?: return
+        if (P2pStreamingEngine.isPlaybackRoute(url)) {
+            P2pStreamingEngine.recordSeek(url, positionMs().coerceAtLeast(0L))
+        }
     }
 
     override fun retry() {

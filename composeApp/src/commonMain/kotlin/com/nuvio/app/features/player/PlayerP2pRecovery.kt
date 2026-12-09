@@ -38,12 +38,14 @@ internal fun PlayerScreenRuntime.applyP2pRecoveryState(state: P2pStreamingState)
 
     when (state) {
         is P2pStreamingState.Connecting -> {
-            if (state.phase == "recovering_engine" && matches(state.request)) prepareP2pReconnect()
+            if (state.phase == "recovering_engine" && matches(state.request)) {
+                prepareP2pReconnect(state.recoveryPositionMs)
+            }
         }
         is P2pStreamingState.Streaming -> {
             if (!matches(state.request) || state.localUrl == p2pResolvedSourceUrl) return
             // StateFlow may conflate a very quick Connecting -> Streaming transition.
-            if (p2pResolvedSourceUrl != null) prepareP2pReconnect()
+            if (p2pResolvedSourceUrl != null) prepareP2pReconnect(state.recoveryPositionMs)
             activeSourceAudioUrl = null
             activeSourceHeaders = emptyMap()
             activeSourceResponseHeaders = emptyMap()
@@ -58,13 +60,15 @@ internal fun PlayerScreenRuntime.applyP2pRecoveryState(state: P2pStreamingState)
     }
 }
 
-private fun PlayerScreenRuntime.prepareP2pReconnect() {
+private fun PlayerScreenRuntime.prepareP2pReconnect(recoveryPositionMs: Long? = null) {
     if (p2pRecoveryInProgress) return
     p2pRecoveryInProgress = true
-    if (playbackSnapshot.positionMs > 0L) {
-        activeInitialPositionMs = scrubbingPositionMs ?: playbackSnapshot.positionMs
+    val positionMs = recoveryPositionMs ?: scrubbingPositionMs ?: playbackSnapshot.positionMs.takeIf { it > 0L }
+    if (positionMs != null) {
+        activeInitialPositionMs = positionMs
         activeInitialProgressFraction = null
     }
+    initialResumePositionConfirmed = false
     initialSeekApplied = activeInitialPositionMs <= 0L && (activeInitialProgressFraction ?: 0f) <= 0f
     p2pResolvedSourceUrl = null
     playerController = null
