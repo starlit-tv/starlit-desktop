@@ -90,7 +90,7 @@ internal fun downloadSha256File(file: File, verifyActive: () -> Boolean = { true
 /**
  * A full digest check can take minutes for large episodes. Callers on the UI thread may
  * inspect the in-memory verified snapshot, but must never hash an unverified file there.
- * Profile restoration performs the first full check separately on an IO worker.
+ * Playback and explicit cleanup review request complete verification on an IO worker.
  */
 internal fun verifiedDesktopDownloadContent(
     file: File,

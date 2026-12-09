@@ -75,9 +75,15 @@ data class DownloadItem(
     val isEpisode: Boolean
         get() = seasonNumber != null && episodeNumber != null
 
+    internal val needsSavedVerification: Boolean
+        get() = status == DownloadStatus.Completed && phase == SAVED_DOWNLOAD_VERIFICATION_PHASE
+
+    internal val canRequestPlayback: Boolean
+        get() = needsSavedVerification || isPlayable
+
     val isPlayable: Boolean
         get() = status == DownloadStatus.Completed &&
-            phase != SAVED_DOWNLOAD_VERIFICATION_PHASE && !localFileUri.isNullOrBlank()
+            !needsSavedVerification && !localFileUri.isNullOrBlank()
 
     val displaySubtitle: String
         get() = episodeTitle.orEmpty()

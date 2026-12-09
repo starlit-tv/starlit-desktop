@@ -57,9 +57,11 @@ preview. Cleanup remains off until the user opens the preview and confirms
 the exact selected files. No policy deletes files without confirmation.
 
 Desktop eligibility requires a parsed completion proof matching the task,
-filename and size, plus the existing cached content verification. The storage
-screen never hashes large media. Changed/unverified files are excluded until
-the existing background verifier verifies them again. Confirmed cleanup
+filename and size, plus the existing cached content verification.
+
+Desktop restores the download list without rereading media. First playback of a
+saved file verifies that file on a background worker. Opening the cleanup review
+verifies the relevant saved files on the same worker before offering them for removal. Confirmed cleanup
 rechecks the active profile, running transfer, paths and proof under the
 transfer's IO lock immediately before removal; changed files are preserved.
 

@@ -62,6 +62,8 @@ import com.nuvio.app.isDesktop
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.player.skip.isLocalFingerprint
 import com.nuvio.app.isIos
+import com.nuvio.app.features.downloads.DownloadsRepository
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -1262,16 +1264,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         }
         "selectEpisode" -> {
             val episode = playerMetaVideos.getOrNull(value.toInt()) ?: return true
-            if (selectDownloadedEpisodeForPlayback(
-                    parentMetaId = parentMetaId,
-                    episode = episode,
-                    onDownloadedEpisodeSelected = { item, video -> switchToDownloadedEpisode(item, video) },
-                )
-            ) {
-                playerControlsCloseModalsToken += 1
-            } else {
-                requestEpisodeStreamsForPlayerControls(episode)
-            }
+            playDownloadedEpisodeOrShowSources(episode)
         }
         "selectEpisodeStream" -> {
             val episode = episodeStreamsPanelState.selectedEpisode ?: return true
@@ -1281,6 +1274,7 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
             playerControlsCloseModalsToken += 1
         }
         "backToEpisodes" -> {
+            episodePlaybackRequest?.cancel()
             episodeStreamsPanelState = EpisodeStreamsPanelState()
             PlayerStreamsRepository.clearEpisodeStreams()
         }
@@ -1494,6 +1488,24 @@ private fun PlayerScreenRuntime.prepareEpisodesForPlayerControls() {
     if (playerMetaVideos.isEmpty()) {
         scope.launch {
             playerMetaVideos = MetaDetailsRepository.fetch(parentMetaType, parentMetaId)?.videos ?: emptyList()
+        }
+    }
+}
+
+private fun PlayerScreenRuntime.playDownloadedEpisodeOrShowSources(episode: MetaVideo) {
+    val playbackKey = activePlaybackKey
+    episodePlaybackRequest?.cancel()
+    episodePlaybackRequest = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        val download = DownloadsRepository.findDownloadForPlayback(
+            parentMetaId, episode.season, episode.episode, episode.id,
+        )
+        val localUri = download?.let { DownloadsRepository.prepareLocalFileUri(it) }
+        if (activePlaybackKey != playbackKey) return@launch
+        if (download != null && localUri != null) {
+            switchToDownloadedEpisode(download, episode, localUri)
+            playerControlsCloseModalsToken += 1
+        } else {
+            requestEpisodeStreamsForPlayerControls(episode)
         }
     }
 }
@@ -2216,25 +2228,11 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
         blurUnwatchedEpisodes = metaScreenSettingsUiState.blurUnwatchedEpisodes,
         episodeStreamsPanelState = episodeStreamsPanelState,
         episodeStreamsRepoState = episodeStreamsRepoState,
-        onEpisodeSelectedForDownload = { episode ->
-            selectDownloadedEpisodeForPlayback(
-                parentMetaId = parentMetaId,
-                episode = episode,
-                onDownloadedEpisodeSelected = { item, video -> switchToDownloadedEpisode(item, video) },
-            )
-        },
-        onEpisodeStreamsRequested = { episode ->
-            PlayerStreamsRepository.loadEpisodeStreams(
-                type = contentType ?: parentMetaType,
-                videoId = episode.id,
-                season = episode.season,
-                episode = episode.episode,
-            )
-            episodeStreamsPanelState = EpisodeStreamsPanelState(showStreams = true, selectedEpisode = episode)
-        },
+        onEpisodeSelected = { episode -> playDownloadedEpisodeOrShowSources(episode) },
         onEpisodeStreamFilterSelected = PlayerStreamsRepository::selectEpisodeStreamsFilter,
         onEpisodeStreamSelected = { stream, episode -> switchToEpisodeStream(stream, episode) },
         onBackToEpisodes = {
+            episodePlaybackRequest?.cancel()
             episodeStreamsPanelState = EpisodeStreamsPanelState()
             PlayerStreamsRepository.clearEpisodeStreams()
         },
@@ -2251,6 +2249,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals(displayedPositionMs: Long) {
             }
         },
         onEpisodesPanelDismissed = {
+            episodePlaybackRequest?.cancel()
             showEpisodesPanel = false
             episodeStreamsPanelState = EpisodeStreamsPanelState()
             PlayerStreamsRepository.clearEpisodeStreams()

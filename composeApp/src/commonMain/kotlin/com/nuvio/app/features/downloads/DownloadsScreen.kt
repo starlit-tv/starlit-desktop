@@ -750,7 +750,7 @@ private fun DownloadRow(
                 enabled = true,
                 onClick = when {
                     selecting -> onToggleSelection
-                    item.isPlayable -> onOpen
+                    item.canRequestPlayback -> onOpen
                     else -> ({})
                 },
                 // A long press starts selecting with this row ticked.
@@ -820,7 +820,7 @@ private fun DownloadRow(
                     contentDescription = stringResource(Res.string.action_play),
                     onClick = onOpen,
                     style = NuvioSquareIconButtonStyle.AccentSoft,
-                    enabled = item.isPlayable,
+                    enabled = item.canRequestPlayback,
                     iconSize = 18.dp,
                 )
             }

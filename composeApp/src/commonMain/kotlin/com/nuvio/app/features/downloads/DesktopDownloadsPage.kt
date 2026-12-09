@@ -160,10 +160,10 @@ private fun LazyListScope.rootSections(
                         selecting = selecting,
                         onClick = { onOpenShow(first.parentMetaId, first.title) },
                         onToggle = { onToggleSelection(ids) },
-                        primaryLabel = episodes.firstOrNull { it.isPlayable }?.let { next ->
+                        primaryLabel = episodes.firstOrNull { it.canRequestPlayback }?.let { next ->
                             next.episodeCode()?.let { stringResource(Res.string.action_play_episode, it) } ?: stringResource(Res.string.action_play)
                         },
-                        onPrimary = { episodes.firstOrNull { it.isPlayable }?.let(onOpenDownload) },
+                        onPrimary = { episodes.firstOrNull { it.canRequestPlayback }?.let(onOpenDownload) },
                         secondaryLabel = stringResource(Res.string.compose_player_episodes),
                         onSecondary = { onOpenShow(first.parentMetaId, first.title) },
                     )
@@ -187,9 +187,9 @@ private fun LazyListScope.rootSections(
                         selection = if (movie.id in selection) ToggleableState.On else ToggleableState.Off,
                         selectionLabel = stringResource(Res.string.downloads_select_item, movie.title),
                         selecting = selecting,
-                        onClick = { if (movie.isPlayable) onOpenDownload(movie) },
+                        onClick = { if (movie.canRequestPlayback) onOpenDownload(movie) },
                         onToggle = { onToggleSelection(setOf(movie.id)) },
-                        primaryLabel = stringResource(Res.string.action_play).takeIf { movie.isPlayable },
+                        primaryLabel = stringResource(Res.string.action_play).takeIf { movie.canRequestPlayback },
                         onPrimary = { onOpenDownload(movie) },
                         onDelete = { onDelete(movie.id) },
                     )

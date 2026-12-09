@@ -8,7 +8,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collect
 import org.junit.Test
 import java.io.File
 import java.net.InetSocketAddress
@@ -27,12 +26,11 @@ class DownloadQueueTest {
         withTimeout(8_000) { while (!predicate()) delay(20) }
     }
 
-    @Test fun completedDownloadRestoresPromptlyAndBecomesPlayableOnlyAfterAsyncVerification() {
+    @Test fun restoringDownloadsDefersIntegrityChecksUntilPlayback() = runBlocking {
         assertNotNull(System.getProperty("nuvio.dataDir"), "Tests must use isolated storage")
         val root = Files.createTempDirectory("download-background-sha").toFile()
         val original = DownloadDesktopFeatures.directory()
         val id = "async-verified-episode"
-        var observer: Job? = null
         try {
             DownloadsRepository.clearLocalState()
             DownloadsStorage.savePayload("{}")
@@ -60,50 +58,42 @@ class DownloadQueueTest {
                 downloadEndpointFingerprint(URI.create(saved.sourceUrl)),
                 "\"fixture\"", file.length(), downloadSha256File(file),
             ))
-            DownloadsStorage.savePayload(DownloadsCodec.encodeItems(listOf(saved)))
+            val siblingId = "untouched-episode"
+            val siblingFile = File(File(root, siblingId).apply { mkdirs() }, "untouched.mp4")
+            File(siblingFile.parentFile, ".starlit-owner").writeText(siblingId)
+            file.copyTo(siblingFile)
+            val sibling = saved.copy(
+                id = siblingId, videoId = "async-show:1:2", episodeNumber = 2,
+                fileName = siblingFile.name, localFileUri = siblingFile.toURI().toString(),
+            )
+            val siblingProof = requireNotNull(readDesktopDownloadProof(file)).copy(
+                ownerId = sibling.id, fileName = sibling.fileName,
+            )
+            writeDesktopDownloadProof(siblingFile, siblingProof)
+            // Change the bytes without changing the saved length.
+            java.io.RandomAccessFile(siblingFile, "rw").use { it.writeByte(0x7f) }
+            DownloadsStorage.savePayload(DownloadsCodec.encodeItems(listOf(saved, sibling)))
 
-            // Observe the StateFlow inline at publish time: the IO worker can finish a
-            // fast test fixture before ensureLoaded returns, so a post-return phase
-            // assertion would race. Unconfined observation records the pending phase
-            // before the background verifier is scheduled.
-            val observed = CopyOnWriteArrayList<DownloadItem>()
-            val pendingLookup = AtomicInteger(-1)
-            observer = CoroutineScope(Dispatchers.Unconfined).launch(start = CoroutineStart.UNDISPATCHED) {
-                DownloadsRepository.uiState.collect { state ->
-                    state.items.firstOrNull { it.id == saved.id }?.let { item ->
-                        observed += item
-                        if (item.phase == SAVED_DOWNLOAD_VERIFICATION_PHASE) {
-                            val available = DownloadsRepository.findPlayableDownloadByVideoId(saved.videoId)
-                            pendingLookup.compareAndSet(-1, if (available == null) 0 else 1)
-                        }
-                    }
-                }
-            }
-
-            val started = System.nanoTime()
             DownloadsRepository.ensureLoaded()
-            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-            assertTrue(elapsedMs < 2_000L, "Saved metadata should load without waiting for an 8 MiB SHA-256 ($elapsedMs ms)")
-            val pending = assertNotNull(observed.firstOrNull { it.phase == SAVED_DOWNLOAD_VERIFICATION_PHASE },
-                "A completed file must enter an observable pending-verification state")
-            assertEquals(DownloadStatus.Completed, pending.status)
-            assertFalse(pending.isPlayable, "Unverified bytes must never be advertised as playable")
-            assertEquals(0, pendingLookup.get(), "Playback lookup must deny an unverified saved file")
+            val pending = assertNotNull(DownloadsRepository.findDownloadForPlayback("async-show", 1, 1))
+            assertTrue(pending.needsSavedVerification)
+            assertFalse(pending.isPlayable)
+            assertNull(DownloadsRepository.playableLocalFileUri(pending))
 
-            waitFor {
-                DownloadsRepository.uiState.value.items.singleOrNull()?.let {
-                    it.id == id && it.phase == null && it.isPlayable &&
-                        DownloadsRepository.findPlayableDownloadByVideoId(saved.videoId) != null
-                } == true
-            }
-            val ready = DownloadsRepository.uiState.value.items.single()
+            assertEquals(file.toURI().toString(), DownloadsRepository.prepareLocalFileUri(pending))
+            val untouched = assertNotNull(DownloadsRepository.findDownloadForPlayback("async-show", 1, 2))
+            assertTrue(untouched.needsSavedVerification, "Opening one file must leave the rest of the library unchecked")
+            assertFalse(verifiedDesktopDownloadContent(siblingFile, siblingProof, hashIfUncached = false))
+            assertNull(DownloadsRepository.prepareLocalFileUri(untouched), "Same-size corruption must fail verification")
+            assertEquals(DownloadStatus.Failed, DownloadsRepository.uiState.value.items.single { it.id == siblingId }.status)
+            assertTrue(siblingFile.isFile)
+            val ready = DownloadsRepository.uiState.value.items.single { it.id == id }
             assertEquals(DownloadStatus.Completed, ready.status)
             assertEquals(file.toURI().toString(), DownloadsRepository.playableLocalFileUri(ready))
             assertEquals(file.length(), ready.totalBytes)
-            assertTrue(file.isFile, "Background verification must preserve the saved media")
-            assertTrue(downloadProofFile(file).isFile, "Background verification must preserve its proof")
+            assertTrue(file.isFile, "Playback verification must preserve the saved media")
+            assertTrue(downloadProofFile(file).isFile, "Playback verification must preserve its proof")
         } finally {
-            observer?.cancel()
             DownloadsRepository.clearLocalState()
             DownloadsStorage.savePayload("{}")
             DownloadDesktopFeatures.setDirectory(File(requireNotNull(original)))
@@ -336,19 +326,19 @@ class DownloadQueueTest {
             gate.countDown()
             DownloadsRepository.resumeAll()
             waitFor { DownloadsRepository.uiState.value.items.all { it.status == DownloadStatus.Completed } }
-            val first = assertNotNull(DownloadsRepository.findPlayableDownload("queue-show",1,1,"absolute:13"))
+            val first = assertNotNull(DownloadsRepository.findDownloadForPlayback("queue-show",1,1,"absolute:13"))
             assertEquals("absolute:13", first.videoId)
-            assertNull(DownloadsRepository.findPlayableDownload("different-parent",1,1,"absolute:13"))
+            assertNull(DownloadsRepository.findDownloadForPlayback("different-parent",1,1,"absolute:13"))
             val firstFile = File(java.net.URI(assertNotNull(DownloadsRepository.playableLocalFileUri(first))))
             assertContentEquals(media, firstFile.readBytes())
             assertEquals(DownloadEnqueueResult.AlreadyAdded, enqueue(1,url))
             assertContentEquals(media, firstFile.readBytes())
             server.stop(0) // every playback lookup below is offline
             DownloadsRepository.clearLocalState(); DownloadsRepository.ensureLoaded()
-            waitFor { DownloadsRepository.findPlayableDownload("queue-show",1,2,"absolute:14") != null }
-            assertNotNull(DownloadsRepository.findPlayableDownload("queue-show",1,2,"absolute:14"))
+            waitFor { DownloadsRepository.findDownloadForPlayback("queue-show",1,2,"absolute:14") != null }
+            assertNotNull(DownloadsRepository.findDownloadForPlayback("queue-show",1,2,"absolute:14"))
             assertTrue(firstFile.delete())
-            assertNull(DownloadsRepository.findPlayableDownload("queue-show",1,1,"absolute:13"))
+            assertNull(DownloadsRepository.findDownloadForPlayback("queue-show",1,1,"absolute:13"))
             DownloadsRepository.clearLocalState(); DownloadsRepository.ensureLoaded()
             waitFor { DownloadsRepository.uiState.value.items.first { it.episodeNumber == 1 }.status == DownloadStatus.Failed }
             assertEquals(DownloadStatus.Failed, DownloadsRepository.uiState.value.items.first { it.episodeNumber == 1 }.status)
