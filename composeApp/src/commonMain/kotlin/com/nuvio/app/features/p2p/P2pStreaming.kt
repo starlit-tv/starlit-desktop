@@ -210,6 +210,7 @@ sealed class P2pStreamingState {
         val peers: Int = 0,
         val seeds: Int = 0,
         val request: P2pStreamRequest? = null,
+        val recoveryPositionMs: Long? = null,
     ) : P2pStreamingState()
 
     data class Streaming(
@@ -225,6 +226,7 @@ sealed class P2pStreamingState {
         val deliveredBytes: Long = 0L,
         val request: P2pStreamRequest? = null,
         val selectedFileIndex: Int? = null,
+        val recoveryPositionMs: Long? = null,
     ) : P2pStreamingState()
 
     data class Error(val message: String) : P2pStreamingState()
