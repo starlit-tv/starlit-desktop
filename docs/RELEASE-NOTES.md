@@ -1,3 +1,11 @@
+## Starlit 2.1.1
+
+### Desktop
+
+- Recover more reliably when torrent playback seeks stall.
+- Verify saved downloads when requested instead of delaying startup to check them all.
+- Keep the desktop app responsive under load with faster image caching, scrolling, and loading transitions.
+
 ## Starlit 2.1.0
 
 ### Desktop
