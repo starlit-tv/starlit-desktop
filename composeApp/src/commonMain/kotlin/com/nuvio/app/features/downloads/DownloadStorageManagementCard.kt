@@ -37,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -297,6 +298,20 @@ internal fun DownloadStorageManagementCard(
     }
 
     if (showPreview) {
+        var checkingSavedFiles by remember(profileId, watchedOnly) { mutableStateOf(false) }
+        LaunchedEffect(profileId, watchedOnly) {
+            val pending = items.filter {
+                it.needsSavedVerification && (!watchedOnly || it.id in watchedEpisodeIds)
+            }
+            if (pending.isNotEmpty()) {
+                checkingSavedFiles = true
+                try {
+                    pending.forEach { DownloadsRepository.prepareLocalFileUri(it) }
+                } finally {
+                    checkingSavedFiles = false
+                }
+            }
+        }
         // Only enumerate and stat verified owned files while the user has
         // explicitly opened the cleanup flow, not on every transfer progress tick.
         val eligible = remember(items, profileId, watchedOnly, watchedEpisodeIds) {
@@ -328,6 +343,7 @@ internal fun DownloadStorageManagementCard(
             watchedOnly = watchedOnly,
             eligible = eligible,
             selection = validSelection,
+            checkingSavedFiles = checkingSavedFiles,
             onToggle = { id, checked -> selectedIds = if (checked) selectedIds + id else selectedIds - id },
             oldSuggestionsAvailable = !watchedOnly && oldSuggestions.isNotEmpty(),
             targetSuggestionsAvailable = !watchedOnly && targetSuggestions.isNotEmpty(),
@@ -364,6 +380,7 @@ internal fun DownloadCleanupDialog(
     watchedOnly: Boolean,
     eligible: List<DownloadCleanupEntry>,
     selection: Set<String>,
+    checkingSavedFiles: Boolean,
     onToggle: (id: String, checked: Boolean) -> Unit,
     oldSuggestionsAvailable: Boolean = false,
     targetSuggestionsAvailable: Boolean = false,
@@ -381,7 +398,10 @@ internal fun DownloadCleanupDialog(
         message = stringResource(Res.string.downloads_storage_safety_notice),
     ) {
         if (watchedOnly) DialogHint(stringResource(Res.string.downloads_storage_watched_notice))
-        if (eligible.isEmpty()) {
+        if (checkingSavedFiles) {
+            DialogHint(stringResource(Res.string.downloads_desktop_verifying))
+        }
+        if (eligible.isEmpty() && !checkingSavedFiles) {
             Text(
                 stringResource(if (watchedOnly) Res.string.downloads_storage_no_watched_eligible
                     else Res.string.downloads_storage_none_eligible),
@@ -393,7 +413,7 @@ internal fun DownloadCleanupDialog(
                 style = MaterialTheme.typography.bodyMedium,
                 color = tokens.colors.textSecondary,
             )
-        } else {
+        } else if (eligible.isNotEmpty()) {
             if (!watchedOnly) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),

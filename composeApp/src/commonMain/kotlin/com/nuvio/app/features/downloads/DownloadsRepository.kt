@@ -6,12 +6,12 @@ import com.nuvio.app.features.player.SubtitleLookup
 import com.nuvio.app.features.player.addonSubtitleRequests
 import com.nuvio.app.features.streams.StreamItem
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,8 +48,8 @@ object DownloadsRepository {
     // Cache the profile-scoped opt-in quota. Never repeatedly read platform
     // settings on the downloader's hot progress callback.
     private var enforcedQuotaBytes: Long? = null
-    private val desktopVerificationScope = CoroutineScope(SupervisorJob() + DownloadDesktopFeatures.verificationDispatcher())
-    private var desktopVerificationJob: Job? = null
+    private val desktopVerificationLock = Mutex()
+    private var desktopVerificationProfile = Job()
 
     fun ensureLoaded() = synchronized(lock) { if (!hasLoaded) loadFromDisk() }
     fun onProfileChanged() = synchronized(lock) { loadFromDisk() }
@@ -177,11 +177,11 @@ object DownloadsRepository {
         }
     }
 
-    fun findPlayableDownload(parentMetaId: String, seasonNumber: Int? = null,
+    fun findDownloadForPlayback(parentMetaId: String, seasonNumber: Int? = null,
         episodeNumber: Int? = null, videoId: String? = null): DownloadItem? = synchronized(lock) {
         ensureLoaded()
         // A video ID can be reused by different catalogs. Never cross parent/episode boundaries.
-        val candidates = _uiState.value.items.filter { it.parentMetaId == parentMetaId.trim() && it.hasPlayableLocalFile() }
+        val candidates = _uiState.value.items.filter { it.parentMetaId == parentMetaId.trim() && (it.needsSavedVerification || it.hasPlayableLocalFile()) }
         if (seasonNumber != null && episodeNumber != null) {
             return candidates.firstOrNull { it.seasonNumber == seasonNumber && it.episodeNumber == episodeNumber }
         }
@@ -190,16 +190,62 @@ object DownloadsRepository {
             ?: candidates.firstOrNull { it.seasonNumber == null && it.episodeNumber == null }
     }
 
+    private fun currentCompletedDownload(item: DownloadItem): DownloadItem? =
+        _uiState.value.items.firstOrNull {
+            it.status == DownloadStatus.Completed && it.id == item.id && it.logicalContentKey == item.logicalContentKey
+        }
+
     fun playableLocalFileUri(item: DownloadItem): String? = synchronized(lock) {
         ensureLoaded()
-        // Callers may retain an item from before a profile switch. Resolve only an
-        // entry belonging to the currently loaded queue, after its scan completes.
-        val current = _uiState.value.items.firstOrNull {
-            it.id == item.id && it.logicalContentKey == item.logicalContentKey
-        } ?: return null
-        if (current.status != DownloadStatus.Completed ||
-            current.phase == SAVED_DOWNLOAD_VERIFICATION_PHASE) return null
-        DownloadsPlatformDownloader.resolveLocalFileUri(current.localFileUri, current.fileName)
+        currentCompletedDownload(item)?.takeUnless { it.needsSavedVerification }?.let {
+            DownloadsPlatformDownloader.resolveLocalFileUri(it.localFileUri, it.fileName)
+        }
+    }
+
+    /** Verify only the requested file, outside the queue lock and the UI dispatcher. */
+    internal suspend fun prepareLocalFileUri(item: DownloadItem): String? {
+        val profileJob = synchronized(lock) {
+            playableLocalFileUri(item)?.let { return it }
+            if (!isDesktop || currentCompletedDownload(item) == null) return null
+            desktopVerificationProfile
+        }
+        return desktopVerificationLock.withLock {
+            val current = synchronized(lock) {
+                if (profileJob !== desktopVerificationProfile) return@withLock null
+                currentCompletedDownload(item) ?: return@withLock null
+            }
+            playableLocalFileUri(current)?.let { return@withLock it }
+            val checked = withContext(DownloadDesktopFeatures.verificationDispatcher()) {
+                val caller = currentCoroutineContext()
+                verifySavedDownload(current) { caller.isActive && profileJob.isActive }
+            }
+            synchronized(lock) {
+                // A profile switch, folder recovery, or transfer can replace the record during IO.
+                if (profileJob !== desktopVerificationProfile || current != currentCompletedDownload(item)) return@synchronized null
+                if (checked != current) {
+                    publish(_uiState.value.items.map { if (it == current) checked else it })
+                    persist()
+                }
+                playableLocalFileUri(checked)
+            }
+        }
+    }
+
+    private fun verifySavedDownload(item: DownloadItem, active: () -> Boolean): DownloadItem {
+        val recovered = try {
+            DownloadDesktopFeatures.reconcileKnownDownloads(
+                listOf(item), DownloadDesktopFeatures.directory(), includeDiscovered = false, verifyActive = active,
+            ).singleOrNull()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            null
+        }
+        if (!active()) throw CancellationException("Saved download verification cancelled")
+        return recovered?.takeIf { it.hasPlayableLocalFile() } ?: item.copy(
+            status = DownloadStatus.Failed,
+            phase = null,
+            errorMessage = "Saved download could not be verified; check its drive and try again",
+        )
     }
 
     fun enqueueFromStream(contentType: String, videoId: String, parentMetaId: String, parentMetaType: String,
@@ -450,8 +496,8 @@ object DownloadsRepository {
 
     private fun invalidateTransfers() {
         generation++
-        desktopVerificationJob?.cancel()
-        desktopVerificationJob = null
+        desktopVerificationProfile.cancel()
+        desktopVerificationProfile = Job()
         tokens.clear()
         activeHandles.values.forEach(DownloadsTaskHandle::detach)
         activeHandles.clear()
@@ -468,9 +514,8 @@ object DownloadsRepository {
             hadStoredPayload = payload != null
             val stored = DownloadsCodec.decodeItems(payload)
                 .map(DownloadsPlatformDownloader::restoreItem)
-            // A downloaded episode may be tens of GB. Restoring its metadata must not
-            // hash those bytes while the profile gate waits for this lock. The IO
-            // verifier below checks content before it becomes available for playback.
+            // Restore records without reading media data. Playback and explicit
+            // cleanup review verify the files they actually need.
             if (isDesktop) stored.map { restored ->
                 if (restored.status == DownloadStatus.Completed)
                     restored.copy(phase = SAVED_DOWNLOAD_VERIFICATION_PHASE)
@@ -492,54 +537,8 @@ object DownloadsRepository {
         // that distinction to decide whether to repopulate locally saved downloads.
         if (hadStoredPayload) persist()
         pumpQueue()
-        if (isDesktop) verifyRestoredDesktopDownloads(items, profile, generation)
     }
 
-    /** Check each saved final file off the launch path and without holding the queue lock. */
-    private fun verifyRestoredDesktopDownloads(items: List<DownloadItem>, profile: Int, expectedGeneration: Long) {
-        val pending = items.filter {
-            it.status == DownloadStatus.Completed && it.phase == SAVED_DOWNLOAD_VERIFICATION_PHASE
-        }
-        if (pending.isEmpty()) return
-        val folder = DownloadDesktopFeatures.directory()
-        desktopVerificationJob = desktopVerificationScope.launch {
-            val verificationJob = currentCoroutineContext()[Job]
-            for (original in pending) {
-                currentCoroutineContext().ensureActive()
-                val checked = try {
-                    // A single episode is verified at a time so a large library does
-                    // not saturate the disk with competing full-file reads.
-                    val recovered = DownloadDesktopFeatures.reconcileKnownDownloads(
-                        listOf(original), folder, includeDiscovered = false,
-                        verifyActive = { verificationJob?.isActive == true },
-                    ).firstOrNull() ?: original
-                    currentCoroutineContext().ensureActive()
-                    if (recovered.status == DownloadStatus.Completed &&
-                        (recovered.phase == SAVED_DOWNLOAD_VERIFICATION_PHASE || !recovered.hasPlayableLocalFile())) {
-                        recovered.copy(status = DownloadStatus.Failed, phase = null,
-                            errorMessage = "Downloaded file is missing or its drive is unavailable")
-                    } else recovered.copy(phase = null)
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    // Never delete an unverified file or overwrite the whole queue.
-                    original.copy(status = DownloadStatus.Failed, phase = null,
-                        errorMessage = "Saved download could not be verified; reconnect its drive and retry")
-                }
-                synchronized(lock) {
-                    if (!hasLoaded || loadedProfile != profile || generation != expectedGeneration ||
-                        com.nuvio.app.features.profiles.ProfileRepository.activeProfileId != profile) return@synchronized
-                    val current = _uiState.value.items
-                    // A transfer, folder recovery, sign-out or account import may have
-                    // changed this record while hashing. Never overwrite newer state.
-                    val updated = current.map { item -> if (item == original) checked else item }
-                    if (updated != current) {
-                        publish(updated)
-                        persist()
-                    }
-                }
-            }
-        }
-    }
     /** Starts queued downloads after the number allowed at once was raised; running ones are left alone. */
     internal fun onParallelLimitChanged() = synchronized(lock) { if (hasLoaded) pumpQueue() }
 
@@ -703,7 +702,7 @@ object DownloadsRepository {
             DownloadsStorage.savePayload(DownloadsCodec.encodeItems(_uiState.value.items))
     }
     private fun DownloadItem.hasPlayableLocalFile(): Boolean = status == DownloadStatus.Completed &&
-        phase != SAVED_DOWNLOAD_VERIFICATION_PHASE &&
+        !needsSavedVerification &&
         DownloadsPlatformDownloader.resolveLocalFileUri(localFileUri, fileName) != null
 }
 

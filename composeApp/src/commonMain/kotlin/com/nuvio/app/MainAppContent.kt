@@ -185,6 +185,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
@@ -254,6 +256,7 @@ internal fun MainAppContent(
         val focusManager = LocalFocusManager.current
         val uriHandler = LocalUriHandler.current
         val coroutineScope = rememberCoroutineScope()
+        var playbackRequest by remember { mutableStateOf<Job?>(null) }
         var selectedTab by rememberSaveable(initialTab) { mutableStateOf(initialTab) }
         var searchFocusRequestCount by remember { mutableStateOf(0) }
         val homeScrollToTopRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
@@ -685,7 +688,7 @@ internal fun MainAppContent(
                 offlineLaunchRouteHandled = true
                 if (!AppFeaturePolicy.downloadsEnabled) return@LaunchedEffect
                 val hasPlayableDownload = downloadsUiState.completedItems.any {
-                    DownloadsRepository.playableLocalFileUri(it) != null
+                    it.needsSavedVerification || DownloadsRepository.playableLocalFileUri(it) != null
                 }
                 if (hasPlayableDownload) {
                     activateTab(AppScreenTab.Library)
@@ -867,8 +870,21 @@ internal fun MainAppContent(
             }
         }
 
-        fun openDownloadedItem(item: DownloadItem) {
-            val sourceUrl = DownloadsRepository.playableLocalFileUri(item) ?: return
+        fun requestPlayback(action: suspend () -> Unit) {
+            playbackRequest?.cancel()
+            playbackRequest = coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) { action() }
+        }
+
+        suspend fun prepareDownloadedPlayback(item: DownloadItem): String? {
+            if (item.needsSavedVerification) NuvioToastController.show(getString(Res.string.downloads_desktop_verifying))
+            return DownloadsRepository.prepareLocalFileUri(item)
+        }
+
+        fun openDownloadedItem(item: DownloadItem) = requestPlayback {
+            val sourceUrl = prepareDownloadedPlayback(item) ?: run {
+                NuvioToastController.show(playbackUnavailableMessage)
+                return@requestPlayback
+            }
             val resumeEntry = item.videoId
                 .takeIf { it.isNotBlank() }
                 ?.let(WatchProgressRepository::progressForVideo)
@@ -901,8 +917,8 @@ internal fun MainAppContent(
                 initialProgressFraction = resumeEntry?.progressFraction?.takeIf { it > 0f },
             )
             if (playerSettingsUiState.externalPlayerEnabled) {
-                coroutineScope.launch { openExternalPlayback(playerLaunch) }
-                return
+                openExternalPlayback(playerLaunch)
+                return@requestPlayback
             }
             val launchId = PlayerLaunchStore.put(playerLaunch)
             navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
@@ -984,19 +1000,20 @@ internal fun MainAppContent(
             manualSelection: Boolean,
             startFromBeginning: Boolean,
             remoteSourceRequestId: String? = null,
-        ) {
+        ) = requestPlayback {
             val targetResumePositionMs = if (startFromBeginning) 0L else (resumePositionMs ?: 0L)
             val targetResumeProgressFraction = if (startFromBeginning) null else resumeProgressFraction
 
             if (!manualSelection && AppFeaturePolicy.downloadsEnabled) {
-                val downloadedItem = DownloadsRepository.findPlayableDownload(
+                val downloadedItem = DownloadsRepository.findDownloadForPlayback(
                     parentMetaId = parentMetaId,
                     seasonNumber = seasonNumber,
                     episodeNumber = episodeNumber,
                     videoId = videoId,
                 )
-                val localSourceUrl = downloadedItem?.let(DownloadsRepository::playableLocalFileUri)
-                if (!localSourceUrl.isNullOrBlank()) {
+                val localSourceUrl = downloadedItem?.let { prepareDownloadedPlayback(it) }
+                if (activePlaybackProfileId != ProfileRepository.activeProfileId) return@requestPlayback
+                if (downloadedItem != null && !localSourceUrl.isNullOrBlank()) {
                     val playerLaunch = PlayerLaunch(
                         profileId = activePlaybackProfileId,
                         title = title,
@@ -1024,12 +1041,12 @@ internal fun MainAppContent(
                         initialProgressFraction = targetResumeProgressFraction,
                     )
                     if (externalPlayerSupported && playerSettingsUiState.externalPlayerEnabled) {
-                        coroutineScope.launch { openExternalPlayback(playerLaunch) }
-                        return
+                        openExternalPlayback(playerLaunch)
+                        return@requestPlayback
                     }
                     val launchId = PlayerLaunchStore.put(playerLaunch)
                     navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
-                    return
+                    return@requestPlayback
                 }
             }
 
@@ -1040,7 +1057,7 @@ internal fun MainAppContent(
                         phase = "error", message = "This title cannot be streamed on the PC.",
                     )
                 }
-                return
+                return@requestPlayback
             }
 
             val streamLaunchId = StreamLaunchStore.put(

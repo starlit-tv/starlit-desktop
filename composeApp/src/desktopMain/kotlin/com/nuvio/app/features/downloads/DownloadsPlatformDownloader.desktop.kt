@@ -237,8 +237,8 @@ private fun verifiedPlayableDownload(file: File): File? = runCatching {
     } else if (file.parentFile.canonicalFile != legacyDownloadsDirectory.canonicalFile ||
         !file.name.contains("_${proof.ownerId}.")) return null
     // UI/composition and playback availability call this synchronously. Never hash a
-    // multi-GB file while holding their state lock: the IO recovery worker fills the
-    // verified snapshot after checking the entire digest.
+    // multi-GB file while holding their state lock. On-demand verification fills the
+    // snapshot after checking the entire digest off the UI thread.
     file.takeIf { verifiedDesktopDownloadContent(it, proof, hashIfUncached = false) }
 }.getOrNull()
 

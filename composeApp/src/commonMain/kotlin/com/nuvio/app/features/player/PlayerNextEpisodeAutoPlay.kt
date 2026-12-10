@@ -86,7 +86,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     contentType: String?,
     settings: PlayerSettingsUiState,
     currentStreamBingeGroup: String?,
-    onDownloadedEpisodeSelected: (DownloadItem, MetaVideo) -> Unit,
+    onDownloadedEpisodeSelected: (DownloadItem, MetaVideo, String) -> Unit,
     onEpisodeStreamSelected: (StreamItem, MetaVideo) -> Unit,
     onManualSelectionRequired: (MetaVideo) -> Unit,
     onSearchingChanged: (Boolean) -> Unit,
@@ -97,17 +97,6 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     val nextVideoId = nextEpisodeInfo?.videoId ?: return null
     val nextVideo = allEpisodes.firstOrNull { video -> video.id == nextVideoId } ?: return null
     if (nextEpisodeInfo.hasAired != true) return null
-
-    val downloadedNextEpisode = DownloadsRepository.findPlayableDownload(
-        parentMetaId = parentMetaId,
-        seasonNumber = nextVideo.season,
-        episodeNumber = nextVideo.episode,
-        videoId = nextVideo.id,
-    )
-    if (downloadedNextEpisode != null) {
-        onDownloadedEpisodeSelected(downloadedNextEpisode, nextVideo)
-        return null
-    }
 
     previousJob?.cancel()
     onSearchingChanged(true)
@@ -160,6 +149,18 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     }
 
     return launch {
+        val download = DownloadsRepository.findDownloadForPlayback(
+            parentMetaId = parentMetaId,
+            seasonNumber = nextVideo.season,
+            episodeNumber = nextVideo.episode,
+            videoId = nextVideo.id,
+        )
+        val localUri = download?.let { DownloadsRepository.prepareLocalFileUri(it) }
+        if (download != null && localUri != null) {
+            onSearchingChanged(false)
+            onDownloadedEpisodeSelected(download, nextVideo, localUri)
+            return@launch
+        }
         PlayerStreamsRepository.loadEpisodeStreams(
             type = type,
             videoId = nextVideo.id,

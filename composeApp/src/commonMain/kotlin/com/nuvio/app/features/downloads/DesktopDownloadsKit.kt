@@ -71,7 +71,7 @@ internal fun DownloadsCard(
 }
 
 /** How a download reads at a glance; each state has one colour across the page. */
-internal enum class DownloadVisualState { Downloading, Starting, Queued, Paused, Failed, Ready, Verifying }
+internal enum class DownloadVisualState { Downloading, Starting, Queued, Paused, Failed, Ready, Saved }
 
 internal val DownloadItem.isQueued: Boolean get() = status == DownloadStatus.Downloading && phase == "Queued"
 
@@ -85,7 +85,7 @@ internal fun DownloadItem.visualState(): DownloadVisualState = when (status) {
     }
     DownloadStatus.Paused -> DownloadVisualState.Paused
     DownloadStatus.Failed -> DownloadVisualState.Failed
-    DownloadStatus.Completed -> if (isPlayable) DownloadVisualState.Ready else DownloadVisualState.Verifying
+    DownloadStatus.Completed -> if (isPlayable) DownloadVisualState.Ready else DownloadVisualState.Saved
 }
 
 @Composable
@@ -93,7 +93,7 @@ internal fun DownloadVisualState.color(): Color {
     val colors = MaterialTheme.nuvio.colors
     return when (this) {
         DownloadVisualState.Downloading -> colors.accent
-        DownloadVisualState.Starting, DownloadVisualState.Queued, DownloadVisualState.Verifying -> colors.textSecondary
+        DownloadVisualState.Starting, DownloadVisualState.Queued, DownloadVisualState.Saved -> colors.textSecondary
         DownloadVisualState.Paused -> colors.warning
         DownloadVisualState.Failed -> colors.danger
         DownloadVisualState.Ready -> colors.success
@@ -108,7 +108,7 @@ internal fun DownloadVisualState.label(item: DownloadItem): String = when (this)
     DownloadVisualState.Paused -> stringResource(Res.string.downloads_mobile_paused)
     DownloadVisualState.Failed -> stringResource(Res.string.downloads_status_failed)
     DownloadVisualState.Ready -> stringResource(Res.string.downloads_mobile_ready)
-    DownloadVisualState.Verifying -> stringResource(Res.string.downloads_desktop_verifying)
+    DownloadVisualState.Saved -> stringResource(Res.string.downloads_mobile_done)
 }
 
 /** A small coloured status label with a dot. */
