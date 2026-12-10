@@ -461,19 +461,33 @@ private fun DefaultHomeHeroFrame(
             includePagerNeighbors = includePagerNeighbors,
         )
 
+        val background = MaterialTheme.colorScheme.background
+        val backdropScrimBrush = remember(background) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    background.copy(alpha = 0.02f),
+                    background.copy(alpha = 0.12f),
+                    background.copy(alpha = 0.34f),
+                    background.copy(alpha = 0.78f),
+                ),
+            )
+        }
+        val topStatusScrimBrush = remember {
+            Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent))
+        }
+        val bottomFadeBrush = remember(background) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    background.copy(alpha = 0f),
+                    background,
+                ),
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.02f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.12f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.34f),
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.78f),
-                        ),
-                    ),
-                ),
+                .background(backdropScrimBrush),
         )
 
         // Keeps the light status bar icons readable over pale artwork.
@@ -482,7 +496,7 @@ private fun DefaultHomeHeroFrame(
                 .fillMaxWidth()
                 .height(96.dp)
                 .align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent))),
+                .background(topStatusScrimBrush),
         )
 
         Box(
@@ -490,14 +504,7 @@ private fun DefaultHomeHeroFrame(
                 .fillMaxWidth()
                 .height(layout.bottomFadeHeight)
                 .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.background.copy(alpha = 0f),
-                            MaterialTheme.colorScheme.background,
-                        ),
-                    ),
-                ),
+                .background(bottomFadeBrush),
         )
 
         Column(
@@ -593,37 +600,48 @@ private fun DesktopHomeHeroFrame(
             desktopFrame = true,
         )
 
+        val topFadeBrush = remember(backgroundColor, opacity.overlayHeavy) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    backgroundColor.copy(alpha = opacity.overlayHeavy),
+                    Color.Transparent,
+                ),
+            )
+        }
+        val leftFadeBrush = remember(backgroundColor) {
+            Brush.horizontalGradient(
+                colorStops = arrayOf(
+                    0.00f to backgroundColor.copy(alpha = 0.96f),
+                    0.08f to backgroundColor.copy(alpha = 0.90f),
+                    0.16f to backgroundColor.copy(alpha = 0.76f),
+                    0.26f to backgroundColor.copy(alpha = 0.54f),
+                    0.36f to backgroundColor.copy(alpha = 0.30f),
+                    0.46f to backgroundColor.copy(alpha = 0.12f),
+                    0.54f to Color.Transparent,
+                ),
+            )
+        }
+        val bottomFadeBrush = remember(backgroundColor) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    backgroundColor.copy(alpha = 0f),
+                    backgroundColor,
+                ),
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(layout.topFadeHeight)
                 .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            backgroundColor.copy(alpha = opacity.overlayHeavy),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .background(topFadeBrush),
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        colorStops = arrayOf(
-                            0.00f to backgroundColor.copy(alpha = 0.96f),
-                            0.08f to backgroundColor.copy(alpha = 0.90f),
-                            0.16f to backgroundColor.copy(alpha = 0.76f),
-                            0.26f to backgroundColor.copy(alpha = 0.54f),
-                            0.36f to backgroundColor.copy(alpha = 0.30f),
-                            0.46f to backgroundColor.copy(alpha = 0.12f),
-                            0.54f to Color.Transparent,
-                        ),
-                    ),
-                ),
+                .background(leftFadeBrush),
         )
 
         Box(
@@ -631,14 +649,7 @@ private fun DesktopHomeHeroFrame(
                 .fillMaxWidth()
                 .height(layout.bottomFadeHeight)
                 .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            backgroundColor.copy(alpha = 0f),
-                            backgroundColor,
-                        ),
-                    ),
-                ),
+                .background(bottomFadeBrush),
         )
 
         Box(
@@ -714,9 +725,8 @@ private fun HeroPageIndicatorRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val indicatorColor = MaterialTheme.colorScheme.onBackground
         repeat(itemCount) { index ->
-            val page = heroPageForItem(pagerState.currentPage, index, itemCount)
-            val activeFraction = heroPageVisibility(pagerState, page)
             Box(
                 modifier = Modifier
                     .clickable {
@@ -725,12 +735,29 @@ private fun HeroPageIndicatorRow(
                         }
                     }
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onBackground)
+                    .background(indicatorColor)
                     .graphicsLayer {
+                        val page = heroPageForItem(pagerState.currentPage, index, itemCount)
+                        val activeFraction = heroPageVisibility(pagerState, page)
                         alpha = 0.35f + (0.57f * activeFraction)
                     }
-                    .width(8.dp + (24.dp * activeFraction))
-                    .height(8.dp),
+                    .layout { measurable, constraints ->
+                        val page = heroPageForItem(pagerState.currentPage, index, itemCount)
+                        val activeFraction = heroPageVisibility(pagerState, page)
+                        val widthPx = (8.dp + (24.dp * activeFraction)).roundToPx()
+                        val heightPx = 8.dp.roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(
+                                minWidth = widthPx,
+                                maxWidth = widthPx,
+                                minHeight = heightPx,
+                                maxHeight = heightPx,
+                            ),
+                        )
+                        layout(placeable.width, placeable.height) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    },
             )
         }
     }

@@ -188,6 +188,25 @@ internal object DesktopStorage {
             }
         }
 
+        fun putAll(entries: Map<String, String?>) {
+            if (entries.isEmpty()) return
+            synchronized(lock) {
+                ensureLoaded()
+                mutate {
+                    var changed = false
+                    entries.forEach { (key, value) ->
+                        val keyChanged = if (value == null) {
+                            properties.remove(key) != null
+                        } else {
+                            properties.setProperty(key, value) != value
+                        }
+                        if (keyChanged) changed = true
+                    }
+                    changed
+                }
+            }
+        }
+
         /**
          * Secret-bearing preference files may have a plaintext older generation in .bak.
          * Once the protected primary generation is durable, replace the backup with

@@ -158,4 +158,43 @@ class DesktopStorageTest {
             assertEquals("valid", DesktopStorage.Store(backup).getString("profile_a"))
             assertEquals("valid", DesktopStorage.Store(file).getString("profile_a"))
         }
+
+    @Test
+    fun putAll_batches_multiple_keys_and_skips_unchanged_commits() =
+        withPreferences { file ->
+            val store = DesktopStorage.Store(file)
+            store.putAll(
+                mapOf(
+                    "x" to "10.0",
+                    "y" to "20.0",
+                    "width" to "1280.0",
+                    "height" to "720.0",
+                ),
+            )
+            assertEquals("10.0", store.getString("x"))
+            assertEquals("720.0", store.getString("height"))
+
+            val sentinel = FileTime.fromMillis(2_000L)
+            Files.setLastModifiedTime(file, sentinel)
+            store.putAll(
+                mapOf(
+                    "x" to "10.0",
+                    "y" to "20.0",
+                    "width" to "1280.0",
+                    "height" to "720.0",
+                ),
+            )
+            assertEquals(sentinel, Files.getLastModifiedTime(file))
+
+            store.putAll(
+                mapOf(
+                    "x" to "40.0",
+                    "y" to null,
+                ),
+            )
+            val reloaded = DesktopStorage.Store(file)
+            assertEquals("40.0", reloaded.getString("x"))
+            assertEquals(null, reloaded.getString("y"))
+            assertEquals("1280.0", reloaded.getString("width"))
+        }
 }

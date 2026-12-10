@@ -478,8 +478,9 @@ internal fun AppGate(
             targetState = gateScreen,
             label = "app_gate",
             transitionSpec = {
-                (fadeIn(tween(400)) + scaleIn(tween(400), initialScale = 0.94f))
-                    .togetherWith(fadeOut(tween(250)))
+                (fadeIn(tween(220, easing = NuvioTokens.Motion.standard)) +
+                    scaleIn(tween(220, easing = NuvioTokens.Motion.standard), initialScale = 0.97f))
+                    .togetherWith(fadeOut(tween(160)))
             },
         ) { currentGate ->
             when (currentGate) {
@@ -553,8 +554,8 @@ internal fun AppGate(
 
         androidx.compose.animation.AnimatedVisibility(
             visibleState = launchOverlayState,
-            enter = fadeIn(tween(400)),
-            exit = fadeOut(tween(400)),
+            enter = fadeIn(tween(220, easing = NuvioTokens.Motion.standard)),
+            exit = fadeOut(tween(220, easing = NuvioTokens.Motion.standard)),
             modifier = Modifier.fillMaxSize(),
         ) {
             AppLaunchOverlay(
@@ -570,9 +571,9 @@ internal fun AppGate(
             enter = if (skipProfileSelectionEnterAnimation) {
                 androidx.compose.animation.EnterTransition.None
             } else {
-                fadeIn(tween(400))
+                fadeIn(tween(220, easing = NuvioTokens.Motion.standard))
             },
-            exit = fadeOut(tween(400)),
+            exit = fadeOut(tween(220, easing = NuvioTokens.Motion.standard)),
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(NuvioTokens.Z.dialog),

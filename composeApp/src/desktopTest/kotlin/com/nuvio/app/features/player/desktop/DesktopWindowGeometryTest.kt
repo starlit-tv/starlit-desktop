@@ -2,6 +2,7 @@ package com.nuvio.app.features.player.desktop
 
 import java.awt.Rectangle
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -23,5 +24,12 @@ class DesktopWindowGeometryTest {
         assertFalse(saved.isVisibleOn(listOf(main)))
         assertFalse(DesktopWindowGeometry(1919f, 1079f, 800f, 600f).isVisibleOn(listOf(main)))
         assertTrue(DesktopWindowGeometry(1820f, 900f, 800f, 600f).isVisibleOn(listOf(main)))
+    }
+
+    @Test
+    fun saveWindowedGeometryPersistsAndReloadsAllDimensions() {
+        val geometry = DesktopWindowGeometry(x = 120f, y = 80f, width = 1440f, height = 900f)
+        DesktopWindowModeStorage.saveWindowedGeometry(geometry)
+        assertEquals(geometry, DesktopWindowModeStorage.loadWindowedGeometry())
     }
 }

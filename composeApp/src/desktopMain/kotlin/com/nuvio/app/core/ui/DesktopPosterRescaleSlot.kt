@@ -4,18 +4,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
+import com.nuvio.app.core.concurrent.createLowPriorityDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalCoroutinesApi::class)
-private val DesktopPosterRasterDispatcher = Dispatchers.Default.limitedParallelism(
-    (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 4),
+private val DesktopPosterRasterDispatcher = createLowPriorityDispatcher(
+    namePrefix = "starlit-poster-raster",
+    maxThreads = ((Runtime.getRuntime().availableProcessors() - 1) / 2).coerceIn(1, 3),
 )
 
 /** One requested size and one completed raster per visible painter. Calls are on the Compose thread. */

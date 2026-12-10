@@ -128,9 +128,9 @@ private fun Density.wheelNotchPx(event: PointerEvent, viewportPx: Float): Float 
 private val osName: String = System.getProperty("os.name").orEmpty().lowercase()
 
 /** Each frame covers 1 - e^(-t/τ) of what is left: about 95% of a notch within 3τ. */
-private const val GlideTimeConstantMs = 70f
+private const val GlideTimeConstantMs = 52f
 private const val FirstFrameMs = 16f
-private const val LongestFrameMs = 48f
+private const val LongestFrameMs = 32f
 private const val FinishPx = 1f
 private const val SettledPx = 0.5f
 /** Fast spins can run at most this many screens ahead of the list. */

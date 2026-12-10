@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -140,36 +142,14 @@ internal fun HomePosterHoverPreview(
         return
     }
 
-    if (PosterZoomOverlayCoordinator.isVisible) {
-        WatchLaterPoster(item, modifier) { content(it) }
-        return
-    }
-
     val anchorInteractionSource = remember { MutableInteractionSource() }
-    val previewInteractionSource = remember { MutableInteractionSource() }
     val anchorHovered by anchorInteractionSource.collectIsHoveredAsState()
-    val previewHovered by previewInteractionSource.collectIsHoveredAsState()
+    var previewHovered by remember(item.type, item.id) { mutableStateOf(false) }
     var previewVisible by remember(item.type, item.id) { mutableStateOf(false) }
     var popupMounted by remember(item.type, item.id) { mutableStateOf(false) }
     var previewDismissedByScroll by remember(item.type, item.id) { mutableStateOf(false) }
-    var trailerRequestId by remember(item.type, item.id) { mutableIntStateOf(0) }
-    var trailerResolutionPending by remember(item.type, item.id) { mutableStateOf(false) }
-    var trailerPlaybackSource by remember(item.type, item.id) {
-        mutableStateOf<TrailerPlaybackSource?>(null)
-    }
-    var previewIsSaved by remember(item.type, item.id) { mutableStateOf(false) }
     var pendingTrackingRemoval by remember(item.type, item.id) {
         mutableStateOf<PendingTrackingMembershipRemoval?>(null)
-    }
-    val actionScope = rememberCoroutineScope()
-    val libraryItem = remember(item) { item.toLibraryItem(savedAtEpochMs = 0L) }
-    val trackingListsUpdateFailedMessage = stringResource(Res.string.tracking_lists_update_failed)
-    val density = LocalDensity.current
-    val positionProvider = remember(density) {
-        HomePosterPreviewPositionProvider(
-            edgeMarginPx = with(density) { NuvioTokens.Space.s16.roundToPx() },
-            topOverlapPx = with(density) { NuvioTokens.Space.s24.roundToPx() },
-        )
     }
 
     LaunchedEffect(
@@ -185,8 +165,10 @@ internal fun HomePosterHoverPreview(
             return@LaunchedEffect
         }
         if (anchorHovered || previewHovered) {
+            if (PosterZoomOverlayCoordinator.isVisible) return@LaunchedEffect
             if (!popupMounted) {
                 delay(posterCardStyle.hoverPreviewOpenDelayMillis.toLong())
+                if (PosterZoomOverlayCoordinator.isVisible) return@LaunchedEffect
                 popupMounted = true
                 withFrameNanos { }
             }
@@ -199,19 +181,106 @@ internal fun HomePosterHoverPreview(
         }
     }
 
-    LaunchedEffect(anchorHovered, trailerPlaybackEnabled) {
+    WatchLaterPoster(item, modifier) { watchLaterModifier ->
+        content(watchLaterModifier.hoverable(anchorInteractionSource))
+
+        if (popupMounted) {
+            HomePosterHoverPreviewPopup(
+                item = item,
+                isWatched = isWatched,
+                anchorHovered = anchorHovered,
+                previewVisible = previewVisible,
+                posterCardStyle = posterCardStyle,
+                trailerPlaybackEnabled = trailerPlaybackEnabled,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onPreviewHoveredChange = { previewHovered = it },
+                onDismissByScroll = {
+                    previewDismissedByScroll = true
+                    previewVisible = false
+                    popupMounted = false
+                },
+                onDismissImmediately = {
+                    previewVisible = false
+                    popupMounted = false
+                },
+                onPendingTrackingRemoval = { pendingTrackingRemoval = it },
+            )
+        }
+    }
+
+    pendingTrackingRemoval?.let { pending ->
+        TrackingMembershipRemovalConfirmationHost(
+            pending = pending,
+            onPendingChange = { pendingTrackingRemoval = it },
+        )
+    }
+}
+
+@Composable
+private fun HomePosterHoverPreviewPopup(
+    item: MetaPreview,
+    isWatched: Boolean,
+    anchorHovered: Boolean,
+    previewVisible: Boolean,
+    posterCardStyle: PosterCardStyleUiState,
+    trailerPlaybackEnabled: Boolean,
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    onPreviewHoveredChange: (Boolean) -> Unit,
+    onDismissByScroll: () -> Unit,
+    onDismissImmediately: () -> Unit,
+    onPendingTrackingRemoval: (PendingTrackingMembershipRemoval) -> Unit,
+) {
+    val previewInteractionSource = remember { MutableInteractionSource() }
+    val previewHovered by previewInteractionSource.collectIsHoveredAsState()
+    var trailerRequestId by remember(item.type, item.id) { mutableIntStateOf(0) }
+    var trailerResolutionPending by remember(item.type, item.id) { mutableStateOf(false) }
+    var trailerPlaybackSource by remember(item.type, item.id) {
+        mutableStateOf<TrailerPlaybackSource?>(null)
+    }
+    var previewIsSaved by remember(item.type, item.id) { mutableStateOf(false) }
+    val actionScope = rememberCoroutineScope()
+    val libraryItem = remember(item) { item.toLibraryItem(savedAtEpochMs = 0L) }
+    val trackingListsUpdateFailedMessage = stringResource(Res.string.tracking_lists_update_failed)
+    val density = LocalDensity.current
+    val positionProvider = remember(density) {
+        HomePosterPreviewPositionProvider(
+            edgeMarginPx = with(density) { NuvioTokens.Space.s16.roundToPx() },
+            topOverlapPx = with(density) { NuvioTokens.Space.s24.roundToPx() },
+        )
+    }
+
+    LaunchedEffect(previewHovered) {
+        onPreviewHoveredChange(previewHovered)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onPreviewHoveredChange(false) }
+    }
+    LaunchedEffect(Unit) {
+        snapshotFlow { PosterZoomOverlayCoordinator.isVisible }.collect { visible ->
+            if (visible) onDismissImmediately()
+        }
+    }
+    LaunchedEffect(item.type, item.id) {
+        previewIsSaved = LibraryRepository.isSaved(item.id, item.type)
+    }
+    LaunchedEffect(anchorHovered, trailerPlaybackEnabled, posterCardStyle.hoverPreviewOpenDelayMillis) {
         if (
             anchorHovered &&
             trailerPlaybackEnabled &&
             trailerPlaybackSource == null &&
             !trailerResolutionPending
         ) {
-            delay(HoverTrailerExtractionDebounceMillis)
+            val remainingDelayMs = (HoverTrailerExtractionDebounceMillis - posterCardStyle.hoverPreviewOpenDelayMillis.toLong())
+                .coerceAtLeast(0L)
+            if (remainingDelayMs > 0L) {
+                delay(remainingDelayMs)
+            }
             trailerResolutionPending = true
             trailerRequestId += 1
         }
     }
-
     LaunchedEffect(
         trailerRequestId,
         trailerPlaybackEnabled,
@@ -228,12 +297,6 @@ internal fun HomePosterHoverPreview(
             trailerPlaybackSource = resolveHomePosterHoverTrailerPlaybackSource(item)
         } finally {
             trailerResolutionPending = false
-        }
-    }
-
-    LaunchedEffect(popupMounted, item.type, item.id) {
-        if (popupMounted) {
-            previewIsSaved = LibraryRepository.isSaved(item.id, item.type)
         }
     }
 
@@ -268,12 +331,14 @@ internal fun HomePosterHoverPreview(
                     operation = { toggleMembership(emptySet()) },
                     onSuccess = { result ->
                         if (result.requiresRemovalConfirmation) {
-                            pendingTrackingRemoval = PendingTrackingMembershipRemoval(
-                                itemTitle = libraryItem.name,
-                                confirmations = result.requiredRemovalConfirmations,
-                                retry = toggleMembership,
-                                onApplied = completeUpdate,
-                                onFailure = showFailure,
+                            onPendingTrackingRemoval(
+                                PendingTrackingMembershipRemoval(
+                                    itemTitle = libraryItem.name,
+                                    confirmations = result.requiredRemovalConfirmations,
+                                    retry = toggleMembership,
+                                    onApplied = completeUpdate,
+                                    onFailure = showFailure,
+                                ),
                             )
                         } else {
                             completeUpdate(result)
@@ -286,80 +351,65 @@ internal fun HomePosterHoverPreview(
         }
     }
 
-    WatchLaterPoster(item, modifier) { watchLaterModifier ->
-        content(watchLaterModifier.hoverable(anchorInteractionSource))
-
-        if (popupMounted) {
-            Popup(
-                popupPositionProvider = positionProvider,
-                properties = PopupProperties(focusable = false),
-            ) {
-                AnimatedVisibility(
-                    visible = previewVisible,
-                    enter = fadeIn(
-                        animationSpec = tween(
-                            durationMillis = HoverPreviewEnterDurationMillis,
-                            easing = NuvioTokens.Motion.decelerate,
-                        ),
-                    ) + scaleIn(
-                        animationSpec = tween(
-                            durationMillis = HoverPreviewEnterDurationMillis,
-                            easing = NuvioTokens.Motion.emphasized,
-                        ),
-                        initialScale = 0.9f,
-                    ) + slideInVertically(
-                        animationSpec = tween(
-                            durationMillis = HoverPreviewEnterDurationMillis,
-                            easing = NuvioTokens.Motion.decelerate,
-                        ),
-                        initialOffsetY = { height -> height / 18 },
-                    ),
-                    exit = fadeOut(
-                        animationSpec = tween(HoverPreviewExitDurationMillis),
-                    ) + scaleOut(
-                        animationSpec = tween(HoverPreviewExitDurationMillis),
-                        targetScale = 0.97f,
-                    ) + slideOutVertically(
-                        animationSpec = tween(HoverPreviewExitDurationMillis),
-                        targetOffsetY = { height -> height / 32 },
-                    ),
-                ) {
-                    HomePosterPreviewCard(
-                        item = item,
-                        isWatched = isWatched,
-                        isSaved = previewIsSaved,
-                        trailerEnabled = trailerPlaybackEnabled,
-                        trailerSoundEnabled = posterCardStyle.hoverPreviewTrailerSoundEnabled,
-                        trailerStartSeconds = posterCardStyle.hoverPreviewTrailerStartSeconds,
-                        trailerPlaybackSource = trailerPlaybackSource,
-                        modifier = Modifier
-                            .hoverable(previewInteractionSource)
-                            .pointerInput(Unit) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        if (awaitPointerEvent().type == PointerEventType.Scroll) {
-                                            previewDismissedByScroll = true
-                                            previewVisible = false
-                                            popupMounted = false
-                                        }
-                                    }
+    Popup(
+        popupPositionProvider = positionProvider,
+        properties = PopupProperties(focusable = false),
+    ) {
+        AnimatedVisibility(
+            visible = previewVisible,
+            enter = fadeIn(
+                animationSpec = tween(
+                    durationMillis = HoverPreviewEnterDurationMillis,
+                    easing = NuvioTokens.Motion.decelerate,
+                ),
+            ) + scaleIn(
+                animationSpec = tween(
+                    durationMillis = HoverPreviewEnterDurationMillis,
+                    easing = NuvioTokens.Motion.emphasized,
+                ),
+                initialScale = 0.9f,
+            ) + slideInVertically(
+                animationSpec = tween(
+                    durationMillis = HoverPreviewEnterDurationMillis,
+                    easing = NuvioTokens.Motion.decelerate,
+                ),
+                initialOffsetY = { height -> height / 18 },
+            ),
+            exit = fadeOut(
+                animationSpec = tween(HoverPreviewExitDurationMillis),
+            ) + scaleOut(
+                animationSpec = tween(HoverPreviewExitDurationMillis),
+                targetScale = 0.97f,
+            ) + slideOutVertically(
+                animationSpec = tween(HoverPreviewExitDurationMillis),
+                targetOffsetY = { height -> height / 32 },
+            ),
+        ) {
+            HomePosterPreviewCard(
+                item = item,
+                isWatched = isWatched,
+                isSaved = previewIsSaved,
+                trailerEnabled = trailerPlaybackEnabled,
+                trailerSoundEnabled = posterCardStyle.hoverPreviewTrailerSoundEnabled,
+                trailerStartSeconds = posterCardStyle.hoverPreviewTrailerStartSeconds,
+                trailerPlaybackSource = trailerPlaybackSource,
+                modifier = Modifier
+                    .hoverable(previewInteractionSource)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                if (awaitPointerEvent().type == PointerEventType.Scroll) {
+                                    onDismissByScroll()
                                 }
-                            },
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                        onWatchedClick = onWatchedClick,
-                        onSaveClick = onSaveClick,
-                    )
-                }
-            }
+                            }
+                        }
+                    },
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onWatchedClick = onWatchedClick,
+                onSaveClick = onSaveClick,
+            )
         }
-    }
-
-    pendingTrackingRemoval?.let { pending ->
-        TrackingMembershipRemovalConfirmationHost(
-            pending = pending,
-            onPendingChange = { pendingTrackingRemoval = it },
-        )
     }
 }
 

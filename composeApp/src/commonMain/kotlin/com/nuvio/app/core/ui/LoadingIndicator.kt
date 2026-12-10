@@ -36,7 +36,10 @@ fun NuvioLoadingIndicator(
     size: Dp = NuvioTokens.Space.s40,
     active: Boolean = LocalScreenActive.current,
 ) {
-    val brush = if (color == Color.Unspecified) MaterialTheme.themePalette.accentBrush() else SolidColor(color)
+    val palette = MaterialTheme.themePalette
+    val brush = remember(color, palette) {
+        if (color == Color.Unspecified) palette.accentBrush() else SolidColor(color)
+    }
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
@@ -78,7 +81,7 @@ internal fun rememberLoadingIndicatorFrame(active: Boolean): State<Float> =
         rememberInfiniteTransition(label = "loading_indicator").animateFloat(
             initialValue = 0f,
             targetValue = 60f,
-            animationSpec = infiniteRepeatable(tween(durationMillis = 2000, easing = LinearEasing)),
+            animationSpec = infiniteRepeatable(tween(durationMillis = 1350, easing = LinearEasing)),
             label = "loading_frame",
         )
     } else {

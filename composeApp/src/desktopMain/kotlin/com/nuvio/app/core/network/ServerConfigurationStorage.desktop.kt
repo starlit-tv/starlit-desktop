@@ -31,12 +31,16 @@ internal actual object ServerConfigurationStorage {
     }
 
     actual fun saveCustom(configuration: ServerConfiguration): Boolean {
-        store.putBoolean(customEnabledKey, true)
-        store.putString(backendUrlKey, configuration.backendUrl)
-        store.putString(publishableKey, configuration.publishableKey)
-        store.putBoolean(emailPasswordAuthKey, configuration.capabilities.emailPasswordAuth)
-        store.putBoolean(tvLoginKey, configuration.capabilities.tvLogin)
-        store.putString(discoveryUrlKey, configuration.discoveryUrl)
+        store.putAll(
+            mapOf(
+                customEnabledKey to true.toString(),
+                backendUrlKey to configuration.backendUrl,
+                publishableKey to configuration.publishableKey,
+                emailPasswordAuthKey to configuration.capabilities.emailPasswordAuth.toString(),
+                tvLoginKey to configuration.capabilities.tvLogin.toString(),
+                discoveryUrlKey to configuration.discoveryUrl,
+            ),
+        )
         return true
     }
 

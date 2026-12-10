@@ -68,9 +68,13 @@ internal object DesktopWindowModeStorage {
 
     fun saveWindowedGeometry(geometry: DesktopWindowGeometry) {
         if (!geometry.hasUsableSize) return
-        store.putFloat(WindowXKey, geometry.x)
-        store.putFloat(WindowYKey, geometry.y)
-        store.putFloat(WindowWidthKey, geometry.width)
-        store.putFloat(WindowHeightKey, geometry.height)
+        store.putAll(
+            mapOf(
+                WindowXKey to geometry.x.toString(),
+                WindowYKey to geometry.y.toString(),
+                WindowWidthKey to geometry.width.toString(),
+                WindowHeightKey to geometry.height.toString(),
+            ),
+        )
     }
 }

@@ -34,7 +34,7 @@ internal fun RootTabHost(
     content: @Composable (AppScreenTab) -> Unit,
 ) {
     val parentLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val hostActive = active && parentLifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val hostActive = active && LocalScreenActive.current && parentLifecycleState.isAtLeast(Lifecycle.State.STARTED)
     val focusManager = LocalFocusManager.current
     DisposableEffect(selectedTab, hostActive, profileId) {
         onDispose { focusManager.clearFocus(force = true) }
