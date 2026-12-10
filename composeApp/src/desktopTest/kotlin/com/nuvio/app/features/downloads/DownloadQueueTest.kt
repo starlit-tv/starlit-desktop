@@ -335,12 +335,13 @@ class DownloadQueueTest {
             assertContentEquals(media, firstFile.readBytes())
             server.stop(0) // every playback lookup below is offline
             DownloadsRepository.clearLocalState(); DownloadsRepository.ensureLoaded()
-            waitFor { DownloadsRepository.findDownloadForPlayback("queue-show",1,2,"absolute:14") != null }
-            assertNotNull(DownloadsRepository.findDownloadForPlayback("queue-show",1,2,"absolute:14"))
+            val offlineSecond = assertNotNull(DownloadsRepository.findDownloadForPlayback("queue-show", 1, 2, "absolute:14"))
+            assertNotNull(runBlocking { DownloadsRepository.prepareLocalFileUri(offlineSecond) })
             assertTrue(firstFile.delete())
-            assertNull(DownloadsRepository.findDownloadForPlayback("queue-show",1,1,"absolute:13"))
+            val missing = assertNotNull(DownloadsRepository.findDownloadForPlayback("queue-show", 1, 1, "absolute:13"))
+            assertNull(runBlocking { DownloadsRepository.prepareLocalFileUri(missing) })
+            assertNull(DownloadsRepository.findDownloadForPlayback("queue-show", 1, 1, "absolute:13"))
             DownloadsRepository.clearLocalState(); DownloadsRepository.ensureLoaded()
-            waitFor { DownloadsRepository.uiState.value.items.first { it.episodeNumber == 1 }.status == DownloadStatus.Failed }
             assertEquals(DownloadStatus.Failed, DownloadsRepository.uiState.value.items.first { it.episodeNumber == 1 }.status)
         } finally {
             gate.countDown(); server.stop(0)

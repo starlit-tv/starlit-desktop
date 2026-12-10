@@ -50,7 +50,9 @@ class DownloadQuotaLifecycleTest {
             DownloadDesktopFeatures.setDirectory(root)
             DownloadsStorage.savePayload(DownloadsCodec.encodeItems(listOf(item)))
             DownloadsRepository.ensureLoaded()
-            waitFor { DownloadsRepository.uiState.value.items.singleOrNull()?.isPlayable == true }
+            assertEquals(0, DownloadsRepository.removeSelectedVerifiedDownloads(setOf(id), profile))
+            assertTrue(file.exists(), "A restored download cannot be removed before cleanup verification")
+            assertEquals(file.toURI().toString(), DownloadsRepository.prepareLocalFileUri(item))
             ioLock.lock()
             val deletion = async(start = CoroutineStart.UNDISPATCHED) {
                 DownloadsRepository.removeSelectedVerifiedDownloads(setOf(id), profile)
