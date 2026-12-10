@@ -1052,7 +1052,7 @@ fun HomeScreen(
                 item(key = "home_hero", contentType = "hero") {
                     Crossfade(
                         targetState = showHeroSkeleton,
-                        animationSpec = tween(320),
+                        animationSpec = tween(200, easing = com.nuvio.app.core.ui.NuvioTokens.Motion.standard),
                         label = "HomeHeroLoading",
                     ) { isLoading ->
                         when {

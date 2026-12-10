@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,9 @@ import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import com.nuvio.app.core.concurrent.createLowPriorityDispatcher
 import com.nuvio.app.core.storage.DesktopStorage
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -36,8 +37,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec
@@ -140,6 +143,10 @@ private val gifCodecCache = object : LinkedHashMap<String, GifCodecHolder?>(16, 
 // Long-lived scope for background prefetch/decode work that should survive a single card's
 // composition (e.g. the card scrolls off-screen right after a prefetch was kicked off).
 private val gifLoaderScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val gifDecodeDispatcher = createLowPriorityDispatcher(
+    namePrefix = "starlit-gif-decode",
+    maxThreads = 2,
+)
 
 // Tracks in-flight loads so two composables hovering/prefetching the same url concurrently
 // share one download+decode instead of racing two network requests.
@@ -222,8 +229,9 @@ internal actual fun CollectionCardRemoteImage(
 ) {
     val hoverInteractionSource = remember { MutableInteractionSource() }
     val isHovered by hoverInteractionSource.collectIsHoveredAsState()
+    val screenActive = LocalScreenActive.current
 
-    val shouldAnimate = animateIfPossible && (isHovered || staticImageUrl.isNullOrBlank())
+    val shouldAnimate = screenActive && animateIfPossible && (isHovered || staticImageUrl.isNullOrBlank())
 
     var composeBitmap by remember(imageUrl) { mutableStateOf<ImageBitmap?>(null) }
 
@@ -251,72 +259,62 @@ internal actual fun CollectionCardRemoteImage(
 
         val currentHolder = codecHolder
         if (currentHolder != null && currentHolder.frameDelaysMs.isNotEmpty()) {
-            var frameIndex by remember(imageUrl) { mutableStateOf(0) }
-
-            // Allocate ONLY ONE single reusable Skia Bitmap for this card while hovered
-            val singleBitmap = remember(imageUrl, currentHolder) {
+            LaunchedEffect(imageUrl, currentHolder) {
+                val buffers = arrayOfNulls<Bitmap>(2)
+                var fullBitmap: Bitmap? = null
                 try {
-                    Bitmap().apply {
+                    buffers[0] = Bitmap().apply {
                         allocPixels(ImageInfo.makeN32Premul(currentHolder.targetWidth, currentHolder.targetHeight))
                     }
-                } catch (_: Exception) {
-                    null
-                }
-            }
-
-            // Full-res buffer if downscaling is required
-            val fullBitmap = remember(imageUrl, currentHolder) {
-                if (currentHolder.needsScale) {
-                    try {
-                        Bitmap().apply {
+                    buffers[1] = Bitmap().apply {
+                        allocPixels(ImageInfo.makeN32Premul(currentHolder.targetWidth, currentHolder.targetHeight))
+                    }
+                    if (currentHolder.needsScale) {
+                        fullBitmap = Bitmap().apply {
                             allocPixels(ImageInfo.makeN32Premul(currentHolder.width, currentHolder.height))
                         }
-                    } catch (_: Exception) {
-                        null
                     }
-                } else null
-            }
 
-            DisposableEffect(singleBitmap, fullBitmap) {
-                onDispose {
-                    try {
-                        singleBitmap?.close()
-                    } catch (_: Exception) {}
-                    try {
-                        fullBitmap?.close()
-                    } catch (_: Exception) {}
-                }
-            }
-
-            if (singleBitmap != null) {
-                LaunchedEffect(imageUrl, currentHolder, singleBitmap, fullBitmap) {
-                    while (true) {
-                        try {
-                            if (currentHolder.needsScale && fullBitmap != null) {
-                                currentHolder.codec.readPixels(fullBitmap, frameIndex)
-                                val skiaImg = Image.makeFromBitmap(fullBitmap)
-                                try {
-                                    Canvas(singleBitmap).drawImageRect(
-                                        skiaImg,
-                                        Rect.makeWH(currentHolder.width.toFloat(), currentHolder.height.toFloat()),
-                                        Rect.makeWH(currentHolder.targetWidth.toFloat(), currentHolder.targetHeight.toFloat()),
-                                        SamplingMode.LINEAR,
-                                        null,
-                                        true,
-                                    )
-                                } finally {
-                                    skiaImg.close()
+                    var frameIndex = 0
+                    var bufferIndex = 0
+                    while (isActive) {
+                        val targetBuffer = buffers[bufferIndex] ?: break
+                        val decoded = runCatching {
+                            withContext(gifDecodeDispatcher) {
+                                if (currentHolder.needsScale && fullBitmap != null) {
+                                    currentHolder.codec.readPixels(fullBitmap, frameIndex)
+                                    val skiaImg = Image.makeFromBitmap(fullBitmap)
+                                    try {
+                                        Canvas(targetBuffer).drawImageRect(
+                                            skiaImg,
+                                            Rect.makeWH(currentHolder.width.toFloat(), currentHolder.height.toFloat()),
+                                            Rect.makeWH(currentHolder.targetWidth.toFloat(), currentHolder.targetHeight.toFloat()),
+                                            SamplingMode.LINEAR,
+                                            null,
+                                            true,
+                                        )
+                                    } finally {
+                                        skiaImg.close()
+                                    }
+                                } else {
+                                    currentHolder.codec.readPixels(targetBuffer, frameIndex)
                                 }
-                            } else {
-                                currentHolder.codec.readPixels(singleBitmap, frameIndex)
+                                targetBuffer.asComposeImageBitmap()
                             }
-                            composeBitmap = singleBitmap.asComposeImageBitmap()
-                        } catch (_: Exception) {}
+                        }.getOrNull()
+                        if (decoded != null) {
+                            composeBitmap = decoded
+                            bufferIndex = 1 - bufferIndex
+                        }
 
                         val delayMs = currentHolder.frameDelaysMs.getOrElse(frameIndex) { 100L }
                         delay(delayMs)
                         frameIndex = (frameIndex + 1) % currentHolder.frameDelaysMs.size
                     }
+                } finally {
+                    composeBitmap = null
+                    buffers.forEach { buffer -> runCatching { buffer?.close() } }
+                    runCatching { fullBitmap?.close() }
                 }
             }
         }

@@ -2215,8 +2215,8 @@ internal fun MainAppContent(
 
             androidx.compose.animation.AnimatedVisibility(
                 visibleState = launchOverlayState,
-                enter = fadeIn(),
-                exit = fadeOut(androidx.compose.animation.core.tween(400)),
+                enter = fadeIn(tween(220, easing = NuvioTokens.Motion.standard)),
+                exit = fadeOut(tween(220, easing = NuvioTokens.Motion.standard)),
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(NuvioTokens.Z.launchOverlay),

@@ -304,7 +304,7 @@ internal fun MainTabsDestination(
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize()) {
                 val requiresNavBarHaze = if (useDesktopTopBar) {
-                    true
+                    isTopProfileSwitcherOpen
                 } else if (isTabletLayout) {
                     useFloatingTopBar
                 } else {

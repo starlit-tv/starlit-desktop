@@ -8,7 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -21,7 +21,7 @@ fun ProfileMeshBackground(
 ) {
     val animatedProfileColor by animateColorAsState(
         targetValue = profileColor,
-        animationSpec = tween(durationMillis = 520),
+        animationSpec = tween(durationMillis = 260, easing = NuvioTokens.Motion.standard),
         label = "profileMeshBackgroundColor",
     )
     val baseColor = Color.Black
@@ -32,60 +32,53 @@ fun ProfileMeshBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .drawBehind {
+            .drawWithCache {
                 val maxDimension = maxOf(size.width, size.height)
-
-                drawRect(color = baseColor, size = size)
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to primaryMeshColor.copy(alpha = 0.46f),
-                            0.38f to primaryMeshColor.copy(alpha = 0.2f),
-                            0.72f to primaryMeshColor.copy(alpha = 0.05f),
-                            1f to Color.Transparent,
-                        ),
-                        center = Offset(size.width * -0.08f, size.height * -0.02f),
-                        radius = maxDimension * 0.7f,
+                val primaryGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to primaryMeshColor.copy(alpha = 0.46f),
+                        0.38f to primaryMeshColor.copy(alpha = 0.2f),
+                        0.72f to primaryMeshColor.copy(alpha = 0.05f),
+                        1f to Color.Transparent,
                     ),
-                    size = size,
+                    center = Offset(size.width * -0.08f, size.height * -0.02f),
+                    radius = maxDimension * 0.7f,
                 )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to animatedProfileColor.copy(alpha = 0.24f),
-                            0.44f to animatedProfileColor.copy(alpha = 0.09f),
-                            0.78f to animatedProfileColor.copy(alpha = 0.02f),
-                            1f to Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.16f, size.height * 0.18f),
-                        radius = maxDimension * 0.46f,
+                val accentGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to animatedProfileColor.copy(alpha = 0.24f),
+                        0.44f to animatedProfileColor.copy(alpha = 0.09f),
+                        0.78f to animatedProfileColor.copy(alpha = 0.02f),
+                        1f to Color.Transparent,
                     ),
-                    size = size,
+                    center = Offset(size.width * 0.16f, size.height * 0.18f),
+                    radius = maxDimension * 0.46f,
                 )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to secondaryMeshColor.copy(alpha = 0.16f),
-                            0.5f to secondaryMeshColor.copy(alpha = 0.05f),
-                            1f to Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.9f, size.height * 0.12f),
-                        radius = maxDimension * 0.36f,
+                val secondaryGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to secondaryMeshColor.copy(alpha = 0.16f),
+                        0.5f to secondaryMeshColor.copy(alpha = 0.05f),
+                        1f to Color.Transparent,
                     ),
-                    size = size,
+                    center = Offset(size.width * 0.9f, size.height * 0.12f),
+                    radius = maxDimension * 0.36f,
                 )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to tertiaryMeshColor.copy(alpha = 0.08f),
-                            0.52f to tertiaryMeshColor.copy(alpha = 0.03f),
-                            1f to Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.28f, size.height * 0.4f),
-                        radius = maxDimension * 0.28f,
+                val tertiaryGlow = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to tertiaryMeshColor.copy(alpha = 0.08f),
+                        0.52f to tertiaryMeshColor.copy(alpha = 0.03f),
+                        1f to Color.Transparent,
                     ),
-                    size = size,
+                    center = Offset(size.width * 0.28f, size.height * 0.4f),
+                    radius = maxDimension * 0.28f,
                 )
+                onDrawBehind {
+                    drawRect(color = baseColor, size = size)
+                    drawRect(brush = primaryGlow, size = size)
+                    drawRect(brush = accentGlow, size = size)
+                    drawRect(brush = secondaryGlow, size = size)
+                    drawRect(brush = tertiaryGlow, size = size)
+                }
             },
     )
 }

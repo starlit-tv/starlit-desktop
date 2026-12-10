@@ -4,11 +4,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.configureSwingGlobalsForCompose
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.collectAsState
@@ -22,9 +26,11 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.core.concurrent.boostDesktopUiThreadPriority
 import com.nuvio.app.core.deeplink.handleAppUrl
 import com.nuvio.app.core.diagnostics.SentryInitializer
 import com.nuvio.app.core.windows.runElevatedHelperTask
+import com.nuvio.app.core.ui.LocalScreenActive
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.core.ui.ProvideDesktopWindowInsets
 import com.nuvio.app.features.discordrpc.DiscordPresenceManager
@@ -58,6 +64,12 @@ import javax.swing.JComponent
 
 private val NuvioDesktopNativeBackground = AwtColor(0x0D, 0x0D, 0x0D)
 private const val MacosDarkAquaAppearance = "NSAppearanceNameDarkAqua"
+private const val WindowPersistenceDebounceMs = 300L
+
+private class PendingWindowPersistence {
+    @Volatile var maximized: Boolean? = null
+    @Volatile var geometry: DesktopWindowGeometry? = null
+}
 
 fun main(args: Array<String>) {
     // An elevated one-shot helper (for example adding firewall rules after the user
@@ -90,6 +102,7 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
     }
     applyDesktopRendererPreference()
     configureDesktopChrome()
+    boostDesktopUiThreadPriority()
     configureLinuxSwingGlobalsBeforeAwt()
     installDesktopOpenUriHandler()
     handleDesktopLaunchArgs(args)
@@ -156,9 +169,12 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             placement = initialPlacement,
         )
         val fullscreenController = remember { DesktopAppFullscreenController() }
+        val pendingWindowPersistence = remember { PendingWindowPersistence() }
 
         SwingWindow(
             onCloseRequest = {
+                pendingWindowPersistence.maximized?.let(DesktopWindowModeStorage::saveWasMaximized)
+                pendingWindowPersistence.geometry?.let(DesktopWindowModeStorage::saveWindowedGeometry)
                 if (DesktopHostOs.current == DesktopHostOs.LINUX) LinuxMprisService.shutdown()
                 com.nuvio.app.features.myanimelist.clearMyAnimeListState()
                 P2pStreamingEngine.shutdown()
@@ -214,11 +230,16 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             LaunchedEffect(window, appIconState.selected) {
                 val backgroundSuffix = "-transparent"
                 val iconPath = "icons/app-icon-${appIconState.selected.key}$backgroundSuffix.png"
-                runCatching {
-                    Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
-                        ImageIO.read(stream)
-                    }
-                }.getOrNull()?.let { image -> window.iconImages = listOf(image) }
+                val image = withContext(Dispatchers.IO) {
+                    runCatching {
+                        Thread.currentThread().contextClassLoader.getResourceAsStream(iconPath)?.use { stream ->
+                            ImageIO.read(stream)
+                        }
+                    }.getOrNull()
+                }
+                if (image != null) {
+                    window.iconImages = listOf(image)
+                }
             }
 
             LaunchedEffect(window) {
@@ -243,8 +264,11 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
                 // green-button fullscreen toggle), not just our own shortcuts.
                 if (DesktopHostOs.current != DesktopHostOs.WINDOWS) {
                     snapshotFlow { windowState.placement }
-                        .collect { placement ->
-                            DesktopWindowModeStorage.saveWasFullscreen(placement == WindowPlacement.Fullscreen)
+                        .distinctUntilChanged()
+                        .collectLatest { placement ->
+                            withContext(Dispatchers.IO) {
+                                DesktopWindowModeStorage.saveWasFullscreen(placement == WindowPlacement.Fullscreen)
+                            }
                         }
                 }
             }
@@ -252,21 +276,44 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
                 // Only persist geometry while windowed: fullscreen/native-Windows-fullscreen
                 // coordinates aren't a meaningful "windowed position" to restore later.
                 snapshotFlow { Triple(windowState.placement, windowState.position, windowState.size) }
-                    .collect { (placement, position, size) ->
+                    .distinctUntilChanged()
+                    .collectLatest { (placement, position, size) ->
                         val isFullscreen = fullscreenController.isFullscreen(window, windowState)
-                        if (!isFullscreen && restoresMaximizedWindowPlacement) {
-                            DesktopWindowModeStorage.saveWasMaximized(placement == WindowPlacement.Maximized)
+                        val maximizedToSave = if (!isFullscreen && restoresMaximizedWindowPlacement) {
+                            (placement == WindowPlacement.Maximized).also {
+                                pendingWindowPersistence.maximized = it
+                            }
+                        } else {
+                            null
                         }
                         val isWindowed = placement == WindowPlacement.Floating && !isFullscreen
-                        if (isWindowed && position.isSpecified) {
-                            DesktopWindowModeStorage.saveWindowedGeometry(
-                                DesktopWindowGeometry(
-                                    x = position.x.value,
-                                    y = position.y.value,
-                                    width = size.width.value,
-                                    height = size.height.value,
-                                ),
-                            )
+                        val geometryToSave = if (isWindowed && position.isSpecified) {
+                            DesktopWindowGeometry(
+                                x = position.x.value,
+                                y = position.y.value,
+                                width = size.width.value,
+                                height = size.height.value,
+                            ).takeIf { it.hasUsableSize }?.also {
+                                pendingWindowPersistence.geometry = it
+                            }
+                        } else {
+                            null
+                        }
+                        if (maximizedToSave == null && geometryToSave == null) return@collectLatest
+                        delay(WindowPersistenceDebounceMs)
+                        withContext(Dispatchers.IO) {
+                            maximizedToSave?.let {
+                                DesktopWindowModeStorage.saveWasMaximized(it)
+                                if (pendingWindowPersistence.maximized == it) {
+                                    pendingWindowPersistence.maximized = null
+                                }
+                            }
+                            geometryToSave?.let {
+                                DesktopWindowModeStorage.saveWindowedGeometry(it)
+                                if (pendingWindowPersistence.geometry == it) {
+                                    pendingWindowPersistence.geometry = null
+                                }
+                            }
                         }
                     }
             }
@@ -304,8 +351,10 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             }
 
             if (smokePlayerUrl == null) {
-                ProvideDesktopWindowInsets(isFullscreen = windowState.placement == WindowPlacement.Fullscreen) {
-                    App()
+                CompositionLocalProvider(LocalScreenActive provides !windowState.isMinimized) {
+                    ProvideDesktopWindowInsets(isFullscreen = windowState.placement == WindowPlacement.Fullscreen) {
+                        App()
+                    }
                 }
             } else {
                 // The player surface reads LocalNuvioPlatformDensity, which only

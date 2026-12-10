@@ -250,7 +250,7 @@ fun NuvioPosterCard(
     val tokens = MaterialTheme.nuvio
     val effectiveBasePosterWidthDp = basePosterWidthDp ?: posterCardStyle.widthDp
     val cardWidth = shape.cardWidth(basePosterWidthDp = effectiveBasePosterWidthDp)
-    val cardShape = RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp)
+    val cardShape = remember(posterCardStyle.cornerRadiusDp) { RoundedCornerShape(posterCardStyle.cornerRadiusDp.dp) }
     val catalogLogoOverlaySize = catalogLogoOverlaySize(
         basePosterWidthDp = effectiveBasePosterWidthDp,
         shape = shape,
@@ -566,7 +566,7 @@ internal fun Modifier.desktopPosterHoverScale(
         targetValue = if (hovered) DesktopPosterHoverScale else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
+            stiffness = 620f,
         ),
         label = "desktop_poster_hover_scale",
     )
