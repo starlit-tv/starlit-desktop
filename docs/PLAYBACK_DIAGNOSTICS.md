@@ -88,6 +88,15 @@ It checks decoded resolution, advancing position, software decoder, a measured
 speed change, opt-out clearing, and pause/seek acceptance. It does not validate
 WebView rendering, hardware acceleration, or audible/visible presentation.
 
+## Desktop torrent startup
+
+If the network drops while Starlit is fetching a torrent's file list, the
+player shows that it's waiting for the network. After the connection settles,
+Starlit cancels the outdated lookup and retries on the new connection.
+
+Selecting the same torrent again during startup reuses the active lookup and
+its peer discovery.
+
 ## Desktop torrent seek recovery
 
 If a seek stalls without buffering progress for 12 seconds, Starlit reconnects

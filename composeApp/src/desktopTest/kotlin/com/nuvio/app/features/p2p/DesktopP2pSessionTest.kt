@@ -16,6 +16,7 @@ import com.nuvio.app.features.streams.StreamsUiState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -53,6 +54,7 @@ class DesktopP2pSessionTest {
         var files = listOf(TorrServerFile(1, "sample.mp4", 100))
         val metadataSnapshots = mutableListOf<List<TorrServerFile>>()
         var startGate: CompletableDeferred<Unit>? = null
+        var metadataGate: CompletableDeferred<Unit>? = null
         val requests = mutableListOf<String>()
         private var callsSinceStart = 0
         val dropped = mutableListOf<String>()
@@ -83,6 +85,7 @@ class DesktopP2pSessionTest {
         }
         override suspend fun addTorrent(magnetLink: String): String {
             requests += magnetLink
+            metadataGate?.await()
             return magnetLink.substringAfter("btih:").substringBefore('&')
         }
         override suspend fun getTorrentStats(hash: String): TorrServerStats {
@@ -696,6 +699,27 @@ class DesktopP2pSessionTest {
         } finally { engine.shutdown().join() }
     }
 
+    @Test fun reselectingATorrentKeepsItsPendingNativeMetadataLookup() = runTest {
+        val backend = Backend().apply { metadataGate = CompletableDeferred() }
+        val engine = engine(backend)
+        val first = async { engine.startStream(request) }
+        try {
+            runCurrent()
+            assertEquals(1, backend.requests.size)
+            backend.metadataGate = null
+
+            val latest = async { engine.startStream(request) }
+            assertTrue(latest.await().contains("8001"))
+            first.join()
+            assertTrue(first.isCancelled)
+            assertEquals(1, backend.starts)
+            assertEquals(2, backend.requests.size)
+        } finally {
+            first.cancelAndJoin()
+            engine.shutdown().join()
+        }
+    }
+
     @Test fun metadataWaitPublishesSwarmProgressBeforeThePlayerIsReady() = runTest {
         val backend = Backend().apply { metadata = false; peers = 7; downloadSpeed = 8192L }
         val engine = engine(backend)
@@ -724,6 +748,35 @@ class DesktopP2pSessionTest {
         assertTrue(start.await().contains("8002"))
         assertIs<P2pStreamingState.Streaming>(engine.state.value)
         engine.stopStream().join()
+    }
+
+    @Test fun networkRecoveryDoesNotWaitForAnObsoleteNativeMetadataLookup() = runTest {
+        val firstMetadata = CompletableDeferred<Unit>()
+        val backend = Backend().apply { metadataGate = firstMetadata }
+        val environment = Environment()
+        val engine = engine(backend, environment)
+        val start = async { engine.startStream(request) }
+        try {
+            runCurrent()
+            assertEquals("add_magnet", assertIs<P2pStreamingState.Connecting>(engine.state.value).phase)
+            assertEquals(1, backend.requests.size)
+
+            environment.network = emptySet()
+            advanceTimeBy(1_001L)
+            assertEquals("waiting_for_network", assertIs<P2pStreamingState.Connecting>(engine.state.value).phase)
+            assertEquals(1, backend.starts)
+
+            backend.metadataGate = null
+            environment.network = setOf("wifi:192.0.2.2")
+            advanceTimeBy(4_000L)
+            assertTrue(start.isCompleted, "A stable new network should retry before the native lookup times out")
+            assertTrue(start.await().contains("8002"))
+            assertEquals(2, backend.requests.size)
+            assertFalse(firstMetadata.isCompleted)
+        } finally {
+            start.cancelAndJoin()
+            engine.shutdown().join()
+        }
     }
 
     @Test fun aTransientStartupFailureDuringRecoveryGetsOneRetry() = runTest {

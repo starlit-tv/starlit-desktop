@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val VIDEO_EXTENSIONS = setOf("mkv", "mp4", "avi", "webm", "ts", "m4v", "mov", "wmv", "flv")
 
@@ -134,7 +136,7 @@ internal class DesktopP2pSession(
             monitorJob?.cancel()
             monitorJob = null
             startJob = job
-            _state.value = P2pStreamingState.Connecting()
+            _state.value = P2pStreamingState.Connecting(request = request)
             intent
         }
         try {
@@ -149,12 +151,15 @@ internal class DesktopP2pSession(
                     startMonitoring(session, currentIntent)
                     session.url
                 } catch (e: CancellationException) {
-                    // A replacement source can reuse a fully prepared swarm. Stop and
-                    // caller cancellation still tear it down; partial startup never survives.
-                    val replacing = synchronized(intentLock) {
-                        intent != currentIntent && _state.value is P2pStreamingState.Connecting
+                    val replacement = synchronized(intentLock) {
+                        if (intent != currentIntent) (_state.value as? P2pStreamingState.Connecting)?.request
+                        else null
                     }
-                    if (!replacing || activeHash == null) {
+                    // A same-torrent replacement can join the native metadata
+                    // lookup already in progress, keeping its peers and trackers.
+                    val reusePending = preparedSignals != null &&
+                        request.infoHash.equals(replacement?.infoHash, ignoreCase = true)
+                    if (replacement == null || (activeHash == null && !reusePending)) {
                         withContext(NonCancellable) { stopBackend() }
                     }
                     publish(currentIntent, P2pStreamingState.Idle)
@@ -303,7 +308,9 @@ internal class DesktopP2pSession(
                 ensureCurrent(currentIntent)
                 val magnet = buildP2pMagnetUri(request.infoHash, DESKTOP_TORRENT_TRACKERS + request.trackers)
                 publishPhase("add_magnet")
-                val hash = backend.addTorrent(magnet)
+                val hash = awaitTorrentMetadata(magnet, currentIntent, signals) {
+                    publishPhase("waiting_for_network")
+                }
                 activeHash = hash
                 ensureCurrent(currentIntent)
                 publishPhase("prepare_stream")
@@ -328,6 +335,26 @@ internal class DesktopP2pSession(
             }
         }
         error("Unreachable")
+    }
+
+    private suspend fun awaitTorrentMetadata(
+        magnet: String,
+        currentIntent: Long,
+        signals: DesktopP2pRecoverySignals,
+        onWaitingForNetwork: () -> Unit,
+    ): String = coroutineScope {
+        // The native add call completes only once metadata is ready. Observe the
+        // network while it waits so we can cancel an obsolete lookup promptly.
+        val lookup = async(start = CoroutineStart.UNDISPATCHED) { backend.addTorrent(magnet) }
+        while (!lookup.isCompleted) {
+            withTimeoutOrNull(1_000L) { lookup.await() }?.let { return@coroutineScope it }
+            ensureCurrent(currentIntent)
+            if (signals.observe(environment()) != null) {
+                throw DesktopTorrentEngineUnavailable("Network changed while fetching torrent metadata")
+            }
+            if (signals.waitingForNetwork || signals.recoveryPending) onWaitingForNetwork()
+        }
+        lookup.await()
     }
 
     private fun needsNetworkRecovery(): Boolean = preparedSignals?.let { signals ->
