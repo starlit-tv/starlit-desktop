@@ -47,6 +47,8 @@ internal interface DesktopTorrentBackend {
     suspend fun stop()
     suspend fun addTorrent(magnetLink: String): String
     suspend fun getTorrentStats(hash: String): TorrServerStats
+    suspend fun getTorrentFiles(hash: String): List<TorrServerFile> = getTorrentStats(hash).files
+    suspend fun tryGetTorrentStats(hash: String): TorrServerStats? = getTorrentStats(hash)
     suspend fun isHealthy(): Boolean
     suspend fun getStreamUrl(magnetLink: String, fileIdx: Int): String
     suspend fun closeStream(url: String) {}

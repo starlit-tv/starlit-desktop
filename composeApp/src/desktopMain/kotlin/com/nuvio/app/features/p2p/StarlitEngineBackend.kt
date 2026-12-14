@@ -31,6 +31,11 @@ internal class StarlitEngineBackend(
     private val magnets = mutableMapOf<String, String>()
     private val streams = mutableMapOf<String, NuvioStream>()
 
+    // Native file metadata is immutable for a given infohash. Keep only the
+    // most recent list under lock. Rates, route health and progress remain live.
+    private data class Catalog(val hash: String, val files: List<TorrServerFile>)
+    private var catalog: Catalog? = null
+
     override suspend fun prepare(settings: P2pSettingsUiState): Unit = lock.withLock {
         val config = starlitEngineConfig(settings, configurationDirectory, cacheDirectory, streamMode == NuvioStreamMode.DOWNLOAD)
         if (configuration != config || !healthyLocked()) startLocked(config)
@@ -62,6 +67,7 @@ internal class StarlitEngineBackend(
             configuration = null
             magnets.clear()
             streams.clear()
+            catalog = null
         }
     }
 
@@ -84,17 +90,20 @@ internal class StarlitEngineBackend(
             val current = requireEngine()
             magnets[magnetLink]?.let { id ->
                 try {
-                    current.files(id)
+                    // Validate a warm torrent once and reuse that exact snapshot for selection.
+                    readCatalogLocked(id)
                     return@nativeCall id
                 } catch (e: NuvioEngineException) {
                     if (!e.isMissingMetadata()) throw e
                     // The native metadata table no longer owns this ready torrent.
+                    if (catalog?.hash == id) catalog = null
                     magnets.entries.removeAll { it.value == id }
                     streams.entries.removeAll { it.value.torrentId == id }
                 }
             }
             val id = withTimeoutOrNull(METADATA_TIMEOUT_MS) { current.addMagnet(magnetLink) }
                 ?: throw DesktopTorrentEngineUnavailable("Torrent metadata is unavailable")
+            catalog = null
             magnets[magnetLink] = id
             id
         }
@@ -105,6 +114,7 @@ internal class StarlitEngineBackend(
         nativeCall {
             val id = withTimeoutOrNull(METADATA_TIMEOUT_MS) { requireEngine().addTorrent(data) }
                 ?: throw DesktopTorrentEngineUnavailable("Torrent metadata is unavailable")
+            catalog = null
             magnets[source] = id
             id
         }
@@ -134,6 +144,7 @@ internal class StarlitEngineBackend(
                 if (e.status != STATUS_NOT_FOUND) throw e
             }
         }
+        if (catalog?.hash == stream.torrentId) catalog = null
         streams.remove(url)
         Unit
     }
@@ -148,43 +159,76 @@ internal class StarlitEngineBackend(
                 if (e.status != STATUS_NOT_FOUND) throw e
             }
         }
+        if (catalog?.hash == hash) catalog = null
         magnets.entries.removeAll { it.value == hash }
         streams.entries.removeAll { it.value.torrentId == hash }
         Unit
     }
 
-    override suspend fun getTorrentStats(hash: String): TorrServerStats = lock.withLock {
-        nativeCall {
-            val current = requireEngine()
-            val files = try {
-                current.files(hash)
-            } catch (e: NuvioEngineException) {
-                // addTorrent returns only after metadata is ready. The native ABI
-                // uses METADATA_NOT_READY for an absent metadata-table entry too.
-                if (e.isMissingMetadata()) missingTorrent(e)
-                throw e
-            }.filterNot { it.pathTruncated || it.size <= 0L }
-                .map { TorrServerFile(it.index + 1, it.path, it.size) }
-            val stats = current.currentStats()
-            val selected = streams.values.filter { it.torrentId == hash }.singleOrNull()
-                ?.let { current.currentStreamStats(it.id) }
-            TorrServerStats(
-                downloadSpeed = stats.downloadRateBytesPerSecond,
-                uploadSpeed = stats.uploadRateBytesPerSecond,
-                peers = stats.connectedPeers,
-                seeds = stats.connectedSeeds,
-                preloadedBytes = stats.diskCacheUsedBytes + stats.memoryCacheUsedBytes,
-                loadedSize = selected?.verifiedFileBytes ?: 0L,
-                torrentSize = selected?.fileSize ?: files.sumOf { it.length },
-                files = files,
-                verifiedBytes = selected?.verifiedFileBytes ?: 0L,
-                deliveredBytes = selected?.deliveredBytes ?: 0L,
-                protectedBytes = stats.diskCacheProtectedBytes,
-                knownPeers = stats.knownPeers,
-                downloadingPeers = stats.downloadingPeers,
-                uploadedBytes = stats.totalPayloadUploadBytes,
-            )
+    override suspend fun getTorrentFiles(hash: String): List<TorrServerFile> = lock.withLock {
+        nativeCall { filesLocked(hash) }
+    }
+
+    private suspend fun filesLocked(hash: String): List<TorrServerFile> {
+        catalog?.takeIf { it.hash == hash }?.let { return it.files }
+        return try {
+            readCatalogLocked(hash)
+        } catch (e: NuvioEngineException) {
+            if (e.isMissingMetadata()) missingTorrent(e)
+            throw e
         }
+    }
+
+    private suspend fun readCatalogLocked(hash: String): List<TorrServerFile> {
+        val nativeFiles = requireEngine().files(hash)
+        val files = buildList {
+            for (file in nativeFiles) {
+                if (!file.pathTruncated && file.size > 0L) {
+                    add(TorrServerFile(file.index + 1, file.path, file.size))
+                }
+            }
+        }
+        catalog = Catalog(hash, files)
+        return files
+    }
+
+    override suspend fun getTorrentStats(hash: String): TorrServerStats = lock.withLock {
+        statsLocked(hash)
+    }
+
+    // Download inspection is optional. Do not hold the download setup lock
+    // waiting for an add, stream replacement or shutdown already in progress.
+    override suspend fun tryGetTorrentStats(hash: String): TorrServerStats? {
+        if (!lock.tryLock()) return null
+        return try {
+            statsLocked(hash)
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private suspend fun statsLocked(hash: String): TorrServerStats = nativeCall {
+        val current = requireEngine()
+        val files = filesLocked(hash)
+        val stats = current.currentStats()
+        val selected = streams.values.filter { it.torrentId == hash }.singleOrNull()
+            ?.let { current.currentStreamStats(it.id) }
+        TorrServerStats(
+            downloadSpeed = stats.downloadRateBytesPerSecond,
+            uploadSpeed = stats.uploadRateBytesPerSecond,
+            peers = stats.connectedPeers,
+            seeds = stats.connectedSeeds,
+            preloadedBytes = stats.diskCacheUsedBytes + stats.memoryCacheUsedBytes,
+            loadedSize = selected?.verifiedFileBytes ?: 0L,
+            torrentSize = selected?.fileSize ?: files.sumOf { it.length },
+            files = files,
+            verifiedBytes = selected?.verifiedFileBytes ?: 0L,
+            deliveredBytes = selected?.deliveredBytes ?: 0L,
+            protectedBytes = stats.diskCacheProtectedBytes,
+            knownPeers = stats.knownPeers,
+            downloadingPeers = stats.downloadingPeers,
+            uploadedBytes = stats.totalPayloadUploadBytes,
+        )
     }
 
     private fun requireEngine(): NuvioEngine = engine
