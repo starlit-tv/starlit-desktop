@@ -711,7 +711,8 @@ internal suspend fun awaitDownloadTorrentMetadata(backend: DesktopTorrentBackend
     }
     while (!ready()) {
         try {
-            files = backend.getTorrentStats(hash).files
+            // Recovery must revalidate the file even if the previous stream no longer exists.
+            files = backend.getTorrentFiles(hash)
         } catch (e: CancellationException) {
             throw e
         } catch (e: DesktopTorrentEngineUnavailable) {

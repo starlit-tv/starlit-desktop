@@ -85,7 +85,7 @@ internal class DownloadTorrentEngines(
                 }
             } ?: return null
             return try {
-                snapshot.first.getTorrentStats(snapshot.second)
+                snapshot.first.tryGetTorrentStats(snapshot.second)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
