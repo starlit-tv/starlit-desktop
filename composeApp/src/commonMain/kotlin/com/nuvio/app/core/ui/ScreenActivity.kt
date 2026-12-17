@@ -6,6 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 import kotlinx.coroutines.CoroutineScope
 
 internal val LocalScreenActive = compositionLocalOf { true }
+internal val LocalWindowFocused = compositionLocalOf { true }
 
 @Composable
 internal fun ScreenActivityEffect(

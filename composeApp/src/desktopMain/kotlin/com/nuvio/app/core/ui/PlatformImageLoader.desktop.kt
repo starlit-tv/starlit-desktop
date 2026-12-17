@@ -29,7 +29,7 @@ internal actual fun createPlatformImageNetworkFetcher(): Fetcher.Factory<Uri> =
 internal actual fun ImageLoader.Builder.configurePlatformImageLoader(): ImageLoader.Builder {
     return memoryCache {
         MemoryCache.Builder()
-            .maxSizeBytes(160L * 1024 * 1024)
+            .maxSizeBytes(96L * 1024 * 1024)
             .build()
     }.diskCache {
         DiskCache.Builder()

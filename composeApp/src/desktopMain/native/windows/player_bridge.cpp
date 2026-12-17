@@ -1260,6 +1260,14 @@ public:
 
     void onTimer() {
         if (shuttingDown.load()) return;
+        if (isRootWindowMinimized()) {
+            if (controller && lastWebViewVisible) {
+                controller->put_IsVisible(FALSE);
+                lastWebViewVisible = false;
+            }
+            syncSystemMediaSession();
+            return;
+        }
         syncSurroundUpmix();
         layoutNativeSubviews();
         syncSystemMediaSession();
@@ -1405,6 +1413,9 @@ public:
         postUiTask([self = shared_from_this()]() {
             self->layoutSubviewsPending.store(false);
             if (self->shuttingDown.load()) return;
+            self->lastLayoutWidth = 0;
+            self->lastLayoutHeight = 0;
+            self->lastWebViewVisible = false;
             self->layoutNativeSubviews();
         });
     }
@@ -1422,6 +1433,9 @@ public:
             style |= WS_CHILD;
             style &= ~WS_POPUP;
             SetWindowLongPtrW(self->containerHwnd, GWL_STYLE, style);
+            self->lastLayoutWidth = 0;
+            self->lastLayoutHeight = 0;
+            self->lastWebViewVisible = false;
             self->layoutNativeSubviews();
             ShowWindow(self->containerHwnd, SW_SHOW);
             self->focusNativeControls();
@@ -1461,10 +1475,37 @@ public:
     // Success only means that mpv accepted the change, not that the GPU driver
     // actually engaged RTX Video Super Resolution.
     bool setRtxCompareOriginal(bool original) {
-        if (!rtxVideoConfigured || stopping.load()) return false;
+        if (stopping.load()) return false;
+        std::lock_guard<std::mutex> lock(mpvMutex);
+        if (!rtxVideoConfigured || !mpv) return false;
+        return applyRtxVideoFilterLocked(original, true);
+    }
+
+    bool setRtxSuperResolutionEnabled(bool enabled) {
+        if (stopping.load() || shuttingDown.load()) return false;
         std::lock_guard<std::mutex> lock(mpvMutex);
         if (!mpv) return false;
-        return applyRtxVideoFilterLocked(original, true);
+        if (!enabled) {
+            if (!rtxPipelineConfigured && !rtxVideoFilters.enhanceResolution) {
+                rtxVideoConfigured = false;
+                return true;
+            }
+            if (!rtxVideoFilters.setEnhanceResolution(false, [this](const std::string &filter) {
+                return mpvApi().setPropertyString(mpv, "vf", filter.c_str()) >= 0;
+            })) {
+                return false;
+            }
+            rtxVideoConfigured = false;
+            return true;
+        }
+        if (!rtxPipelineConfigured) return false;
+        if (!rtxVideoFilters.setEnhanceResolution(true, [this](const std::string &filter) {
+            return mpvApi().setPropertyString(mpv, "vf", filter.c_str()) >= 0;
+        })) {
+            return false;
+        }
+        rtxVideoConfigured = true;
+        return true;
     }
 
     bool isPaused() {
@@ -1776,6 +1817,10 @@ private:
     std::mutex mpvMutex;
     mpv_handle *mpv = nullptr;
     bool rtxVideoConfigured = false;
+    bool rtxPipelineConfigured = false;
+    LONG lastLayoutWidth = 0;
+    LONG lastLayoutHeight = 0;
+    bool lastWebViewVisible = false;
     starlit::RtxVideoFilterState rtxVideoFilters;
     std::thread eventThread;
     std::atomic_bool controlsTracksDirty = true;
@@ -2387,6 +2432,9 @@ private:
                                         ).Get(),
                                         &controllerSelf->messageToken
                                     );
+                                    controllerSelf->lastLayoutWidth = 0;
+                                    controllerSelf->lastLayoutHeight = 0;
+                                    controllerSelf->lastWebViewVisible = false;
                                     controllerSelf->layoutNativeSubviews();
                                     std::wstring url = toWide(controlsUrl);
                                     controllerSelf->webView->Navigate(url.c_str());
@@ -2452,6 +2500,7 @@ private:
             }
             setMpvOptionStringLocked("hwdec-codecs", "all");
 
+            rtxPipelineConfigured = rtxVideoEnabled;
             rtxVideoFilters.enhanceResolution = nvidiaRtxSuperResolutionEnabled;
             rtxVideoFilters.convertHdr = enableRtxHdr;
             const auto initialFilter = starlit::rtxVideoFilter(nvidiaRtxSuperResolutionEnabled, false);
@@ -2569,29 +2618,47 @@ private:
         eventThread = std::thread([self]() { self->drainMpvEvents(); });
     }
 
+    bool isRootWindowMinimized() const {
+        if (!hostHwnd || !IsWindow(hostHwnd)) return false;
+        HWND rootWindow = GetAncestor(hostHwnd, GA_ROOT);
+        return rootWindow && IsWindow(rootWindow) && IsIconic(rootWindow);
+    }
+
     void layoutNativeSubviews() {
-        if (!hostHwnd || !IsWindow(hostHwnd)) {
+        if (!hostHwnd || !IsWindow(hostHwnd) || isRootWindowMinimized()) {
             return;
         }
         RECT bounds = {};
         HWND rootWindow = GetAncestor(hostHwnd, GA_ROOT);
         if (rootWindow && IsWindow(rootWindow) && GetPropW(rootWindow, L"NuvioPipOldProc")) {
             GetClientRect(rootWindow, &bounds);
-            LONG rw = std::max<LONG>(1, bounds.right - bounds.left);
-            LONG rh = std::max<LONG>(1, bounds.bottom - bounds.top);
+            LONG rw = bounds.right - bounds.left;
+            LONG rh = bounds.bottom - bounds.top;
+            if (rw <= 0 || rh <= 0) return;
             SetWindowPos(hostHwnd, nullptr, 0, 0, rw, rh, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
         } else {
             GetClientRect(hostHwnd, &bounds);
         }
-        LONG width = std::max<LONG>(1, bounds.right - bounds.left);
-        LONG height = std::max<LONG>(1, bounds.bottom - bounds.top);
-        if (containerHwnd) {
-            SetWindowPos(containerHwnd, HWND_TOP, 0, 0, width, height, SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOCOPYBITS);
+        LONG width = bounds.right - bounds.left;
+        LONG height = bounds.bottom - bounds.top;
+        if (width <= 0 || height <= 0) {
+            return;
         }
-        if (controller) {
-            RECT webBounds = {0, 0, width, height};
-            controller->put_Bounds(webBounds);
+        const bool sizeChanged = width != lastLayoutWidth || height != lastLayoutHeight;
+        if (sizeChanged) {
+            lastLayoutWidth = width;
+            lastLayoutHeight = height;
+            if (containerHwnd) {
+                SetWindowPos(containerHwnd, HWND_TOP, 0, 0, width, height, SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOCOPYBITS);
+            }
+            if (controller) {
+                RECT webBounds = {0, 0, width, height};
+                controller->put_Bounds(webBounds);
+            }
+        }
+        if (controller && !lastWebViewVisible) {
             controller->put_IsVisible(TRUE);
+            lastWebViewVisible = true;
         }
     }
 
@@ -3180,6 +3247,8 @@ LRESULT CALLBACK containerWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPA
             LONG w = LOWORD(lParam);
             LONG h = HIWORD(lParam);
             if (player && player->controller && w > 0 && h > 0) {
+                player->lastLayoutWidth = w;
+                player->lastLayoutHeight = h;
                 RECT webBounds = {0, 0, w, h};
                 player->controller->put_Bounds(webBounds);
             }
@@ -3679,6 +3748,14 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setRtxCompareOrigi
 ) {
     auto player = playerFromHandle(handle);
     return player && player->setRtxCompareOriginal(original == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setRtxSuperResolutionEnabled(
+    JNIEnv *, jobject, jlong handle, jboolean enabled
+) {
+    auto player = playerFromHandle(handle);
+    return player && player->setRtxSuperResolutionEnabled(enabled == JNI_TRUE) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL

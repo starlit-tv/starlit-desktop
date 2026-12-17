@@ -37,7 +37,7 @@ internal fun boostDesktopUiThreadPriority() {
 internal fun createLowPriorityDispatcher(
     namePrefix: String,
     maxThreads: Int,
-    priority: Int = (Thread.NORM_PRIORITY - 2).coerceAtLeast(Thread.MIN_PRIORITY),
+    priority: Int = (Thread.NORM_PRIORITY - 1).coerceAtLeast(Thread.MIN_PRIORITY),
 ): CoroutineDispatcher {
     val threads = maxThreads.coerceAtLeast(1)
     val clampedPriority = priority.coerceIn(Thread.MIN_PRIORITY, Thread.MAX_PRIORITY)

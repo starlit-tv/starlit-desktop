@@ -41,9 +41,11 @@ import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.auth.AuthScreen
 import com.nuvio.app.features.collection.CollectionRepository
 import com.nuvio.app.features.collection.CollectionSyncService
+import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import com.nuvio.app.features.downloads.DownloadsRepository
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import com.nuvio.app.features.library.LibraryRepository
+import com.nuvio.app.features.mdblist.MdbListSettingsRepository
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
@@ -55,7 +57,10 @@ import com.nuvio.app.features.profiles.ProfileRepository
 import com.nuvio.app.features.profiles.ProfileSelectionScreen
 import com.nuvio.app.features.profiles.profileAvatarImageUrl
 import com.nuvio.app.features.settings.DiagnosticsConsentHost
+import com.nuvio.app.features.shuffle.EpisodeShuffleRepository
+import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.trakt.TraktAuthRepository
+import com.nuvio.app.features.trakt.TraktCommentsSettings
 import com.nuvio.app.features.trakt.TraktSettingsRepository
 import com.nuvio.app.features.watched.WatchedRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
@@ -67,7 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal suspend fun warmProfileBoundRepositories() {
-    withContext(Dispatchers.Default) {
+    withContext(Dispatchers.IO) {
         AddonRepository.initialize()
         CollectionRepository.initialize()
         val enabledAddons = AddonRepository.uiState.value.addons.enabledAddons()
@@ -83,6 +88,11 @@ internal suspend fun warmProfileBoundRepositories() {
         WatchedRepository.ensureLoaded()
         WatchProgressRepository.ensureLoaded()
         ContinueWatchingEnrichmentCache.warm(ProfileRepository.activeProfileId)
+        MetaScreenSettingsRepository.ensureLoaded()
+        TmdbSettingsRepository.ensureLoaded()
+        MdbListSettingsRepository.ensureLoaded()
+        EpisodeShuffleRepository.ensureLoaded()
+        TraktCommentsSettings.ensureLoaded()
         CollectionSyncService.startObserving()
         ProfileSettingsSync.startObserving()
     }

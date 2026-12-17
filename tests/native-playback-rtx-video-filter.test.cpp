@@ -54,5 +54,29 @@ int main() {
     RtxVideoFilterState baseline{};
     assert(baseline.apply(false, false, [](const auto &) { assert(false); return false; }));
     assert(rtxVideoFilter(false, true).find("transfer=")==std::string::npos);
+
+    // Live RTX Super Resolution toggle preserves active HDR state and rolls back rejected changes.
+    assert(state.setEnhanceResolution(false, set));
+    assert(!state.enhanceResolution);
+    assert(!state.compareOriginalResolution);
+    assert(state.applied == "d3d11vpp=nvidia-true-hdr");
+    assert(state.setEnhanceResolution(true, set));
+    assert(state.enhanceResolution);
+    assert(state.applied == "d3d11vpp=scale=2:scaling-mode=nvidia:nvidia-true-hdr");
+    allow = false;
+    assert(!state.setEnhanceResolution(false, set));
+    assert(state.enhanceResolution);
+    assert(!state.compareOriginalResolution);
+    assert(state.applied == "d3d11vpp=scale=2:scaling-mode=nvidia:nvidia-true-hdr");
+    allow = true;
+    assert(state.apply(true, true, set));
+    assert(state.compareOriginalResolution);
+    assert(state.applied == "d3d11vpp=nvidia-true-hdr");
+    allow = false;
+    assert(!state.setEnhanceResolution(true, set));
+    assert(state.enhanceResolution);
+    assert(state.compareOriginalResolution);
+    assert(state.applied == "d3d11vpp=nvidia-true-hdr");
+
     std::cout << "RTX policy tests passed\n";
 }

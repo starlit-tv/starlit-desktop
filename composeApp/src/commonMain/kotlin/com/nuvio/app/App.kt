@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,12 +103,21 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
 
     val customThemeColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
 
+    val screenActive = com.nuvio.app.core.ui.LocalScreenActive.current
+    var lastValidDesktopUiScale by remember { mutableFloatStateOf(1f) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val computedScale = if (screenActive && maxWidth.value > 0f && maxHeight.value > 0f) {
+            desktopUiScaleForWindow(maxWidth.value, maxHeight.value).also {
+                lastValidDesktopUiScale = it
+            }
+        } else {
+            lastValidDesktopUiScale
+        }
         NuvioTheme(
             appTheme = selectedTheme,
             amoled = amoledEnabled,
             customThemeColors = customThemeColors,
-            desktopUiScale = desktopUiScaleForWindow(maxWidth.value, maxHeight.value),
+            desktopUiScale = computedScale,
         ) {
             content()
             com.nuvio.app.features.settings.LocalSettingsImportProgressHost()
