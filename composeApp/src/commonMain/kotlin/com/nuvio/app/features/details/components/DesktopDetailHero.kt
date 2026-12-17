@@ -166,7 +166,7 @@ fun DesktopDetailBackdrop(
         val imageUrl = meta.background ?: meta.poster
         if (imageUrl != null) {
             AsyncImage(
-                model = originalTmdbImageUrl(imageUrl),
+                model = if (blurBackdrop) imageUrl else originalTmdbImageUrl(imageUrl),
                 contentDescription = meta.name,
                 modifier = artworkModifier,
                 alignment = BiasAlignment(0f, DesktopBackdropVerticalBias),

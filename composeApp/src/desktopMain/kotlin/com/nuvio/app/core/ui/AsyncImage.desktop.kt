@@ -32,7 +32,7 @@ import org.jetbrains.skia.MipmapMode
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private const val MinCustomDownscaleRatio = 1.08f
+private const val MinCustomDownscaleRatio = 1.5f
 private const val MaxScaledBitmapPixels = 1_250_000L
 
 private val IsWindowsDesktop: Boolean =
@@ -213,7 +213,7 @@ private class ScaledBitmapPainter(
             dstSize = drawSize,
             alpha = alpha,
             colorFilter = colorFilter,
-            filterQuality = FilterQuality.High,
+            filterQuality = FilterQuality.Medium,
         )
     }
 

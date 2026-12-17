@@ -19,7 +19,8 @@ import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
@@ -29,7 +30,17 @@ internal val LocalPosterClickAnchor = staticCompositionLocalOf<((PosterZoomAncho
 
 internal class PosterLiftSource(private val graphicsContext: GraphicsContext) : RememberObserver {
     val layer = graphicsContext.createGraphicsLayer()
-    var bounds: Rect? = null
+    var coordinates: LayoutCoordinates? = null
+    val bounds: Rect?
+        get() = coordinates?.takeIf { it.isAttached }?.let { coords ->
+            val position = coords.positionInRoot()
+            Rect(
+                left = position.x,
+                top = position.y,
+                right = position.x + coords.size.width,
+                bottom = position.y + coords.size.height,
+            )
+        }
     var isLifted by mutableStateOf(false)
         private set
     private var rememberCount = 0
@@ -62,6 +73,7 @@ internal class PosterLiftSource(private val graphicsContext: GraphicsContext) : 
     }
 
     private fun release() {
+        coordinates = null
         if (!layer.isReleased) graphicsContext.releaseGraphicsLayer(layer)
     }
 }
@@ -84,14 +96,8 @@ internal fun Modifier.posterCardClickable(
             source.layer.record { this@drawWithContent.drawContent() }
             if (!source.isLifted) drawLayer(source.layer)
         }
-        .onGloballyPositioned { coordinates ->
-            val position = coordinates.positionInRoot()
-            source.bounds = Rect(
-                left = position.x,
-                top = position.y,
-                right = position.x + coordinates.size.width,
-                bottom = position.y + coordinates.size.height,
-            )
+        .onPlaced { coordinates ->
+            source.coordinates = coordinates
         }
         .then(this)
     if (onClick == null && onLongClick == null) return posterModifier.middleClick(onMiddleClick)

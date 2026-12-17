@@ -290,13 +290,19 @@ private fun NativePlayerSurface(
         onDispose { uninstall?.invoke() }
     }
 
+    LaunchedEffect(controller, nvidiaRtxSuperResolutionEnabled) {
+        controller.updateControls(latestPlayerControlsState.value)
+        withContext(Dispatchers.IO) {
+            controller.setNvidiaRtxSuperResolutionEnabled(nvidiaRtxSuperResolutionEnabled)
+        }
+    }
+
     LaunchedEffect(
         controller,
         sourceAvailable,
         sourceUrl,
         playbackHeaders,
         decoderPriority,
-        nvidiaRtxSuperResolutionEnabled,
         nvidiaRtxHdrEnabled,
         hostFirstFullSizePaintComplete.value,
         initialPositionMs,
@@ -312,7 +318,7 @@ private fun NativePlayerSurface(
             playWhenReady = playWhenReady,
             initialPositionMs = initialPositionMs,
             decoderPriority = decoderPriority,
-            nvidiaRtxSuperResolutionEnabled = nvidiaRtxSuperResolutionEnabled,
+            nvidiaRtxSuperResolutionEnabled = PlayerSettingsRepository.uiState.value.nvidiaRtxSuperResolutionEnabled,
             nvidiaRtxHdrEnabled = nvidiaRtxHdrEnabled,
             onError = { message -> latestOnError.value(message) },
         )

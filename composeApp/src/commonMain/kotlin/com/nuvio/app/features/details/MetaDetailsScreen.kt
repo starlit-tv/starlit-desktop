@@ -184,8 +184,10 @@ import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.isDesktop
 import com.kmpalette.rememberDominantColorState
 import com.kmpalette.extensions.painter.rememberPainterDominantColorState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -334,44 +336,46 @@ fun MetaDetailsScreen(
         trackingSettingsUiState.watchProgressSource,
     ) {
         val meta = displayedMeta ?: return@LaunchedEffect
-        val posterKey = watchedItemKey(meta.type, meta.id)
-        val expectedEpisodeKeys = meta.videos.map { episode ->
-            watchedItemKey(meta.type, meta.id, episode.season, episode.episode)
-        }
-        val matchedEpisodeKeys = expectedEpisodeKeys.filter(watchedUiState.watchedKeys::contains)
-        val completedProgressMatches = meta.videos.count { episode ->
-            val videoId = buildPlaybackVideoId(
-                parentMetaId = meta.id,
-                seasonNumber = episode.season,
-                episodeNumber = episode.episode,
-                fallbackVideoId = episode.id,
-            )
-            progressByVideoId[videoId]?.isEffectivelyCompleted == true
-        }
-        val directItemKeys = watchedUiState.items
-            .asSequence()
-            .filter { item -> item.id == meta.id }
-            .take(10)
-            .joinToString(separator = ",") { item ->
-                watchedItemKey(item.type, item.id, item.season, item.episode)
+        withContext(Dispatchers.Default) {
+            val posterKey = watchedItemKey(meta.type, meta.id)
+            val expectedEpisodeKeys = meta.videos.map { episode ->
+                watchedItemKey(meta.type, meta.id, episode.season, episode.episode)
             }
-        val titleCandidateKeys = watchedUiState.items
-            .asSequence()
-            .filter { item -> item.name.equals(meta.name, ignoreCase = true) }
-            .take(10)
-            .joinToString(separator = ",") { item ->
-                watchedItemKey(item.type, item.id, item.season, item.episode)
+            val matchedEpisodeKeys = expectedEpisodeKeys.filter(watchedUiState.watchedKeys::contains)
+            val completedProgressMatches = meta.videos.count { episode ->
+                val videoId = buildPlaybackVideoId(
+                    parentMetaId = meta.id,
+                    seasonNumber = episode.season,
+                    episodeNumber = episode.episode,
+                    fallbackVideoId = episode.id,
+                )
+                progressByVideoId[videoId]?.isEffectivelyCompleted == true
             }
-        watchedMarkerDiagnosticLog.i {
-            "marker state requestedSource=${trackingSettingsUiState.watchProgressSource} " +
-                "content=${meta.type}:${meta.id} repositoryLoaded=${watchedUiState.isLoaded} " +
-                "remoteLoaded=${watchedUiState.hasLoadedRemoteItems} repositoryItems=${watchedUiState.items.size} " +
-                "posterKey=$posterKey posterInWatched=${posterKey in watchedUiState.watchedKeys} " +
-                "posterInFullyWatched=${posterKey in fullyWatchedSeriesKeys} videos=${meta.videos.size} " +
-                "episodeMarkerMatches=${matchedEpisodeKeys.size} completedProgressMatches=$completedProgressMatches " +
-                "directItemKeys=[$directItemKeys] titleCandidateKeys=[$titleCandidateKeys] " +
-                "expectedEpisodeKeys=[${expectedEpisodeKeys.take(10).joinToString(",")}] " +
-                "repositoryKeySample=[${watchedUiState.watchedKeys.take(10).joinToString(",")}]"
+            val directItemKeys = watchedUiState.items
+                .asSequence()
+                .filter { item -> item.id == meta.id }
+                .take(10)
+                .joinToString(separator = ",") { item ->
+                    watchedItemKey(item.type, item.id, item.season, item.episode)
+                }
+            val titleCandidateKeys = watchedUiState.items
+                .asSequence()
+                .filter { item -> item.name.equals(meta.name, ignoreCase = true) }
+                .take(10)
+                .joinToString(separator = ",") { item ->
+                    watchedItemKey(item.type, item.id, item.season, item.episode)
+                }
+            watchedMarkerDiagnosticLog.i {
+                "marker state requestedSource=${trackingSettingsUiState.watchProgressSource} " +
+                    "content=${meta.type}:${meta.id} repositoryLoaded=${watchedUiState.isLoaded} " +
+                    "remoteLoaded=${watchedUiState.hasLoadedRemoteItems} repositoryItems=${watchedUiState.items.size} " +
+                    "posterKey=$posterKey posterInWatched=${posterKey in watchedUiState.watchedKeys} " +
+                    "posterInFullyWatched=${posterKey in fullyWatchedSeriesKeys} videos=${meta.videos.size} " +
+                    "episodeMarkerMatches=${matchedEpisodeKeys.size} completedProgressMatches=$completedProgressMatches " +
+                    "directItemKeys=[$directItemKeys] titleCandidateKeys=[$titleCandidateKeys] " +
+                    "expectedEpisodeKeys=[${expectedEpisodeKeys.take(10).joinToString(",")}] " +
+                    "repositoryKeySample=[${watchedUiState.watchedKeys.take(10).joinToString(",")}]"
+            }
         }
     }
 
@@ -1252,7 +1256,7 @@ fun MetaDetailsScreen(
                                     heroTrailerFinished = true
                                 },
                             )
-                        } else when (backgroundMode) {
+                        } else if (!useDesktopDetailLayout) when (backgroundMode) {
                             MetaScreenBackgroundMode.Normal -> Unit
                             MetaScreenBackgroundMode.Cinematic -> if (deferredMetaWorkAllowed && backdropUrl != null) {
                                 AsyncImage(
@@ -1305,7 +1309,10 @@ fun MetaDetailsScreen(
                                 },
                             )
 
-                            if (backgroundMode == MetaScreenBackgroundMode.Cinematic) {
+                            val showScrolledCinematicBackdrop by remember {
+                                derivedStateOf { detailScrollOffsetPx() > 1f }
+                            }
+                            if (backgroundMode == MetaScreenBackgroundMode.Cinematic && showScrolledCinematicBackdrop) {
                                 DesktopDetailBackdrop(
                                     meta = meta,
                                     viewportHeight = viewportHeight,

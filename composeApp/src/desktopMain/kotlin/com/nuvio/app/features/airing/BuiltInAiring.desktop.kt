@@ -164,7 +164,7 @@ internal fun AiringBrowser(
     val events = remember(state.snapshot, state.settings, state.now, selectedWindow) {
         selectAiringEvents(state.snapshot.events, state.settings, state.now, selectedWindow)
     }
-    ScreenActivityEffect(repository) { active -> if (active) repository.refresh() }
+    LaunchedEffect(repository) { repository.refresh() }
     LiveCatalogRefreshEffect(repository, enabled = true) { scope.launch { repository.refresh() } }
     LaunchedEffect(selectedWindow, state.settings.airType) {
         rowState.scrollToItem(0)

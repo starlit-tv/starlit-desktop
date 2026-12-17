@@ -202,7 +202,9 @@ fun HomeScreen(
         enabled = networkStatusUiState.condition == NetworkCondition.Online,
     ) {
         if (!HomeRepository.uiState.value.isLoading) {
-            AddonRepository.refreshAll()
+            if (AddonRepository.uiState.value.addons.any { it.enabled && it.manifest == null }) {
+                AddonRepository.refreshAll()
+            }
             HomeRepository.refresh(AddonRepository.uiState.value.addons.enabledAddons(), force = true)
         }
     }
@@ -404,11 +406,14 @@ fun HomeScreen(
     }
     ScreenActivityEffect(activeProfileId, effectiveWatchProgressSource, cwCacheGeneration) { active ->
         if (!active) return@ScreenActivityEffect
-        cachedSnapshots = ContinueWatchingEnrichmentCache.getSnapshots(
+        val nextSnapshots = ContinueWatchingEnrichmentCache.getSnapshots(
             profileId = activeProfileId,
             source = effectiveWatchProgressSource,
         )
-        cachedProjectionGeneration += 1
+        if (cachedSnapshots != nextSnapshots || cachedProjectionGeneration == 0) {
+            cachedSnapshots = nextSnapshots
+            cachedProjectionGeneration += 1
+        }
     }
     val cachedNextUpReleases = remember(cachedSnapshots.first) {
         cachedSnapshots.first.map(::CachedNextUpRelease)
@@ -697,15 +702,17 @@ fun HomeScreen(
         if (completedSeriesCandidates.isEmpty()) {
             nextUpItemsBySeries = emptyMap()
             processedNextUpContentIds = emptySet()
-            saveContinueWatchingSnapshots(
-                profileId = activeProfileId,
-                source = effectiveWatchProgressSource,
-                cacheGeneration = cwCacheGeneration,
-                nextUpItemsBySeries = emptyMap(),
-                visibleContinueWatchingEntries = visibleContinueWatchingEntries,
-                todayIsoDate = CurrentDateProvider.todayIsoDate(),
-                seedLastWatchedMap = emptyMap(),
-            )
+            withContext(Dispatchers.IO) {
+                saveContinueWatchingSnapshots(
+                    profileId = activeProfileId,
+                    source = effectiveWatchProgressSource,
+                    cacheGeneration = cwCacheGeneration,
+                    nextUpItemsBySeries = emptyMap(),
+                    visibleContinueWatchingEntries = visibleContinueWatchingEntries,
+                    todayIsoDate = CurrentDateProvider.todayIsoDate(),
+                    seedLastWatchedMap = emptyMap(),
+                )
+            }
             return@ScreenActivityEffect
         }
 
@@ -738,18 +745,24 @@ fun HomeScreen(
                     conclusivelyProcessedContentIds = cachedResolvedNextUpItems.keys,
                 )
                 withContext(Dispatchers.Main) {
-                    nextUpItemsBySeries = cachedResults
-                    processedNextUpContentIds = cachedResolvedNextUpItems.keys
+                    if (nextUpItemsBySeries != cachedResults) {
+                        nextUpItemsBySeries = cachedResults
+                    }
+                    if (processedNextUpContentIds != cachedResolvedNextUpItems.keys) {
+                        processedNextUpContentIds = cachedResolvedNextUpItems.keys
+                    }
                 }
-                saveContinueWatchingSnapshots(
-                    profileId = activeProfileId,
-                    source = effectiveWatchProgressSource,
-                    cacheGeneration = cwCacheGeneration,
-                    nextUpItemsBySeries = cachedResults,
-                    visibleContinueWatchingEntries = visibleContinueWatchingEntries,
-                    todayIsoDate = CurrentDateProvider.todayIsoDate(),
-                    seedLastWatchedMap = seedLastWatchedMap,
-                )
+                withContext(Dispatchers.IO) {
+                    saveContinueWatchingSnapshots(
+                        profileId = activeProfileId,
+                        source = effectiveWatchProgressSource,
+                        cacheGeneration = cwCacheGeneration,
+                        nextUpItemsBySeries = cachedResults,
+                        visibleContinueWatchingEntries = visibleContinueWatchingEntries,
+                        todayIsoDate = CurrentDateProvider.todayIsoDate(),
+                        seedLastWatchedMap = seedLastWatchedMap,
+                    )
+                }
                 return@withContext
             }
 
@@ -793,6 +806,7 @@ fun HomeScreen(
                     }
                 }
 
+                var lastProgressivePublishAt = kotlin.time.TimeSource.Monotonic.markNow()
                 repeat(candidates.size) {
                     val resolution = results.receive()
                     if (resolution.attempt.isConclusive) {
@@ -807,7 +821,8 @@ fun HomeScreen(
                         }
                     }
 
-                    if (changed || resolution.attempt.isConclusive) {
+                    if ((changed || resolution.attempt.isConclusive) && lastProgressivePublishAt.elapsedNow().inWholeMilliseconds >= 120L) {
+                        lastProgressivePublishAt = kotlin.time.TimeSource.Monotonic.markNow()
                         val resolvedResults = cachedResolvedNextUpItems + freshResults
                         val conclusiveContentIds = cachedResolvedNextUpItems.keys + processedFreshContentIds
                         val progressiveResults = mergeHomeNextUpItemsWithCache(
@@ -819,15 +834,6 @@ fun HomeScreen(
                             nextUpItemsBySeries = progressiveResults
                             processedNextUpContentIds = conclusiveContentIds
                         }
-                        saveContinueWatchingSnapshots(
-                            profileId = activeProfileId,
-                            source = effectiveWatchProgressSource,
-                            cacheGeneration = cwCacheGeneration,
-                            nextUpItemsBySeries = progressiveResults,
-                            visibleContinueWatchingEntries = visibleContinueWatchingEntries,
-                            todayIsoDate = todayIsoDate,
-                            seedLastWatchedMap = seedLastWatchedMap,
-                        )
                     }
                     yield()
                 }

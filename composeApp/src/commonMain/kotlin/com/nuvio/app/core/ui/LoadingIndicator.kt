@@ -34,7 +34,7 @@ fun NuvioLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     size: Dp = NuvioTokens.Space.s40,
-    active: Boolean = LocalScreenActive.current,
+    active: Boolean = LocalScreenActive.current && LocalWindowFocused.current,
 ) {
     val palette = MaterialTheme.themePalette
     val brush = remember(color, palette) {

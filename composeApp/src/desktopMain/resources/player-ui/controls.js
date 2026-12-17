@@ -48,6 +48,7 @@ const diagnosticsModal = document.getElementById("diagnosticsModal");
 const diagnosticsCloseButton = document.getElementById("diagnosticsCloseButton");
 const diagnosticsCopyButton = document.getElementById("diagnosticsCopyButton");
 const diagnosticsCopyStatus = document.getElementById("diagnosticsCopyStatus");
+const rtxSuperResolutionButton = document.getElementById("rtxSuperResolutionButton");
 const rtxCompareButton = document.getElementById("rtxCompareButton");
 const rtxCompareLabel = document.getElementById("rtxCompareLabel");
 const rtxCompareStatus = document.getElementById("rtxCompareStatus");
@@ -247,6 +248,8 @@ let state = {
   resizeModeLabel: "Fit",
   playbackSpeedLabel: "1x",
   isFullscreen: false,
+  showRtxSuperResolution: false,
+  rtxSuperResolutionEnabled: false,
   rtxComparisonAvailable: false,
   rtxShowingOriginal: false,
   rtxComparisonFailed: false,
@@ -1041,6 +1044,14 @@ const autoToggles = [
     fallbackLabel: "Discord audio",
     icon: "icon-discord",
   },
+  {
+    button: rtxSuperResolutionButton,
+    command: "setRtxSuperResolutionEnabled",
+    stateKey: "rtxSuperResolutionEnabled",
+    visibleKey: "showRtxSuperResolution",
+    fallbackLabel: "RTX Super Resolution",
+    icon: "icon-swap",
+  },
 ];
 
 const autoToggleLabel = toggle => toggle.button === surroundUpmixButton
@@ -1099,7 +1110,20 @@ const toggleAutoSetting = command => {
   const toggle = autoToggles.find(item => item.command === command);
   if (!toggle) return false;
   const enabled = !state[toggle.stateKey];
-  state = { ...state, [toggle.stateKey]: enabled };
+  if (command === "setRtxSuperResolutionEnabled" && !enabled) {
+    if (typeof rtxComparisonHeld !== "undefined") rtxComparisonHeld = false;
+    state = {
+      ...state,
+      [toggle.stateKey]: enabled,
+      rtxComparisonAvailable: false,
+      rtxShowingOriginal: false,
+      rtxSuperResolutionActive: false,
+    };
+    if (typeof rtxCompareButton !== "undefined" && rtxCompareButton) setVisible(rtxCompareButton, false);
+    if (typeof rtxCompareStatus !== "undefined" && rtxCompareStatus) rtxCompareStatus.hidden = true;
+  } else {
+    state = { ...state, [toggle.stateKey]: enabled };
+  }
   syncAutoToggleButtons();
   showPlayerToast(`${autoToggleLabel(toggle)}: ${autoToggleStateLabel(enabled)}`, { icon: toggle.icon });
   send(command, enabled ? 1 : 0);
@@ -2977,7 +3001,7 @@ const openMoreMenu = () => {
 
 const syncPlaybackOptions = () => {
   if (!playbackOptionsAnchor) return;
-  const toggles = [autoSkipIntroButton, autoNextEpisodeButton, surroundUpmixButton, discordShareButton].filter(Boolean);
+  const toggles = [autoSkipIntroButton, autoNextEpisodeButton, surroundUpmixButton, discordShareButton, rtxSuperResolutionButton].filter(Boolean);
   const visibleToggles = toggles.filter(button => !button.hidden);
   const onCount = visibleToggles.filter(button => button.getAttribute("aria-pressed") === "true").length;
   const hasRtx = Boolean(rtxCompareButton && !rtxCompareButton.hidden);
@@ -3120,7 +3144,7 @@ const renderChrome = () => {
   setVisible(rtxCompareButton, showRtxCompare);
   if (rtxCompareButton) {
     const original = Boolean(state.rtxShowingOriginal);
-    const label = original ? "Showing original video" : "RTX Super Resolution";
+    const label = original ? "Showing original video" : "Original video";
     const hint = original
       ? "Showing original video without RTX. Release to request the enhancement."
       : "Hold to bypass the RTX filter and compare the same video. NVIDIA App confirms driver activation.";

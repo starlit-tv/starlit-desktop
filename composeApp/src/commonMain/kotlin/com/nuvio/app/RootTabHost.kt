@@ -34,9 +34,10 @@ internal fun RootTabHost(
     content: @Composable (AppScreenTab) -> Unit,
 ) {
     val parentLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val hostActive = active && LocalScreenActive.current && parentLifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val hostStarted = active && parentLifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val screenVisible = LocalScreenActive.current
     val focusManager = LocalFocusManager.current
-    DisposableEffect(selectedTab, hostActive, profileId) {
+    DisposableEffect(selectedTab, hostStarted, profileId) {
         onDispose { focusManager.clearFocus(force = true) }
     }
 
@@ -51,9 +52,11 @@ internal fun RootTabHost(
             content = {
                 displayedTabs.forEach { tab ->
                     key(tab) {
+                        val tabSelected = hostStarted && tab == selectedTab
                         RootTabPane(
                             tab = tab,
-                            active = hostActive && tab == selectedTab,
+                            tabActive = tabSelected,
+                            screenActive = tabSelected && screenVisible,
                             stateHolder = tabStateHolder,
                             content = content,
                         )
@@ -72,24 +75,29 @@ internal fun RootTabHost(
 @Composable
 private fun RootTabPane(
     tab: AppScreenTab,
-    active: Boolean,
+    tabActive: Boolean,
+    screenActive: Boolean,
     stateHolder: SaveableStateHolder,
     content: @Composable (AppScreenTab) -> Unit,
 ) {
     val lifecycleOwner = rememberLifecycleOwner(
-        maxLifecycle = if (active) Lifecycle.State.RESUMED else Lifecycle.State.CREATED,
+        maxLifecycle = when {
+            screenActive -> Lifecycle.State.RESUMED
+            tabActive -> Lifecycle.State.STARTED
+            else -> Lifecycle.State.CREATED
+        },
     )
     CompositionLocalProvider(
         LocalLifecycleOwner provides lifecycleOwner,
-        LocalScreenActive provides active,
+        LocalScreenActive provides screenActive,
     ) {
         stateHolder.SaveableStateProvider(tab.name) {
             Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer()
-                    .focusProperties { canFocus = active }
-                    .pointerInput(active) {
-                        if (!active) {
+                    .focusProperties { canFocus = tabActive }
+                    .pointerInput(tabActive) {
+                        if (!tabActive) {
                             awaitPointerEventScope {
                                 while (true) {
                                     awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -97,7 +105,7 @@ private fun RootTabPane(
                             }
                         }
                     }
-                    .then(if (active) Modifier else Modifier.clearAndSetSemantics {}),
+                    .then(if (tabActive) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
                 content(tab)
             }

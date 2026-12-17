@@ -10,6 +10,7 @@ const html = readFileSync(new URL("controls.html", root), "utf8");
 const css = readFileSync(new URL("controls.css", root), "utf8");
 assert.match(html, /id="discordShareButton"[^>]+data-command="setDiscordShareEnabled"[^>]+aria-pressed="false"/);
 assert.match(html, /id="surroundUpmixButton"[^>]+data-command="setSurroundUpmixEnabled"[^>]+aria-pressed="false"/);
+assert.match(html, /id="rtxSuperResolutionButton"[^>]+data-command="setRtxSuperResolutionEnabled"[^>]+aria-pressed="false"/);
 assert.match(html, /<symbol id="icon-discord"[^>]*>[\s\S]*?fill="currentColor"/);
 assert.ok(html.indexOf('data-command="audio"') < html.indexOf('id="discordShareButton"'));
 assert.ok(css.includes(".option-row.toggle-action[aria-pressed=\"true\"] .option-switch"),
@@ -29,6 +30,8 @@ const toasts = [];
 const context = {
   autoSkipIntroButton: button(), autoNextEpisodeButton: button(),
   discordShareButton: button(), surroundUpmixButton: button(),
+  rtxSuperResolutionButton: button(), rtxCompareButton: button(),
+  rtxCompareStatus: { hidden: true },
   state: {
     showAutoToggles: false,
     showDiscordShare: false,
@@ -36,7 +39,11 @@ const context = {
     showSurroundUpmix: false,
     surroundUpmixEnabled: false,
     surroundUpmixStatus: 0,
+    showRtxSuperResolution: false,
+    rtxSuperResolutionEnabled: false,
+    rtxComparisonAvailable: true,
   },
+  rtxComparisonHeld: false,
   setVisible(element, visible) { element.hidden = !visible; },
   showPlayerToast(message) { toasts.push(message); },
   send(command, value) { sent.push([command, value]); },
@@ -123,4 +130,24 @@ context.state.surroundUpmixHeadsetMode = false;
 context.state.surroundUpmixStatus = 2;
 vm.runInContext("syncAutoToggleButtons()", context);
 assert.match(context.surroundUpmixButton.attributes.title, /Stereo upmixed to 5\.1 PCM/);
+
+// RTX Super Resolution toggle shows on Windows, persists command, and clears comparison when turned off.
+assert.equal(context.rtxSuperResolutionButton.hidden, true);
+context.state.showRtxSuperResolution = true;
+vm.runInContext("syncAutoToggleButtons()", context);
+assert.equal(context.rtxSuperResolutionButton.hidden, false);
+assert.equal(context.rtxSuperResolutionButton.attributes["aria-pressed"], "false");
+assert.equal(vm.runInContext('toggleAutoSetting("setRtxSuperResolutionEnabled")', context), true);
+assert.deepEqual(sent.at(-1), ["setRtxSuperResolutionEnabled", 1]);
+assert.equal(context.rtxSuperResolutionButton.attributes["aria-pressed"], "true");
+assert.equal(toasts.at(-1), "RTX Super Resolution: On");
+context.rtxComparisonHeld = true;
+assert.equal(vm.runInContext('toggleAutoSetting("setRtxSuperResolutionEnabled")', context), true);
+assert.deepEqual(sent.at(-1), ["setRtxSuperResolutionEnabled", 0]);
+assert.equal(sent.some(([command]) => command === "rtxCompareOriginal"), false);
+assert.equal(context.rtxComparisonHeld, false);
+assert.equal(context.rtxSuperResolutionButton.attributes["aria-pressed"], "false");
+assert.equal(toasts.at(-1), "RTX Super Resolution: Off");
+assert.equal(context.state.rtxComparisonAvailable, false);
+assert.equal(context.rtxCompareButton.hidden, true);
 console.log("Discord player button: visibility, on/off commands, and state re-sync passed.");
