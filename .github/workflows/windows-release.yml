@@ -41,6 +41,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-2022
+    timeout-minutes: 75
     # Read-only: this job runs a third-party action; only the publish job may write the release.
     env:
       WEBVIEW2_VERSION: 1.0.4078.44
@@ -147,7 +148,8 @@ jobs:
           if ($env:GITHUB_EVENT_NAME -ne 'pull_request' -and ([string]::IsNullOrWhiteSpace($env:STARLIT_OFFICIAL_SUPABASE_URL) -or [string]::IsNullOrWhiteSpace($env:STARLIT_OFFICIAL_SUPABASE_ANON_KEY))) {
             throw 'Missing STARLIT_OFFICIAL_SUPABASE_URL or STARLIT_OFFICIAL_SUPABASE_ANON_KEY release secret.'
           }
-          & .\gradlew.bat :composeApp:desktopTest :composeApp:packageReleaseInstaller "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT" '-Pcompose.desktop.packaging.checkJdkVendor=false' '-Dorg.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8' '-Pkotlin.daemon.jvmargs=-Xmx3072m' --no-configuration-cache --no-daemon --console=plain
+          # Avoid two competing JVM heaps and a memory-starved Kotlin daemon.
+          & .\gradlew.bat :composeApp:desktopTest :composeApp:packageReleaseInstaller "-Pnuvio.webview2.dir=$env:WEBVIEW2_ROOT" '-Pcompose.desktop.packaging.checkJdkVendor=false' '-Dorg.gradle.jvmargs=-Xmx6144m -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process' --max-workers=2 --no-configuration-cache --no-daemon --console=plain
           if ($LASTEXITCODE -ne 0) { throw 'Tests or packaging failed.' }
       - name: Verify package and write checksums
         shell: pwsh
