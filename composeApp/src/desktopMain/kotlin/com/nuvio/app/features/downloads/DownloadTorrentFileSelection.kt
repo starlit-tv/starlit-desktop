@@ -6,6 +6,9 @@ import com.nuvio.app.features.p2p.TorrServerFile
 internal class DownloadTorrentFileSelectionException(message: String) : IllegalStateException(message)
 
 private val downloadableVideoExtensions = setOf("mkv", "mp4", "avi", "mov", "webm", "m4v", "ts", "m2ts", "wmv", "flv")
+internal fun isDownloadableTorrentVideoPath(path: String): Boolean =
+    path.substringAfterLast('.', "").lowercase() in downloadableVideoExtensions
+
 private val seasonEpisodeInFile = Regex(
     """(?i)(?<![a-z0-9])(?:s0*(\d{1,2})[ ._-]*e0*(\d{1,3})|0*(\d{1,2})x0*(\d{1,3}))(?![0-9])""",
 )
@@ -74,7 +77,7 @@ internal fun selectDownloadTorrentFile(
     requireStrongEpisodeEvidence: Boolean = false,
 ): TorrServerFile {
     val videos = files.filter {
-        it.length > 0 && torrentPath(it.path).substringAfterLast('.', "").lowercase() in downloadableVideoExtensions
+        it.length > 0 && isDownloadableTorrentVideoPath(it.path)
     }
     val hints = (listOfNotNull(filename) + alternateFilenames)
         .map { it.trim().replace('\\', '/').trimStart('/') }.filter { it.isNotBlank() }.distinct()
