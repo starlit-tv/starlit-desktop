@@ -17,6 +17,7 @@ import java.net.InetSocketAddress
 import java.net.URI
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import kotlinx.serialization.encodeToString
@@ -81,26 +82,28 @@ class DownloadUiTest {
     @Test fun severalEpisodesDownloadTogetherAndTheLimitCanBeChangedFromTheQueue() {
         val root = Files.createTempDirectory("downloads-parallel-ui").toFile()
         val original = DownloadDesktopFeatures.directory()
-        val body = ByteArray(4 * 1024 * 1024).also {
-            System.arraycopy(byteArrayOf(0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109), 0, it, 0, 12)
-        }
+        val prefix = byteArrayOf(0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109)
+        val block = ByteArray(64 * 1024)
         val release = CountDownLatch(1)
+        val writers = Executors.newCachedThreadPool { r -> Thread(r).apply { isDaemon = true } }
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-            executor = Executors.newCachedThreadPool { r -> Thread(r).apply { isDaemon = true } }
+            executor = writers
             createContext("/") { exchange ->
                 runCatching {
                     exchange.responseHeaders.add("Content-Type", "video/mp4")
                     exchange.responseHeaders.add("ETag", "\"slow\"")
-                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    // Keep the response open until the test releases it, but continue
+                    // sending real bytes so the rolling download speed stays positive.
+                    exchange.sendResponseHeaders(200, 0)
                     exchange.responseBody.use { out ->
-                        var sent = 0
-                        while (sent < body.size) {
-                            val count = minOf(64 * 1024, body.size - sent)
-                            out.write(body, sent, count); out.flush(); sent += count
-                            if (release.count > 0) Thread.sleep(100) // about 640 KB/s per episode until released
-                        }
+                        out.write(prefix)
+                        do {
+                            out.write(block)
+                            out.flush()
+                        } while (!release.await(100, TimeUnit.MILLISECONDS))
                     }
                 }
+                exchange.close()
             }
             start()
         }
@@ -118,7 +121,6 @@ class DownloadUiTest {
             compose.waitUntil(10_000) {
                 DownloadsRepository.uiState.value.items.count { it.phase == "Downloading" && it.bytesPerSecond > 0 } == 3
             }
-            Thread.sleep(1_500) // let the averaged speed settle before the screenshot
             compose.waitForIdle()
             val overview = hasText("3 active", substring = true) and hasText("Queued: 1", substring = true)
             val queue = hasText("Downloading: 3", substring = true) and hasText("/s  ·  Queued: 1", substring = true)
@@ -135,10 +137,16 @@ class DownloadUiTest {
             release.countDown()
             compose.waitUntil(15_000) { DownloadsRepository.uiState.value.items.all { it.status == DownloadStatus.Completed } }
         } finally {
-            release.countDown(); server.stop(0)
-            DownloadsRepository.pauseActiveDownloads(); DownloadsRepository.clearLocalState(); DownloadsStorage.savePayload("{}")
-            DownloadDesktopFeatures.setParallelDownloads(DefaultParallelDownloads)
-            DownloadDesktopFeatures.setDirectory(File(requireNotNull(original))); root.deleteRecursively()
+            try {
+                // Invalidate every active/queued job before EOF can start the next episode.
+                DownloadsRepository.pauseActiveDownloads()
+            } finally {
+                release.countDown()
+                try { server.stop(0) } finally { writers.shutdownNow() }
+                DownloadsRepository.clearLocalState(); DownloadsStorage.savePayload("{}")
+                DownloadDesktopFeatures.setParallelDownloads(DefaultParallelDownloads)
+                DownloadDesktopFeatures.setDirectory(File(requireNotNull(original))); root.deleteRecursively()
+            }
         }
     }
 
