@@ -106,7 +106,7 @@ internal fun rememberSkeletonProgress(): State<Float> {
 
 @Composable
 private fun SkeletonAnimationConsumer(animation: SkeletonAnimation?) {
-    val active = LocalScreenActive.current
+    val active = LocalScreenActive.current && LocalWindowFocused.current
     DisposableEffect(animation, active) {
         if (animation != null && active) animation.consumers++
         onDispose {

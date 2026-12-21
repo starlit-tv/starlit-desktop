@@ -17,7 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.painterResource
@@ -31,6 +33,7 @@ import com.nuvio.app.core.deeplink.handleAppUrl
 import com.nuvio.app.core.diagnostics.SentryInitializer
 import com.nuvio.app.core.windows.runElevatedHelperTask
 import com.nuvio.app.core.ui.LocalScreenActive
+import com.nuvio.app.core.ui.LocalWindowFocused
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.core.ui.ProvideDesktopWindowInsets
 import com.nuvio.app.features.discordrpc.DiscordPresenceManager
@@ -351,7 +354,24 @@ private fun runDesktopApplication(args: Array<String>, singleInstance: DesktopSi
             }
 
             if (smokePlayerUrl == null) {
-                CompositionLocalProvider(LocalScreenActive provides !windowState.isMinimized) {
+                var isWindowFocused by remember(window) { mutableStateOf(window.isFocused) }
+                DisposableEffect(window) {
+                    val listener = object : java.awt.event.WindowFocusListener {
+                        override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
+                            isWindowFocused = true
+                        }
+                        override fun windowLostFocus(e: java.awt.event.WindowEvent?) {
+                            isWindowFocused = false
+                        }
+                    }
+                    isWindowFocused = window.isFocused
+                    window.addWindowFocusListener(listener)
+                    onDispose { window.removeWindowFocusListener(listener) }
+                }
+                CompositionLocalProvider(
+                    LocalScreenActive provides !windowState.isMinimized,
+                    LocalWindowFocused provides isWindowFocused,
+                ) {
                     ProvideDesktopWindowInsets(isFullscreen = windowState.placement == WindowPlacement.Fullscreen) {
                         App()
                     }

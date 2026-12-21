@@ -11,7 +11,7 @@ internal class DesktopP2pSeekWatchdog(
         val positionMs: Long,
         val requestedAtMs: Long,
         var lastProgressAtMs: Long = requestedAtMs,
-        var bufferedAheadMs: Long = 0L,
+        var bestBufferedAheadMs: Long = 0L,
         var stalled: Boolean = false,
     )
 
@@ -29,8 +29,12 @@ internal class DesktopP2pSeekWatchdog(
             return
         }
         if (!buffering) return
-        if (bufferedAheadMs > current.bufferedAheadMs) current.lastProgressAtMs = now
-        current.bufferedAheadMs = bufferedAheadMs
+        // A fluctuating estimate can repeatedly regain the same bytes without
+        // ever filling the buffer. Only new progress extends this seek's deadline.
+        if (bufferedAheadMs > current.bestBufferedAheadMs) {
+            current.lastProgressAtMs = now
+            current.bestBufferedAheadMs = bufferedAheadMs
+        }
         current.stalled = now - current.lastProgressAtMs >= STALL_TIMEOUT_MS
     }
 

@@ -993,6 +993,7 @@ val buildWindowsPlayerBridge = tasks.register<Exec>("buildWindowsPlayerBridge") 
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/discord_share_protocol.h"))
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/discord_share_safety.h"))
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/surround_upmix_policy.h"))
+    inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/rtx_video_filter_policy.h"))
     inputs.file("src/desktopMain/native/playback_diagnostics.h")
     inputs.file("src/desktopMain/native/mpv_load_error.h")
     inputs.file(layout.projectDirectory.file("src/desktopMain/native/windows/file_dialogs.h"))
@@ -1484,11 +1485,17 @@ compose.desktop {
         val smokePlayerUrl = providers.gradleProperty("nuvio.desktop.smokePlayerUrl").orNull
             ?: System.getenv("NUVIO_DESKTOP_SMOKE_PLAYER_URL")
         jvmArgs += listOfNotNull(
+            "-Xms128m",
+            "-Xmx1024m",
             "-XX:+UseG1GC",
-            "-XX:MaxGCPauseMillis=16",
+            "-XX:MaxGCPauseMillis=35",
             "-XX:+ParallelRefProcEnabled",
+            "-XX:+UseStringDeduplication",
             "-XX:G1ReservePercent=15",
             "-XX:InitiatingHeapOccupancyPercent=35",
+            "-XX:G1PeriodicGCInterval=60000",
+            "-XX:+G1PeriodicGCInvokesConcurrent",
+            "-XX:G1PeriodicGCSystemLoadThreshold=0",
             "-XX:SoftRefLRUPolicyMSPerMB=50",
             "-Dapple.awt.application.appearance=NSAppearanceNameDarkAqua",
             // Keep AWT from loading its own GTK (Swing L&F/file dialogs): the

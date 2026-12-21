@@ -53,6 +53,20 @@ struct RtxVideoFilterState {
         compareOriginalResolution = compareOriginal;
         return true;
     }
+
+    template <typename SetFilter>
+    bool setEnhanceResolution(bool enabled, SetFilter set) {
+        if (enhanceResolution == enabled && !compareOriginalResolution) return true;
+        const bool previousEnhance = enhanceResolution;
+        const bool previousCompare = compareOriginalResolution;
+        enhanceResolution = enabled;
+        if (!apply(false, true, set)) {
+            enhanceResolution = previousEnhance;
+            compareOriginalResolution = previousCompare;
+            return false;
+        }
+        return true;
+    }
 };
 
 } // namespace starlit

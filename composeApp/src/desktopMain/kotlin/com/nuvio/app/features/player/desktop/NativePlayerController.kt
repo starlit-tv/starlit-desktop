@@ -70,6 +70,7 @@ internal class NativePlayerController(
     private val releaseTimeoutMs: Long = 10_000L,
     private val onCreateWaitCompleted: () -> Unit = {},
     private val nativeSetRtxCompareOriginal: (Long, Boolean) -> Boolean = NativePlayerBridge::setRtxCompareOriginal,
+    private val nativeSetRtxSuperResolutionEnabled: (Long, Boolean) -> Boolean = NativePlayerBridge::setRtxSuperResolutionEnabled,
     private val nativeSetDiscordShareEnabled: (Long, Boolean, Boolean) -> Boolean = NativePlayerBridge::setDiscordShareEnabled,
     private val nativeSetSurroundUpmixMode: (Long, Int) -> Boolean = NativePlayerBridge::setSurroundUpmixMode,
     private val playbackErrorMessage: () -> String = { "Unable to play this stream." },
@@ -187,7 +188,11 @@ internal class NativePlayerController(
     // Accessed under lifecycleLock: a proxy belongs to exactly one accepted handle.
     private var headerProxy: HlsHeaderProxy? = null
     private var headerProxyHandle = 0L
+    private val rtxToggleLock = Any()
     private var controlsState = PlayerControlsState()
+    @Volatile
+    private var rtxSuperResolutionEnabled = false
+    @Volatile
     private var rtxComparisonAvailable = false
     private var rtxShowingOriginal = false
     private var rtxComparisonFailed = false
@@ -504,8 +509,9 @@ internal class NativePlayerController(
                             "attach created handle=$created source=${resolvedSource.toPlaybackLogKey()} " +
                                 "initialPositionMs=${pending.initialPositionMs}"
                         }
-                        rtxComparisonAvailable =
+                        rtxSuperResolutionEnabled =
                             DesktopHostOs.current == DesktopHostOs.WINDOWS && pending.nvidiaRtxSuperResolutionEnabled
+                        rtxComparisonAvailable = rtxSuperResolutionEnabled
                         rtxShowingOriginal = false
                         rtxComparisonFailed = false
                         lastSentControlsStructureKey = null
@@ -607,6 +613,9 @@ internal class NativePlayerController(
         val showDiscordShare = DiscordShareModeSettings.isSupported
         val isDiscordShareEnabled = showDiscordShare && DiscordShareModeSettings.enabled.value
         val showSurroundUpmix = DesktopHostOs.current == DesktopHostOs.WINDOWS
+        val showRtxSuperResolution = DesktopHostOs.current == DesktopHostOs.WINDOWS
+        val isRtxSuperResolutionEnabled = showRtxSuperResolution &&
+            PlayerSettingsRepository.uiState.value.nvidiaRtxSuperResolutionEnabled
         val surroundUpmixEnabled = surroundUpmixMode != 0
         val displayedSurroundMode =
             if (surroundUpmixMode == 0) SurroundUpmixSettings.preferredMode else surroundUpmixMode
@@ -623,6 +632,8 @@ internal class NativePlayerController(
             state = stateWithVolume.nativeControlsStructureKey(),
             isFullscreen = isFullscreen,
             isInPip = DesktopPlayerPictureInPicture.isEnabled,
+            showRtxSuperResolution = showRtxSuperResolution,
+            rtxSuperResolutionEnabled = isRtxSuperResolutionEnabled,
             rtxComparisonAvailable = rtxComparisonAvailable,
             rtxShowingOriginal = rtxShowingOriginal,
             rtxComparisonFailed = rtxComparisonFailed,
@@ -649,6 +660,8 @@ internal class NativePlayerController(
             current,
             stateWithVolume.toControlsJson(
                 isFullscreen = isFullscreen,
+                showRtxSuperResolution = showRtxSuperResolution,
+                rtxSuperResolutionEnabled = isRtxSuperResolutionEnabled,
                 rtxComparisonAvailable = rtxComparisonAvailable,
                 rtxShowingOriginal = rtxShowingOriginal,
                 rtxComparisonFailed = rtxComparisonFailed,
@@ -717,6 +730,93 @@ internal class NativePlayerController(
         }
     }
 
+    fun setNvidiaRtxSuperResolutionEnabled(enabled: Boolean) {
+        if (DesktopHostOs.current != DesktopHostOs.WINDOWS) return
+        synchronized(rtxToggleLock) {
+            var needsAttachForInFlightCreate = false
+            val current = synchronized(lifecycleLock) {
+                if (handle == 0L) {
+                    val pending = pendingSource
+                    if (pending != null && pending.nvidiaRtxSuperResolutionEnabled != enabled) {
+                        pendingSource = pending.copy(nvidiaRtxSuperResolutionEnabled = enabled)
+                        needsAttachForInFlightCreate = true
+                    }
+                    0L
+                } else {
+                    handle
+                }
+            }
+            val refreshControls: () -> Unit = {
+                lastSentControlsStructureKey = null
+                updateControls(controlsState)
+            }
+            fun applyOnEdt(block: () -> Unit) {
+                if (SwingUtilities.isEventDispatchThread()) block() else SwingUtilities.invokeLater(block)
+            }
+            if (current == 0L) {
+                if (needsAttachForInFlightCreate) {
+                    attachPending()
+                } else {
+                    rtxSuperResolutionEnabled = enabled
+                    rtxComparisonAvailable = enabled
+                    applyOnEdt {
+                        rtxShowingOriginal = false
+                        rtxComparisonFailed = false
+                        refreshControls()
+                    }
+                }
+                return
+            }
+            if (rtxSuperResolutionEnabled == enabled && rtxComparisonAvailable == enabled) return
+            val appliedLive = runCatching { nativeSetRtxSuperResolutionEnabled(current, enabled) }
+                .onFailure { error -> log.w(error) { "RTX Super Resolution live toggle failed" } }
+                .getOrDefault(false)
+            if (appliedLive) {
+                synchronized(lifecycleLock) {
+                    val pending = pendingSource
+                    if (handle == current && pending != null && pending.nvidiaRtxSuperResolutionEnabled != enabled) {
+                        pendingSource = pending.copy(nvidiaRtxSuperResolutionEnabled = enabled)
+                    }
+                }
+                rtxSuperResolutionEnabled = enabled
+                rtxComparisonAvailable = enabled
+                applyOnEdt {
+                    rtxShowingOriginal = false
+                    rtxComparisonFailed = false
+                    refreshControls()
+                }
+                return
+            }
+            if (enabled) {
+                val resumePosMs = runCatching { NativePlayerBridge.positionMs(current) }
+                    .getOrElse { controlsState.positionMs }
+                    .coerceAtLeast(0L)
+                val shouldPlay = !runCatching { NativePlayerBridge.isPaused(current) }.getOrDefault(false)
+                val canReattach = synchronized(lifecycleLock) {
+                    val pending = pendingSource
+                    if (handle == current && !releaseRequested && terminalReleaseFailure == null && pending != null) {
+                        pendingSource = pending.copy(
+                            nvidiaRtxSuperResolutionEnabled = true,
+                            initialPositionMs = resumePosMs,
+                            playWhenReady = shouldPlay,
+                        )
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (canReattach) attachPending()
+            } else {
+                rtxSuperResolutionEnabled = false
+                rtxComparisonAvailable = false
+                applyOnEdt {
+                    rtxShowingOriginal = false
+                    refreshControls()
+                }
+            }
+        }
+    }
+
     fun setResizeMode(mode: PlayerResizeMode) {
         rememberedResizeMode = mode
         handle.takeIf { it != 0L }?.let { current ->
@@ -772,6 +872,11 @@ internal class NativePlayerController(
                 }
             }
             "cursorActivity" -> host.noteCursorActivity()
+            "setRtxSuperResolutionEnabled" -> {
+                if (DesktopHostOs.current == DesktopHostOs.WINDOWS) {
+                    PlayerSettingsRepository.setNvidiaRtxSuperResolutionEnabled(value >= 0.5)
+                }
+            }
             "rtxCompareOriginal" -> {
                 val current = handle
                 if (current == 0L || !rtxComparisonAvailable) return
@@ -1592,6 +1697,8 @@ private data class NativeControlsStructureKey(
     val state: PlayerControlsState,
     val isFullscreen: Boolean,
     val isInPip: Boolean,
+    val showRtxSuperResolution: Boolean,
+    val rtxSuperResolutionEnabled: Boolean,
     val rtxComparisonAvailable: Boolean,
     val rtxShowingOriginal: Boolean,
     val rtxComparisonFailed: Boolean,
@@ -1609,6 +1716,8 @@ private data class NativeControlsStructureKey(
 
 internal fun PlayerControlsState.toControlsJson(
     isFullscreen: Boolean = false,
+    showRtxSuperResolution: Boolean = false,
+    rtxSuperResolutionEnabled: Boolean = false,
     rtxComparisonAvailable: Boolean = false,
     rtxShowingOriginal: Boolean = false,
     rtxComparisonFailed: Boolean = false,
@@ -1660,6 +1769,10 @@ internal fun PlayerControlsState.toControlsJson(
         appendJsonField("playbackSpeedLabel", playbackSpeedLabel)
         append(',')
         appendJsonField("isFullscreen", isFullscreen)
+        append(',')
+        appendJsonField("showRtxSuperResolution", showRtxSuperResolution)
+        append(',')
+        appendJsonField("rtxSuperResolutionEnabled", rtxSuperResolutionEnabled)
         append(',')
         appendJsonField("rtxComparisonAvailable", rtxComparisonAvailable)
         append(',')

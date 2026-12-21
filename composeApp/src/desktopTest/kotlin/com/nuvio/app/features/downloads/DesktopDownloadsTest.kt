@@ -916,8 +916,15 @@ class DesktopDownloadsTest {
         assertEquals(3, calls.get())
         assertEquals(listOf(4), files.map { it.id })
 
-        val missing = object : DesktopTorrentBackend by backend {
+        val retiredRoute = object : DesktopTorrentBackend by backend {
             override suspend fun getTorrentStats(hash: String): TorrServerStats =
+                throw DesktopTorrentEngineUnavailable("Retired stream", httpStatusCode = 404)
+            override suspend fun getTorrentFiles(hash: String) = files
+        }
+        assertEquals(files, awaitDownloadTorrentMetadata(retiredRoute, "fixture", timeoutMs = 1_000))
+
+        val missing = object : DesktopTorrentBackend by backend {
+            override suspend fun getTorrentFiles(hash: String): List<TorrServerFile> =
                 throw DesktopTorrentEngineUnavailable("Missing", httpStatusCode = 404)
         }
         val failure = assertFailsWith<DesktopTorrentEngineUnavailable> {
@@ -932,7 +939,7 @@ class DesktopDownloadsTest {
         assertEquals(404, exhausted.httpStatusCode)
         assertEquals(3, restores.get(), "Repeated 404s must not cause an unbounded re-add loop")
         val neverReady = object : DesktopTorrentBackend by backend {
-            override suspend fun getTorrentStats(hash: String) = TorrServerStats(0, 0, 0, 0, 0, 0, 16, emptyList())
+            override suspend fun getTorrentFiles(hash: String) = emptyList<TorrServerFile>()
         }
         assertFailsWith<TimeoutCancellationException> {
             awaitDownloadTorrentMetadata(neverReady, "offline", timeoutMs = 50, pollMs = 5)

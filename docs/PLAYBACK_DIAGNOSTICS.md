@@ -102,7 +102,9 @@ its peer discovery.
 If a seek stalls without buffering progress for 12 seconds, Starlit reconnects
 the torrent once and starts playback at the requested position. This requires
 the selected bytes to be available from the torrent. Each new seek can request
-its own recovery.
+its own recovery. The deadline resets when the buffer grows beyond its previous
+maximum for that seek. Repeated fluctuations between the same two estimates
+do not keep a stalled seek alive.
 
 ## Windows local-file seeking
 

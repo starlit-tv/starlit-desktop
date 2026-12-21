@@ -21,6 +21,8 @@ class NativePlayerControlsStateTest {
         assertEquals(0, json.getValue("videoWidth").jsonPrimitive.int)
         assertEquals(0, json.getValue("videoHeight").jsonPrimitive.int)
         assertTrue(json.getValue("skipSegments").jsonArray.isEmpty())
+        assertFalse(json.getValue("showRtxSuperResolution").jsonPrimitive.boolean)
+        assertFalse(json.getValue("rtxSuperResolutionEnabled").jsonPrimitive.boolean)
         assertFalse(json.getValue("rtxSuperResolutionActive").jsonPrimitive.boolean)
     }
 
@@ -59,10 +61,27 @@ class NativePlayerControlsStateTest {
     @Test fun `rtx original comparison disables active filter flag`() {
         val json = Json.parseToJsonElement(
             PlayerControlsState().toControlsJson(
+                showRtxSuperResolution = true,
+                rtxSuperResolutionEnabled = true,
                 rtxComparisonAvailable = true,
                 rtxShowingOriginal = true,
             ),
         ).jsonObject
+        assertTrue(json.getValue("showRtxSuperResolution").jsonPrimitive.boolean)
+        assertTrue(json.getValue("rtxSuperResolutionEnabled").jsonPrimitive.boolean)
+        assertFalse(json.getValue("rtxSuperResolutionActive").jsonPrimitive.boolean)
+    }
+
+    @Test fun `rtx toggle off clears active and comparison flags`() {
+        val json = Json.parseToJsonElement(
+            PlayerControlsState().toControlsJson(
+                showRtxSuperResolution = true,
+                rtxSuperResolutionEnabled = false,
+                rtxComparisonAvailable = false,
+            ),
+        ).jsonObject
+        assertTrue(json.getValue("showRtxSuperResolution").jsonPrimitive.boolean)
+        assertFalse(json.getValue("rtxSuperResolutionEnabled").jsonPrimitive.boolean)
         assertFalse(json.getValue("rtxSuperResolutionActive").jsonPrimitive.boolean)
     }
 }

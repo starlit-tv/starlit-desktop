@@ -70,6 +70,8 @@ internal object NativePlayerBridge {
     external fun setDiscordShareEnabled(handle: Long, enabled: Boolean, showWindow: Boolean): Boolean
     /** Windows only: switch the current video filter for a temporary RTX A/B preview. */
     external fun setRtxCompareOriginal(handle: Long, original: Boolean): Boolean
+    /** Windows only: toggle RTX Video Super Resolution on the active mpv video filter chain. */
+    external fun setRtxSuperResolutionEnabled(handle: Long, enabled: Boolean): Boolean
     external fun seekTo(handle: Long, positionMs: Long)
     external fun seekBy(handle: Long, offsetMs: Long)
     external fun setSpeed(handle: Long, speed: Float)

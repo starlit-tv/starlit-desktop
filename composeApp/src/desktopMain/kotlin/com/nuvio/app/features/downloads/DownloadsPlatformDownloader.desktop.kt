@@ -693,8 +693,7 @@ internal suspend fun awaitDownloadTorrentMetadata(backend: DesktopTorrentBackend
     var files: List<TorrServerFile> = emptyList()
     var missingRecoveries = 0
     fun ready(): Boolean {
-        val videos = files.filter { file -> file.path.substringAfterLast('.', "").lowercase() in
-            setOf("mkv", "mp4", "avi", "mov", "webm", "m4v", "ts", "m2ts", "wmv", "flv") }
+        val videos = files.filter { isDownloadableTorrentVideoPath(it.path) }
         if (videos.none { it.path.isNotBlank() && it.length > 0 } ||
             files.any { it.path.isBlank() && it.length > 0 }) return false
         val incomplete = videos.filter { it.length <= 0 }
@@ -709,9 +708,11 @@ internal suspend fun awaitDownloadTorrentMetadata(backend: DesktopTorrentBackend
                         requireSeasonEvidence = false) == true)
         }
     }
-    while (!ready()) {
+    var metadataReady = false
+    while (!metadataReady) {
         try {
-            files = backend.getTorrentStats(hash).files
+            // Recovery must revalidate the file even if the previous stream no longer exists.
+            files = backend.getTorrentFiles(hash)
         } catch (e: CancellationException) {
             throw e
         } catch (e: DesktopTorrentEngineUnavailable) {
@@ -731,7 +732,8 @@ internal suspend fun awaitDownloadTorrentMetadata(backend: DesktopTorrentBackend
         } catch (e: IOException) {
             if (!backend.isHealthy()) throw DesktopTorrentEngineUnavailable("Torrent engine stopped while fetching metadata", e)
         }
-        if (!ready()) delay(pollMs)
+        metadataReady = ready()
+        if (!metadataReady) delay(pollMs)
     }
     files
 }

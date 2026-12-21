@@ -12,17 +12,46 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import org.junit.Assume.assumeTrue
 
 class StarlitEngineBackendTest {
+    @Test fun inspectorSkipsABusyNativeBackend() = runBlocking {
+        val starting = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val backend = StarlitEngineBackend(File("data"), File("pieces"), {
+            starting.complete(Unit)
+            runBlocking { withTimeout(10_000) { release.await() } }
+            error("Fixture stopped before engine creation")
+        })
+        val preparation = async(Dispatchers.IO) {
+            assertFailsWith<DesktopTorrentEngineUnavailable> { backend.prepare(P2pSettingsUiState()) }
+        }
+        try {
+            withTimeout(5_000) {
+                starting.await()
+                assertNull(backend.tryGetTorrentStats("0".repeat(40)))
+            }
+        } finally {
+            release.complete(Unit)
+            preparation.await()
+        }
+        Unit
+    }
+
     @Test fun profilesAndStoragePreserveUserPreferences() {
         val data = File("state")
         val cache = File("pieces")
@@ -80,7 +109,9 @@ class StarlitEngineBackendTest {
                 }.httpStatusCode)
                 val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
                 val hash = backend.addTorrentData(torrent, seed.torrentUrl)
-                val file = backend.getTorrentStats(hash).files.single()
+                val files = backend.getTorrentFiles(hash)
+                val file = files.single()
+                assertSame(files, backend.getTorrentStats(hash).files)
                 assertEquals(payload.size.toLong(), file.length)
                 assertEquals(1, file.id)
                 val url = backend.getStreamUrl(seed.torrentUrl, file.id)
@@ -92,6 +123,9 @@ class StarlitEngineBackendTest {
                     assertContentEquals(payload.copyOfRange(start, end + 1), response.body())
                 }
                 assertTrue(seed.blocksServed.get() > 0)
+                val live = checkNotNull(backend.tryGetTorrentStats(hash))
+                assertSame(files, live.files)
+                assertEquals(file.length, live.torrentSize)
                 if (mode == NuvioStreamMode.VERIFIED_PLAYBACK) {
                     val cached = readRange(client, "$url/cache", 0, 8191)
                     assertEquals(206, cached.statusCode())
@@ -105,6 +139,9 @@ class StarlitEngineBackendTest {
                 assertEquals(404, readRange(client, url, 0, 8191).statusCode())
                 assertEquals(404, readRange(client, "$url/cache", 0, 8191).statusCode())
                 backend.dropTorrent(hash)
+                assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> {
+                    backend.getTorrentFiles(hash)
+                }.httpStatusCode)
                 assertEquals(404, assertFailsWith<DesktopTorrentEngineUnavailable> { backend.getTorrentStats(hash) }.httpStatusCode)
                 assertEquals(404, readRange(client, nextUrl, 0, 8191).statusCode())
                 seed.close()

@@ -18,6 +18,12 @@ Playback keeps a single selected file route in an isolated leased cache generati
 
 A recovered download requests a fresh tokenized URL only after revalidating the selected file identity. A mismatched legacy partial-file proof is not reused. Completed files are not changed. Closing or switching playback retires its old route, and idle retirement stops the native session. Cache cleanup deletes only a verified generation owned by this app instance. Old unmarked TorrServer cache data is deliberately preserved rather than deleted without ownership evidence.
 
+## Live status and recovery
+
+The native adapter keeps one immutable file list per backend. It refreshes the list when validating a warm torrent and discards it on route closure, torrent removal or engine shutdown. Progress checks still read current stream and engine counters. A busy backend skips optional download inspection while it replaces a stream.
+
+During download recovery the adapter reads the torrent file list independently of the retired stream. The downloader checks the selected file against that list before resuming. An expired stream can no longer make an available torrent appear to be missing.
+
 ## Local fingerprinting
 
 The active loopback route exposes a bounded `/cache` endpoint that serves only already hash-verified pieces. It does not create new peer requests or modify scheduling. Unavailable cache ranges stop opportunistic scanning; the existing player buffering and download integrity checks remain in place.

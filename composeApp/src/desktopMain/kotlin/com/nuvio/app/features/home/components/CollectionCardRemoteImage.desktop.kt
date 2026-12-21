@@ -21,6 +21,7 @@ import coil3.request.ImageRequest
 import com.nuvio.app.core.concurrent.createLowPriorityDispatcher
 import com.nuvio.app.core.storage.DesktopStorage
 import com.nuvio.app.core.ui.LocalScreenActive
+import com.nuvio.app.core.ui.LocalWindowFocused
 import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -229,7 +230,7 @@ internal actual fun CollectionCardRemoteImage(
 ) {
     val hoverInteractionSource = remember { MutableInteractionSource() }
     val isHovered by hoverInteractionSource.collectIsHoveredAsState()
-    val screenActive = LocalScreenActive.current
+    val screenActive = LocalScreenActive.current && LocalWindowFocused.current
 
     val shouldAnimate = screenActive && animateIfPossible && (isHovered || staticImageUrl.isNullOrBlank())
 

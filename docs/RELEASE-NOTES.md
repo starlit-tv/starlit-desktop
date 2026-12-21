@@ -1,3 +1,12 @@
+## Starlit 2.2.0
+
+### Desktop
+
+- Toggle NVIDIA RTX Super Resolution directly from the Windows player's Playback options menu. When active on the D3D11 pipeline it switches live without interrupting playback; otherwise enabling it re-attaches at your current position. The `Original video` hold-to-compare control stays available while enabled.
+- Improve desktop responsiveness when minimizing, restoring, and multitasking under heavy load by preserving the active tab's lifecycle and display scale while minimized, hiding and skipping idle WebView2 layout/script updates when minimized, pausing decorative animations when unfocused, pacing background catalog refreshes, and bounding JVM heap memory with periodic idle reclamation.
+- Speed up startup, scrolling, and details pages by keeping repository and cache writes off the UI thread, removing redundant per-item Continue Watching disk writes and per-frame poster bounds lookups, and dropping duplicate blurred 4K backdrop work on desktop.
+- Reduce desktop torrent engine scheduling and monitoring overhead, and recover more reliably when torrent playback seeks or routes stall.
+
 ## Starlit 2.1.1
 
 ### Desktop

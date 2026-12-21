@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.nuvio.app.core.ui.LocalScreenActive
+import com.nuvio.app.core.ui.LocalWindowFocused
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -142,7 +143,7 @@ internal fun rememberMemberBadgeGradientBrush(
     style: MemberBadgeStyle,
     size: IntSize,
 ): Brush {
-    val gradientProgress = if (LocalScreenActive.current) {
+    val gradientProgress = if (LocalScreenActive.current && LocalWindowFocused.current) {
         val gradientTransition = rememberInfiniteTransition(label = "memberBadgeGradient")
         val progress by gradientTransition.animateFloat(
             initialValue = 0f,

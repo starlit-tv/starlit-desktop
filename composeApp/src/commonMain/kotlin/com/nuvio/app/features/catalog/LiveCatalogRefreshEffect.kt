@@ -21,12 +21,13 @@ internal fun LiveCatalogRefreshEffect(key: Any?, enabled: Boolean, onRefresh: ()
         if (!active || !enabled) return@ScreenActivityEffect
         AppForegroundMonitor.events().collectLatest { visibility ->
             if (visibility != AppVisibility.Foreground) return@collectLatest
+            delay(2_500L)
             while (true) {
-                if (lastRefresh[0].elapsedNow().inWholeSeconds >= 30) {
+                if (lastRefresh[0].elapsedNow().inWholeSeconds >= 15 * 60) {
                     lastRefresh[0] = TimeSource.Monotonic.markNow()
                     refresh.value()
                 }
-                delay(60_000L)
+                delay(15 * 60_000L)
             }
         }
     }
