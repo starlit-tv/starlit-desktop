@@ -1,4 +1,4 @@
-## Starlit 2.2.1
+## Starlit 2.2.2
 
 ### Desktop
 
