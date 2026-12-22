@@ -1,3 +1,11 @@
+## Starlit 2.2.1
+
+### Desktop
+
+- Keep desktop torrent startup responsive when the network drops or changes during metadata lookup by showing a waiting-for-network state and retrying automatically once a stable connection returns.
+- Reuse the active metadata lookup and peer discovery when selecting the same torrent again during startup, and keep cold magnet discovery active while other torrents are added.
+- Reduce desktop torrent metadata polling and native progress-sampling overhead.
+
 ## Starlit 2.2.0
 
 ### Desktop
