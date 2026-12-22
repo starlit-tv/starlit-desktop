@@ -4,7 +4,9 @@ import com.sun.net.httpserver.HttpServer
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -27,9 +29,11 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
     val blocksServed = AtomicInteger()
     val failure = AtomicReference<Throwable?>()
     private val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { this.executor = executor }
+    private val peerServer = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
     private val pieceLength = 256 * 1024
     private val pieceCount = (payload.size + pieceLength - 1) / pieceLength
     val torrentUrl = "http://127.0.0.1:${http.address.port}/fixture.torrent"
+    internal val infoHash: ByteArray
 
     init {
         val pieces = (payload.indices step pieceLength).flatMap { offset ->
@@ -39,8 +43,16 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
         val info = "d6:lengthi${payload.size}e4:name".toByteArray() + bencode("fixture.mp4") +
             "12:piece lengthi${pieceLength}e6:pieces".toByteArray() + bencode(pieces) + "7:privatei1ee".toByteArray()
         val hash = MessageDigest.getInstance("SHA-1").digest(info)
+        infoHash = hash
         val torrent = "d8:announce".toByteArray() + bencode("http://127.0.0.1:${http.address.port}/announce") +
             "4:info".toByteArray() + info + "e".toByteArray()
+        val seedPort = peerServer.localPort
+        val compactPeer = byteArrayOf(
+            127, 0, 0, 1,
+            ((seedPort ushr 8) and 0xff).toByte(),
+            (seedPort and 0xff).toByte(),
+        )
+        val announceResponse = "d8:intervali5e5:peers6:".toByteArray() + compactPeer + "e".toByteArray()
         http.createContext("/fixture.torrent") { exchange ->
             exchange.responseHeaders.add("Content-Type", "application/x-bittorrent")
             exchange.sendResponseHeaders(200, torrent.size.toLong())
@@ -51,9 +63,8 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
             val port = query.firstOrNull { it.startsWith("port=") }
                 ?.substringAfter('=')?.toIntOrNull()
             val stopped = query.any { it == "event=stopped" }
-            val response = "d8:intervali60e5:peers0:e".toByteArray()
-            exchange.sendResponseHeaders(200, response.size.toLong())
-            exchange.responseBody.use { it.write(response) }
+            exchange.sendResponseHeaders(200, announceResponse.size.toLong())
+            exchange.responseBody.use { it.write(announceResponse) }
             if (port != null && port in 1..65535) {
                 if (stopped) announcedPorts.remove(port)
                 else {
@@ -62,7 +73,55 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
                 }
             }
         }
+        executor.execute { acceptPeers(hash) }
         http.start()
+    }
+
+    private fun acceptPeers(hash: ByteArray) {
+        while (!closed.get() && !peerServer.isClosed) {
+            val socket = try {
+                peerServer.accept()
+            } catch (_: IOException) {
+                if (closed.get() || peerServer.isClosed) return
+                continue
+            }
+            sockets += socket
+            try {
+                executor.execute {
+                    try {
+                        serveIncoming(socket, hash)
+                    } catch (_: IOException) {
+                        // Ignore disconnected clients and non-plaintext MSE probes.
+                    } finally {
+                        runCatching { socket.close() }
+                        sockets -= socket
+                    }
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                runCatching { socket.close() }
+                sockets -= socket
+                return
+            }
+        }
+    }
+
+    private fun serveIncoming(socket: Socket, hash: ByteArray) {
+        socket.soTimeout = 3_000
+        socket.tcpNoDelay = true
+        val input = DataInputStream(socket.getInputStream())
+        val output = DataOutputStream(socket.getOutputStream())
+        val protocolLength = input.read()
+        if (protocolLength != 19) return
+        val rest = ByteArray(67).also(input::readFully)
+        if (!rest.copyOfRange(0, 19).contentEquals("BitTorrent protocol".toByteArray())) return
+        if (!rest.copyOfRange(27, 47).contentEquals(hash)) return
+        output.writeByte(19)
+        output.writeBytes("BitTorrent protocol")
+        output.write(ByteArray(8))
+        output.write(hash)
+        output.writeBytes("-NVTEST-012345678902")
+        output.flush()
+        serveMessages(socket, input, output) {}
     }
 
     // Multiple listen sockets may announce independently. An unreachable
@@ -119,7 +178,7 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
     }
 
     fun diagnostics(): String =
-        "announcedPorts=${announcedPorts.sorted()} attempts=${connectionAttempts.get()} " +
+        "seedPort=${peerServer.localPort} announcedPorts=${announcedPorts.sorted()} attempts=${connectionAttempts.get()} " +
             "handshakes=${handshakes.get()} blocks=${blocksServed.get()} lastFailure=${failure.get()}"
 
     private fun serve(socket: Socket, hash: ByteArray, onHandshake: () -> Unit) {
@@ -135,6 +194,15 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
         require(handshake[0] == 19.toByte() && handshake.copyOfRange(28, 48).contentEquals(hash)) {
             "Unexpected peer handshake prefix=${handshake.take(8).joinToString("") { "%02x".format(it) }}"
         }
+        serveMessages(socket, input, output, onHandshake)
+    }
+
+    private fun serveMessages(
+        socket: Socket,
+        input: DataInputStream,
+        output: DataOutputStream,
+        onHandshake: () -> Unit,
+    ) {
         output.writeInt(1 + (pieceCount + 7) / 8)
         output.writeByte(5) // bitfield
         repeat((pieceCount + 7) / 8) { byteIndex ->
@@ -176,6 +244,7 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        runCatching { peerServer.close() }
         http.stop(0)
         sockets.forEach { runCatching { it.close() } }
         executor.shutdownNow()
