@@ -5,6 +5,7 @@ import java.io.DataOutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.net.URI
 import java.net.SocketTimeoutException
 import kotlin.test.Test
@@ -29,11 +30,17 @@ class LocalTorrentSeedTest {
             assertTrue(seedPort in 1..65535)
 
             // Non-plaintext (MSE-like) probes must be rejected cleanly without failing the seed.
+            // Closing a socket with unread bytes may deliver EOF or TCP RST depending on the OS stack.
             Socket("127.0.0.1", seedPort).use { probe ->
                 probe.soTimeout = 3_000
                 probe.getOutputStream().write(ByteArray(68) { 0x42 })
                 probe.getOutputStream().flush()
-                assertEquals(-1, probe.getInputStream().read())
+                val rejected = try {
+                    probe.getInputStream().read() == -1
+                } catch (_: SocketException) {
+                    true
+                }
+                assertTrue(rejected)
             }
             assertNull(seed.failure.get())
 
