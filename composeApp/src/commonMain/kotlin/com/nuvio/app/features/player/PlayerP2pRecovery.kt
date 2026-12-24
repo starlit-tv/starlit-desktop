@@ -12,6 +12,7 @@ internal fun PlayerScreenRuntime.currentP2pStreamRequest(): P2pStreamRequest? =
             trackers = activeTorrentTrackers,
             season = activeSeasonNumber,
             episode = activeEpisodeNumber,
+            privatePlayback = privatePlayback,
         )
     }
 

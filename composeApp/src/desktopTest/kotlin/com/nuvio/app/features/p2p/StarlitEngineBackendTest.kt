@@ -88,6 +88,51 @@ class StarlitEngineBackendTest {
         qualify(P2pCacheSize.GB_2, NuvioStreamMode.DOWNLOAD)
     }
 
+    /** Fails if an engine update moves or renames the state which the swarm cache reads. */
+    @Test fun knownTorrentOpensFromItsMagnetWithoutAMetadataPeer() = runBlocking {
+        assumeTrue("Set STARLIT_ENGINE_TEST_LIBRARY for native qualification",
+            !System.getenv("STARLIT_ENGINE_TEST_LIBRARY").isNullOrBlank())
+        val runtime = DesktopStarlitEngine.runtime()
+        val payload = ByteArray(1024 * 1024) { ((it * 17 + it / 991) and 255).toByte() }
+        val root = Files.createTempDirectory("starlit-swarm-cache").toFile()
+        val cache = TorrentSwarmCache(root.toPath().resolve("swarm"))
+        val client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
+        fun session(name: String) = StarlitEngineBackend(File(root, "$name/config"), File(root, "$name/pieces"),
+            { runtime }, swarmCache = cache)
+        val settings = P2pSettingsUiState(enableUpload = false, cacheSize = P2pCacheSize.GB_2)
+        try {
+            // This fixture peer cannot send metadata, so a magnet alone would never resolve.
+            LocalTorrentSeed(payload, isPrivate = false).use { seed ->
+                val torrent = URI(seed.torrentUrl).toURL().openStream().use { it.readBytes() }
+                val hash = seed.infoHash.joinToString("") { "%02x".format(it) }
+                val magnet = buildP2pMagnetUri(hash, listOf(seed.torrentUrl.replace("fixture.torrent", "announce")))
+                val first = session("first")
+                try {
+                    first.prepare(settings)
+                    first.addTorrentData(torrent, magnet)
+                    val url = first.getStreamUrl(magnet, 1)
+                    assertEquals(206, readSeedRange(client, url, 0, 8191, seed).statusCode())
+                    first.dropTorrent(hash)
+                } finally { first.stop() }
+                File(root, "first").deleteRecursively()
+                assertContentEquals(BencodeDictionary.parse(torrent)?.raw("info"), cache.torrent(hash)?.info)
+
+                val second = session("second")
+                try {
+                    second.prepare(settings)
+                    assertEquals(hash, withTimeout(10_000) { second.addTorrent(magnet, remember = false) })
+                    val file = second.getTorrentFiles(hash).single()
+                    val response = readSeedRange(client, second.getStreamUrl(magnet, file.id), 0, 8191, seed)
+                    assertContentEquals(payload.copyOfRange(0, 8192), response.body())
+                    // Private playback may use known metadata but must not write any.
+                    cache.clear()
+                    second.getTorrentStats(hash)
+                } finally { second.stop() }
+                assertNull(cache.torrent(hash))
+            }
+        } finally { root.deleteRecursively() }
+    }
+
     private suspend fun qualify(cacheSize: P2pCacheSize, mode: NuvioStreamMode) {
         val path = System.getenv("STARLIT_ENGINE_TEST_LIBRARY")
         assumeTrue("Set STARLIT_ENGINE_TEST_LIBRARY for native qualification", !path.isNullOrBlank())

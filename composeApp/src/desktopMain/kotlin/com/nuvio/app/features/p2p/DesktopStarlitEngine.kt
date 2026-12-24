@@ -14,6 +14,9 @@ internal object DesktopStarlitEngine {
     private val runtimeDelegate = lazy { load() }
     fun runtime(): NuvioEngineRuntime = runtimeDelegate.value
 
+    /** Shared by playback and downloads, whose own session directories are deleted after use. */
+    val swarmCache by lazy { TorrentSwarmCache(DesktopStorage.cacheDir.resolve("starlit-swarm")) }
+
     private fun load(): NuvioEngineRuntime {
         val os = System.getProperty("os.name").lowercase(Locale.ROOT)
         val arch = when (System.getProperty("os.arch").lowercase(Locale.ROOT)) {
@@ -79,6 +82,7 @@ internal class StarlitPlaybackCache {
     private val ownership = DownloadTorrentCacheOwnership(DesktopStorage.cacheDir.resolve("starlit-playback"))
         .also { it.scavenge() }
     private val pieces = ownership.claim(key).also { ownership.recordProcessId(key, ProcessHandle.current().pid()) }
-    val backend = StarlitEngineBackend(pieces.parentFile.resolve("config"), pieces, DesktopStarlitEngine::runtime)
-    fun clear(): Long = ownership.clearOwnedContents(key)
+    val backend = StarlitEngineBackend(pieces.parentFile.resolve("config"), pieces, DesktopStarlitEngine::runtime,
+        swarmCache = DesktopStarlitEngine.swarmCache)
+    fun clear(): Long = ownership.clearOwnedContents(key) + DesktopStarlitEngine.swarmCache.clear()
 }

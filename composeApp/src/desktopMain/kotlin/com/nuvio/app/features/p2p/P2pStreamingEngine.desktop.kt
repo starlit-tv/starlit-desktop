@@ -308,7 +308,7 @@ internal class DesktopP2pSession(
                 ensureCurrent(currentIntent)
                 val magnet = buildP2pMagnetUri(request.infoHash, DESKTOP_TORRENT_TRACKERS + request.trackers)
                 publishPhase("add_magnet")
-                val hash = awaitTorrentMetadata(magnet, currentIntent, signals) {
+                val hash = awaitTorrentMetadata(magnet, !request.privatePlayback, currentIntent, signals) {
                     publishPhase("waiting_for_network")
                 }
                 activeHash = hash
@@ -339,13 +339,14 @@ internal class DesktopP2pSession(
 
     private suspend fun awaitTorrentMetadata(
         magnet: String,
+        remember: Boolean,
         currentIntent: Long,
         signals: DesktopP2pRecoverySignals,
         onWaitingForNetwork: () -> Unit,
     ): String = coroutineScope {
         // The native add call completes only once metadata is ready. Observe the
         // network while it waits so we can cancel an obsolete lookup promptly.
-        val lookup = async(start = CoroutineStart.UNDISPATCHED) { backend.addTorrent(magnet) }
+        val lookup = async(start = CoroutineStart.UNDISPATCHED) { backend.addTorrent(magnet, remember) }
         while (!lookup.isCompleted) {
             withTimeoutOrNull(1_000L) { lookup.await() }?.let { return@coroutineScope it }
             ensureCurrent(currentIntent)

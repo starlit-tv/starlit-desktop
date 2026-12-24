@@ -1485,8 +1485,22 @@ compose.desktop {
         val smokePlayerUrl = providers.gradleProperty("nuvio.desktop.smokePlayerUrl").orNull
             ?: System.getenv("NUVIO_DESKTOP_SMOKE_PLAYER_URL")
         jvmArgs += listOfNotNull(
-            "-Xms128m",
+            // Browsing needs roughly 30-60 MB of live heap. Start small and return what a burst
+            // leaves behind instead of keeping 128 MB committed for the whole session.
+            "-Xms32m",
             "-Xmx1024m",
+            "-XX:MinHeapFreeRatio=20",
+            "-XX:MaxHeapFreeRatio=40",
+            // Most code runs only a few times, so optimizing it costs more CPU and memory than it
+            // saves. Ask for five times the default evidence before using the optimizing compiler.
+            "-XX:Tier4InvocationThreshold=25000",
+            "-XX:Tier4MinInvocationThreshold=3000",
+            "-XX:Tier4CompileThreshold=75000",
+            "-XX:Tier4BackEdgeThreshold=200000",
+            // TLS and checksums are up to 100x slower until optimized, so they keep the defaults.
+            "-XX:CompileCommand=quiet",
+            "-XX:CompileCommand=CompileThresholdScaling,com/sun/crypto/provider/*.*,0.2",
+            "-XX:CompileCommand=CompileThresholdScaling,sun/security/provider/*.*,0.2",
             "-XX:+UseG1GC",
             "-XX:MaxGCPauseMillis=35",
             "-XX:+ParallelRefProcEnabled",

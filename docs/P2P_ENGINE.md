@@ -18,6 +18,18 @@ Playback keeps a single selected file route in an isolated leased cache generati
 
 A recovered download requests a fresh tokenized URL only after revalidating the selected file identity. A mismatched legacy partial-file proof is not reused. Completed files are not changed. Closing or switching playback retires its old route, and idle retirement stops the native session. Cache cleanup deletes only a verified generation owned by this app instance. Old unmarked TorrServer cache data is deliberately preserved rather than deleted without ownership evidence.
 
+### Reopening a known torrent
+
+Session directories are deleted after use, and removing a torrent also deletes the metadata the engine saved for it. `TorrentSwarmCache` therefore keeps a small copy outside those directories, shared by playback and downloads:
+
+- the info dictionary of public v1 torrents, up to 32 recently used peers, and the DHT node list without its node ID;
+- metadata is only used after its SHA-1 matches the requested infohash, both when it is saved and when it is loaded;
+- peers expire after 24 hours and DHT nodes after three days; the cache holds at most 512 torrents or 64 MiB.
+
+When a magnet is already known, its metadata is supplied to the engine directly and the saved peers are contacted at once, while trackers and DHT are still queried as usual. A missing, damaged or unrecognised entry falls back to the ordinary magnet lookup. Private (BEP 27) torrents and torrents opened in private playback are never saved; the DHT node list, which does not identify a torrent, still is. The "No persistent cache" setting saves neither, and "Clear torrent cache" removes both.
+
+The cache reads the pinned engine's `nuvio-engine-state` files but never depends on them. `StarlitEngineBackendTest.knownTorrentOpensFromItsMagnetWithoutAMetadataPeer` fails if an engine update changes that layout.
+
 ## Live status and recovery
 
 The native adapter keeps one immutable file list per backend. It refreshes the list when validating a warm torrent and discards it on route closure, torrent removal or engine shutdown. Progress checks still read current stream and engine counters. A busy backend skips optional download inspection while it replaces a stream.
