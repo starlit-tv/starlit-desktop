@@ -158,6 +158,7 @@ data class P2pStreamRequest(
     val trackers: List<String> = emptyList(),
     val season: Int? = null,
     val episode: Int? = null,
+    val privatePlayback: Boolean = false,
 )
 
 internal fun canonicalP2pInfoHash(infoHash: String): String {

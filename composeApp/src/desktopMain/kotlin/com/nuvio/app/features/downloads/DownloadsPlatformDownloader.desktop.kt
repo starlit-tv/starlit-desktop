@@ -49,6 +49,7 @@ private val torrentEngines = DownloadTorrentEngines(
             cacheDirectory = pieces,
             runtime = DesktopStarlitEngine::runtime,
             streamMode = NuvioStreamMode.DOWNLOAD,
+            swarmCache = DesktopStarlitEngine.swarmCache,
         )
     },
     scope = transferScope,

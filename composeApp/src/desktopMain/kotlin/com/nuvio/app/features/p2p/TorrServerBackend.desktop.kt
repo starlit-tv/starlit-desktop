@@ -46,6 +46,8 @@ internal interface DesktopTorrentBackend {
     suspend fun dropTorrent(hash: String)
     suspend fun stop()
     suspend fun addTorrent(magnetLink: String): String
+    /** Private playback passes [remember] = false: nothing about the torrent may be kept for later sessions. */
+    suspend fun addTorrent(magnetLink: String, remember: Boolean): String = addTorrent(magnetLink)
     suspend fun getTorrentStats(hash: String): TorrServerStats
     suspend fun getTorrentFiles(hash: String): List<TorrServerFile> = getTorrentStats(hash).files
     suspend fun tryGetTorrentStats(hash: String): TorrServerStats? = getTorrentStats(hash)

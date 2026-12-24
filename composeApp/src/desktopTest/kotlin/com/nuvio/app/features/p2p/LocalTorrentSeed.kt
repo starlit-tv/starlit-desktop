@@ -17,8 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** A generated, private test torrent with one loopback tracker and one real BT wire peer. */
-internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable {
+/** A generated test torrent, private by default, with one loopback tracker and one real BT wire peer. */
+internal class LocalTorrentSeed(private val payload: ByteArray, isPrivate: Boolean = true) : AutoCloseable {
     private val executor = Executors.newCachedThreadPool { Thread(it, "local-torrent-seed").apply { isDaemon = true } }
     private val closed = AtomicBoolean()
     private val activePorts = ConcurrentHashMap.newKeySet<Int>()
@@ -41,7 +41,8 @@ internal class LocalTorrentSeed(private val payload: ByteArray) : AutoCloseable 
                 .digest(payload.copyOfRange(offset, minOf(offset + pieceLength, payload.size))).asList()
         }.toByteArray()
         val info = "d6:lengthi${payload.size}e4:name".toByteArray() + bencode("fixture.mp4") +
-            "12:piece lengthi${pieceLength}e6:pieces".toByteArray() + bencode(pieces) + "7:privatei1ee".toByteArray()
+            "12:piece lengthi${pieceLength}e6:pieces".toByteArray() + bencode(pieces) +
+            (if (isPrivate) "7:privatei1ee" else "e").toByteArray()
         val hash = MessageDigest.getInstance("SHA-1").digest(info)
         infoHash = hash
         val torrent = "d8:announce".toByteArray() + bencode("http://127.0.0.1:${http.address.port}/announce") +
