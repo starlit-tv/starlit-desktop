@@ -26,7 +26,7 @@ Session directories are deleted after use, and removing a torrent also deletes t
 - metadata is only used after its SHA-1 matches the requested infohash, both when it is saved and when it is loaded;
 - peers expire after 24 hours and DHT nodes after three days; the cache holds at most 512 torrents or 64 MiB.
 
-When a magnet is already known, its metadata is supplied to the engine directly and the saved peers are contacted at once, while trackers and DHT are still queried as usual. A missing, damaged or unrecognised entry falls back to the ordinary magnet lookup. Private (BEP 27) torrents, private playback and the "No persistent cache" setting never write to it, and "Clear torrent cache" empties it.
+When a magnet is already known, its metadata is supplied to the engine directly and the saved peers are contacted at once, while trackers and DHT are still queried as usual. A missing, damaged or unrecognised entry falls back to the ordinary magnet lookup. Private (BEP 27) torrents and torrents opened in private playback are never saved; the DHT node list, which does not identify a torrent, still is. The "No persistent cache" setting saves neither, and "Clear torrent cache" removes both.
 
 The cache reads the pinned engine's `nuvio-engine-state` files but never depends on them. `StarlitEngineBackendTest.knownTorrentOpensFromItsMagnetWithoutAMetadataPeer` fails if an engine update changes that layout.
 
