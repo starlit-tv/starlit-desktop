@@ -1,3 +1,11 @@
+## Starlit 2.2.3
+
+### Desktop
+
+- Start torrents you have opened before much faster by remembering their verified metadata and recent peers between sessions, for both playback and downloads. Private torrents and private playback are never remembered, `No persistent cache` turns this off, and clearing the torrent cache removes everything saved. The first lookup of a new torrent still depends on its trackers and peers.
+- Use less memory while browsing and less CPU time during startup.
+- Reduce background CPU use while torrents are open or downloading.
+
 ## Starlit 2.2.2
 
 ### Desktop
